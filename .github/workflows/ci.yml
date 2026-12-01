@@ -1,0 +1,190 @@
+# Build and test everything on every push and PR. On main: push images to GHCR, deploy to staging
+# via the Coolify webhook, and smoke-test the deployed version. See docs/deploy.md.
+#
+# Repository settings needed (owner actions, docs/open-questions.md):
+#   Environment "staging":
+#     secrets: COOLIFY_DEPLOY_WEBHOOK (Coolify resource deploy URL), COOLIFY_API_TOKEN
+#     vars:    STAGING_API_URL, STAGING_ADMIN_URL (leave empty if the admin is IP-restricted)
+#   Optional, for the promo site: secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID;
+#     var CLOUDFLARE_PAGES_PROJECT.
+# TODO(M8): pin third-party actions to commit SHAs.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  api:
+    name: API (build, unit + Testcontainers tests, OpenAPI contract)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test apps/api/SecondChapter.slnx -c Release --logger "trx;LogFilePrefix=api"
+      - name: OpenAPI contract unchanged
+        run: git diff --exit-code packages/contracts/openapi/v1.json
+
+  admin:
+    name: Admin console (build, Testcontainers tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test apps/admin/SecondChapter.Admin.slnx -c Release
+
+  web:
+    name: Promo site (astro check, build, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 7
+
+  mobile:
+    name: Mobile (analyze, widget tests, debug APK)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - run: flutter build apk --debug --dart-define=APP_ENV=staging --dart-define=API_BASE_URL=${{ vars.STAGING_API_URL || 'http://10.0.2.2:8080' }}
+
+  compose:
+    name: Compose files valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/docker-compose.yml --env-file infra/env/local.env.example config -q
+      - run: GHCR_OWNER=ci POSTGRES_PASSWORD=ci INTERNAL_API_KEY=ci docker compose -f infra/coolify/docker-compose.staging.yml config -q
+      - run: bash -n infra/scripts/smoke.sh
+
+  images:
+    name: Build and push images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api, admin, compose]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        app: [api, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image name
+        id: meta
+        run: |
+          owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${owner}/second-chapter-${{ matrix.app }}" >> "$GITHUB_OUTPUT"
+          echo "version=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: true
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+            ${{ steps.meta.outputs.image }}:staging
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  deploy-staging:
+    name: Deploy to staging (Coolify) and smoke test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [images]
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_API_URL }}
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Coolify deploy
+        env:
+          WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
+          TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+        run: |
+          if [ -z "$WEBHOOK" ] || [ -z "$TOKEN" ]; then
+            echo "::error::COOLIFY_DEPLOY_WEBHOOK / COOLIFY_API_TOKEN are not set on the staging environment. See docs/deploy.md."
+            exit 1
+          fi
+          curl -fsS --max-time 60 -H "Authorization: Bearer $TOKEN" "$WEBHOOK"
+          echo
+      - name: Smoke test the deployed version
+        env:
+          API_URL: ${{ vars.STAGING_API_URL }}
+          ADMIN_URL: ${{ vars.STAGING_ADMIN_URL }}
+          RETRIES: "60"
+        run: |
+          if [ -z "$API_URL" ]; then echo "::error::STAGING_API_URL is not set"; exit 1; fi
+          EXPECT_VERSION="sha-${GITHUB_SHA::7}" infra/scripts/smoke.sh
+
+  deploy-web:
+    name: Deploy promo site preview (Cloudflare Pages)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_PAGES_PROJECT != ''
+    needs: [web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=staging
