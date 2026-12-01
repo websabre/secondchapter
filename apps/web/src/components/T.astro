@@ -1,0 +1,12 @@
+---
+// Renders a string in every language; CSS shows only the active one (see global.css).
+import { languages, strings, type StringKey } from '../i18n/strings';
+
+interface Props {
+  k: StringKey;
+}
+
+const { k } = Astro.props;
+---
+
+{languages.map((lang) => <span lang={lang} class="t" data-t={lang}>{strings[k][lang]}</span>)}

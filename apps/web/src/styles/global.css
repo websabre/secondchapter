@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Telugu', 'Noto Sans', sans-serif;
+  --color-ink: #1b1b1f;
+  --color-muted: #45464f;
+  --color-accent: #8a3b12;
+  --color-accent-ink: #ffffff;
+  --color-paper: #fffaf5;
+  --color-line: #d9cfc6;
+}
+
+/* Large, readable base size; everything is in rem so browser zoom and text scaling to 200% work. */
+html {
+  font-size: 112.5%;
+}
+
+/* Telugu glyphs need more vertical room. */
+:lang(te) {
+  line-height: 1.75;
+}
+
+/* Language switching: only the active language's spans are shown (and read by screen readers). */
+html[data-lang='en'] .t[data-t='te'],
+html[data-lang='te'] .t[data-t='en'] {
+  display: none;
+}
+
+:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 3px;
+}
