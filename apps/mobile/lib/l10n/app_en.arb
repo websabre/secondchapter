@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+  "appTitle": "Second Chapter",
+  "@appTitle": { "description": "App name (working name)." },
+  "helloTitle": "Welcome",
+  "@helloTitle": { "description": "Heading on the hello screen." },
+  "helloBody": "A respectful place to begin again.",
+  "@helloBody": { "description": "Short line under the heading." },
+  "serverChecking": "Checking the connection…",
+  "serverConnected": "Connected to the server ({environment})",
+  "@serverConnected": {
+    "description": "Shown when the API answered. environment is development, staging or production.",
+    "placeholders": { "environment": { "type": "String" } }
+  },
+  "serverUnreachable": "We can't reach the server. Check your internet connection and try again.",
+  "tryAgain": "Try again",
+  "switchLanguage": "తెలుగు",
+  "@switchLanguage": { "description": "Button text naming the OTHER language, written in that language." },
+  "switchLanguageHint": "Show the app in Telugu",
+  "@switchLanguageHint": { "description": "Screen-reader label for the language button." }
+}

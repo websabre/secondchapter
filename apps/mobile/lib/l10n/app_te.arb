@@ -1,0 +1,12 @@
+{
+  "@@locale": "te",
+  "appTitle": "Second Chapter",
+  "helloTitle": "స్వాగతం",
+  "helloBody": "మళ్లీ మొదలుపెట్టడానికి గౌరవప్రదమైన చోటు.",
+  "serverChecking": "కనెక్షన్‌ను తనిఖీ చేస్తున్నాం…",
+  "serverConnected": "సర్వర్‌కు కనెక్ట్ అయింది ({environment})",
+  "serverUnreachable": "సర్వర్‌ను చేరుకోలేకపోతున్నాం. మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
+  "tryAgain": "మళ్లీ ప్రయత్నించండి",
+  "switchLanguage": "English",
+  "switchLanguageHint": "యాప్‌ను ఇంగ్లీష్‌లో చూపించు"
+}

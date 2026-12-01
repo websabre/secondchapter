@@ -41,3 +41,6 @@ build/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# Flutter generated localisations (flutter gen-l10n runs on every build and test)
+apps/mobile/lib/l10n/gen/
