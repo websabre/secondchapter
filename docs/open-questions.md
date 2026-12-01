@@ -13,6 +13,21 @@ the date and decision.
       still open.
 - [ ] Hosted Sentry account (EU region) and DSNs for API, admin and mobile.
 - [ ] Cloudflare account for Pages and Turnstile.
+- [ ] GitHub: create the `staging` environment with `COOLIFY_DEPLOY_WEBHOOK`, `COOLIFY_API_TOKEN`,
+      `STAGING_API_URL`, `STAGING_ADMIN_URL` (see docs/deploy.md).
+- [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
+      Play Store upload. Depends on the product name.
+
+## Raised in M0
+
+- [ ] Telugu copy on the site and in the app was written by the engineer; needs native-speaker review
+      before anything public (TODO(content)).
+- [ ] Staff authenticator loss: recovery codes, or admin reset only? (Admin reset planned for M3.)
+- [ ] Store client IP in staff audit records? Useful for security review; personal data with a retention
+      window to decide.
+- [ ] Database roles: separate migration owner from the runtime app user (least privilege) — planned M8
+      unless wanted earlier.
+- [ ] Admin domain restriction for staging: IP allowlist, Tailscale, or none for now?
 
 ## Later milestones
 
@@ -49,3 +64,6 @@ the date and decision.
 - 2026-12-01 — Errors: hosted Sentry (EU), PII off, in-app scrubbing of phones, tokens
   and request bodies; never document content or chat text. GlitchTip as fallback.
 - 2026-12-01 — .NET 10 (current LTS); container registry GHCR.
+- 2026-12-01 — global.json pins .NET SDK 10.0.400 (feature band 4xx, rollForward latestFeature); local
+  machine uses 10.0.404 installed to ~/.dotnet.
+- 2026-12-01 — Valkey 8 (BSD) as the Redis-compatible cache; Redis 7.4+ licences (RSAL/SSPL, AGPL) avoided.

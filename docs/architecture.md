@@ -1,0 +1,83 @@
+# Architecture (as of M0)
+
+## Runtime view
+
+```
+                 Internet (TLS at the Coolify proxy)
+                 │                         │
+      api.<domain> → api:8080     admin.<domain> → admin:8080   (optional IP allowlist / Tailscale)
+                 │                         │
+   ┌─────────────┴──────────┐   ┌──────────┴─────────────┐
+   │ api container          │   │ admin container        │
+   │  :8080 public /v1,     │◀──│  Blazor Server         │
+   │        /health, OpenAPI│   │  calls api:8081 with   │
+   │  :8081 /admin/v1 only  │   │  X-Internal-Key        │
+   └──────┬───────────┬─────┘   └──────────┬─────────────┘
+          │           │                    │
+     postgres:5432  valkey:6379 ◀──────────┘ (admin uses Postgres for staff identity + audit)
+     (no host port) (no host port)
+```
+
+- **Admin endpoints are internal only.** The API serves `/admin/v1/*` only when the connection arrived on
+  port 8081 (checked on the socket, not the Host header) and the `X-Internal-Key` matches. The proxy routes
+  only port 8080. A public request to `/admin/...` gets 404, even with the key. Admin endpoints are excluded
+  from the public OpenAPI document.
+- **Migrations** run in a one-shot `migrate` container (`dotnet SecondChapter.Api.dll migrate`) before the
+  API and admin start. They never run from a web process.
+
+## Code layout (apps/api)
+
+| Project | Holds | Depends on |
+| --- | --- | --- |
+| `SecondChapter.Domain` | Entities and rules (M0: `AuditLogEntry`, `AuditActions`) | nothing |
+| `SecondChapter.Application` | Use-case interfaces (`IAuditWriter`), staff roles | Domain |
+| `SecondChapter.Infrastructure` | EF Core `AppDbContext`, migrations, Redis/Valkey, staff Identity entities | Application |
+| `SecondChapter.ServiceDefaults` | Serilog, Sentry + PII scrubbing, forwarded headers, `/health/*` | ASP.NET Core |
+| `SecondChapter.Api` | Endpoints (minimal APIs), internal-port filter, `migrate` command | all above |
+
+The admin app (`apps/admin`) references Infrastructure and ServiceDefaults directly for staff sign-in and audit.
+Business data will reach it only through the API's admin endpoints.
+
+## Data (migration `InitialFoundations`)
+
+| Table | Schema | Notes |
+| --- | --- | --- |
+| `audit_log` | public | Append-only. A trigger rejects UPDATE, DELETE and TRUNCATE. Actor, action code, target, short detail, UTC time. Never phone numbers, document content or chat text. |
+| `users`, `roles`, `user_roles`, `user_claims`, `user_logins`, `user_tokens`, `role_claims` | staff | ASP.NET Core Identity for staff only. Members never have passwords. |
+
+Naming is snake_case (EFCore.NamingConventions). The migration history table is `__ef_migrations_history`.
+
+## Staff sign-in (admin)
+
+1. Email and password. Lockout for 15 minutes after 5 failures. No self-registration.
+2. If no authenticator is enrolled yet, the session can reach only enrolment (QR code or manual key) and
+   sign-out. After a verified code, the session is re-issued with `amr=mfa`.
+3. Otherwise an authenticator code is needed on every sign-in.
+4. Every page except the account pages requires `amr=mfa`, which is set as the default and fallback
+   authorization policy. Sessions last 20 minutes (sliding). The security stamp is re-checked every
+   5 minutes. Cookies are HttpOnly, SameSite=Strict, and Secure outside Development.
+5. Every outcome is written to `audit_log`: success, failure, lockout, wrong code, enrolment, sign-out and
+   the seed itself. Failed attempts for unknown emails are recorded as `anonymous`, without the typed email.
+
+The first admin is created at startup from `Admin__Seed__Email` and `Admin__Seed__Password`, only when no
+staff account exists.
+
+## Ports and environments
+
+| | local (compose) | staging | production (M1) |
+| --- | --- | --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | Development | Staging | Production |
+| API public / internal | 127.0.0.1:8080 / not published | proxy → 8080 / network only | same as staging |
+| Admin | 127.0.0.1:8090 | proxy → 8080 | same as staging |
+| Postgres / Valkey | 127.0.0.1:5440 / 6380 | network only | network only |
+| Secrets | `infra/.env` (local values) | Coolify secrets | Coolify secrets, all different |
+
+## Decisions taken in M0
+
+- **Valkey 8 instead of Redis.** Redis 7.4 and later is under RSAL/SSPL or AGPL; Valkey is BSD. The
+  protocol is the same, so StackExchange.Redis works unchanged. CLAUDE.md allows either.
+- **No FluentAssertions.** Version 8 needs a paid licence. Tests use plain xUnit asserts.
+- **QRCoder (MIT)** renders the authenticator QR code on the server. No JavaScript and no third-party call.
+- **The site's scripts are external, same-origin files**, so the CSP needs no `unsafe-inline`.
+- **Flutter `material_ui` package.** Flutter 3.47 split Material out of the SDK, so the app imports
+  `package:material_ui` and analysis runs with `--fatal-infos`.

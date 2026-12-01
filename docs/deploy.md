@@ -1,0 +1,85 @@
+# Deploy runbook
+
+Pipeline: push to `main`, then GitHub Actions (`.github/workflows/ci.yml`) runs these steps:
+
+1. Tests: API, admin, web, mobile, and compose-file validation.
+2. Build `second-chapter-api` and `second-chapter-admin` and push them to GHCR, tagged `sha-<commit>` and
+   `staging`.
+3. Call the Coolify deploy webhook for the staging resource.
+4. Run `infra/scripts/smoke.sh`, which waits until `/v1/status` reports `sha-<commit>`.
+
+## One-time setup: staging (owner actions)
+
+These are tracked in `docs/open-questions.md`. The values marked TODO are not known yet.
+
+1. **Server.** Choose the provider: DigitalOcean Bangalore or AWS Hyderabad. Create a small VPS in the India
+   region and use SSH keys only.
+   - Firewall: allow 22 (your IPs only), 80 and 443. Nothing else.
+   - Turn on automatic security updates.
+2. **Coolify.** Install Coolify on the server. In Coolify:
+   - Add the server.
+   - Create a project "second-chapter" with an environment "staging".
+   - Add a **Docker Compose** resource from this repo, using compose file
+     `infra/coolify/docker-compose.staging.yml`.
+   - Add GHCR registry credentials: a GitHub token with `read:packages`.
+3. **Environment variables.** In the Coolify resource, set every variable from
+   `infra/env/staging.env.example`. Generate each secret with `openssl rand -base64 32`, and use values that
+   appear nowhere else.
+4. **Domains.** Set domains in the Coolify UI, per service:
+   - `api`: `https://<api-staging-domain>:8080`
+   - `admin`: `https://<admin-staging-domain>:8080`
+
+   Do **not** add a domain or port mapping for 8081, `postgres`, `valkey` or `migrate`.
+   - Optional: if Coolify's health status shows the `migrate` service as stopped, add
+     `exclude_from_hc: true` to that service in Coolify's compose editor. It's a Coolify-only key, so it isn't
+     in the committed file, which plain Docker Compose has to validate.
+5. **Restrict the admin domain.** Optional for now: add an IP allowlist (Traefik middleware in Coolify) or
+   put it behind Tailscale.
+6. **Deploy webhook.** In Coolify, under the resource's Webhooks, copy the deploy URL. Create an API token
+   with deploy permission.
+7. **GitHub.** Push this repo. In Settings, then Environments, create **staging** and add:
+   - secrets: `COOLIFY_DEPLOY_WEBHOOK` (the URL from step 6) and `COOLIFY_API_TOKEN`;
+   - variables: `STAGING_API_URL` (for example `https://api-staging.<domain>`) and `STAGING_ADMIN_URL` (leave
+     it empty if the admin is IP-restricted).
+
+   Under Actions, then General, set Workflow permissions to "Read and write". The default `GITHUB_TOKEN`
+   then pushes to GHCR, and the workflow's `packages: write` permission covers that job.
+8. **First deploy.** Push to `main`. Then:
+   - Watch the `deploy-staging` job. Its log is the M0 checkpoint evidence.
+   - Sign in to the admin as the seed admin and enrol an authenticator.
+   - Sign out, then confirm that sign-in asks for a code.
+
+## Promo site (Cloudflare Pages)
+
+Either connect the repo in Cloudflare Pages (build command `npm ci && npm run build`, root `apps/web`,
+output `dist`), or set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (secrets) and `CLOUDFLARE_PAGES_PROJECT`
+(variable), and the `deploy-web` job uploads a `staging` preview on each push to `main`.
+
+## Mobile builds
+
+CI builds a debug APK against `STAGING_API_URL`. Release signing and Play Console are M9.
+
+## Rollback
+
+Every image is also tagged `sha-<commit>`. In Coolify, set `IMAGE_TAG=sha-<good commit>` and redeploy.
+Migrations only ever go forward. A release that needs a schema rollback ships a new forward migration.
+
+## Production (M1)
+
+Use the same compose file and a separate Coolify environment on a separate server. Production differs from
+staging in these ways:
+
+- `ASPNETCORE_ENVIRONMENT=Production`;
+- `IMAGE_TAG` is an immutable `sha-...` tag already verified on staging;
+- all secrets are different from staging's;
+- backups are on from day one: nightly encrypted dump to a second India-region bucket, plus WAL archiving and
+  a monthly restore test.
+
+Full hardening is in M8.
+
+## Rotating secrets
+
+- `INTERNAL_API_KEY`: change it in Coolify, then redeploy both api and admin together.
+- `ADMIN_SEED_PASSWORD`: used only while the staff table is empty. After the first admin has signed in,
+  clear it.
+- TODO(M3): a password-change and authenticator-reset flow for staff.
