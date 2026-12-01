@@ -1,0 +1,34 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using SecondChapter.Domain.Auditing;
+using SecondChapter.Infrastructure.Staff;
+
+namespace SecondChapter.Infrastructure.Persistence;
+
+/// <summary>
+/// The single database context for the modular monolith. Staff identity (admin console)
+/// lives in the "staff" schema; member data will live in "public" from M1 onwards.
+/// </summary>
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<StaffUser, StaffRole, Guid>(options)
+{
+    public const string StaffSchema = "staff";
+
+    public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        // Identity tables go to their own schema so member tables never mix with staff ones.
+        builder.Entity<StaffUser>().ToTable("users", StaffSchema);
+        builder.Entity<StaffRole>().ToTable("roles", StaffSchema);
+        builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserRole<Guid>>().ToTable("user_roles", StaffSchema);
+        builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserClaim<Guid>>().ToTable("user_claims", StaffSchema);
+        builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserLogin<Guid>>().ToTable("user_logins", StaffSchema);
+        builder.Entity<Microsoft.AspNetCore.Identity.IdentityRoleClaim<Guid>>().ToTable("role_claims", StaffSchema);
+        builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserToken<Guid>>().ToTable("user_tokens", StaffSchema);
+
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+}

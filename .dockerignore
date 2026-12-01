@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/node_modules
+**/.dart_tool
+**/build
+**/dist
+**/.env
+**/.env.*
+.git
+apps/mobile
+apps/web
+docs

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SecondChapter.Api/SecondChapter.Api.csproj" />
+    <Project Path="src/SecondChapter.Application/SecondChapter.Application.csproj" />
+    <Project Path="src/SecondChapter.Domain/SecondChapter.Domain.csproj" />
+    <Project Path="src/SecondChapter.Infrastructure/SecondChapter.Infrastructure.csproj" />
+    <Project Path="src/SecondChapter.ServiceDefaults/SecondChapter.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SecondChapter.Api.Tests/SecondChapter.Api.Tests.csproj" />
+    <Project Path="tests/SecondChapter.UnitTests/SecondChapter.UnitTests.csproj" />
+  </Folder>
+</Solution>

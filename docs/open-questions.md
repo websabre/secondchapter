@@ -1,0 +1,51 @@
+# Open questions
+
+Items that block or shape upcoming milestones. Resolved items move to the bottom with
+the date and decision.
+
+## Blocking M0 (owner actions)
+
+- [ ] Server provider: get two quotes (DigitalOcean Bangalore, AWS Hyderabad); confirm
+      object storage and managed Postgres exist in the chosen region.
+- [ ] Provision the staging server and install Coolify.
+- [ ] Create the GitHub repo and grant CI access to GHCR and the Coolify deploy webhook.
+- [ ] Domain and DNS (API, admin and site subdomains) — final name and trademark are
+      still open.
+- [ ] Hosted Sentry account (EU region) and DSNs for API, admin and mobile.
+- [ ] Cloudflare account for Pages and Turnstile.
+
+## Later milestones
+
+- [ ] M3: provider for ID check and selfie liveness (FR-10) — none named in the stack.
+- [ ] M3: retention window for documents, including rejected ones.
+- [ ] M3/M6: key management for document and message-body encryption beyond
+      environment secrets.
+- [ ] M5: does rung 3 of the Reveal Ladder (last name and phone) replace the FR-51
+      "number request", or are they separate?
+- [ ] M5: what discovery shows before rung 1 opens, if rung 1 (blurred photo) also
+      needs mutual consent.
+- [ ] M5: likes appear both as a Match state and as a Request kind; confirm one
+      source of truth.
+- [ ] M6: push notifications (FCM) and analytics (PostHog?) are in the brief only;
+      confirm and add to the stack.
+- [ ] M7: one paid plan (release plan) vs one paid plan plus a one-week plan (FR-80).
+- [ ] Missing from /docs: the validation doc the brief refers to.
+- [ ] From the spec: reviewer training and audit; free Plus for women in the pilot;
+      reply-guarantee wording; reply-rate threshold for hiding profiles.
+- [ ] Brief still lists Azure services in its main table and cost drivers; the spec
+      and CLAUDE.md supersede them.
+
+## Resolved
+
+- 2026-12-01 — Admin login: ASP.NET Core Identity, email + password + mandatory TOTP,
+  no self-registration, seeded first admin, lockout, short sessions, roles reviewer /
+  support / admin, every login and action audited.
+- 2026-12-01 — Admin deployment: separate Blazor Server container on the internal
+  Docker network, own subdomain; API admin endpoints not exposed through the public
+  proxy. Optional IP allowlist or Tailscale; Cloudflare Access later as an extra layer.
+- 2026-12-01 — Environments: staging in M0; small production server in M1 with
+  backups from day one; full hardening in M8. One provider for both.
+- 2026-12-01 — Promo site on Cloudflare Pages with Turnstile captcha.
+- 2026-12-01 — Errors: hosted Sentry (EU), PII off, in-app scrubbing of phones, tokens
+  and request bodies; never document content or chat text. GlitchTip as fallback.
+- 2026-12-01 — .NET 10 (current LTS); container registry GHCR.
