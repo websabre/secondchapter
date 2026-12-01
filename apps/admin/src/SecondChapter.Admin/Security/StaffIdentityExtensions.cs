@@ -1,0 +1,84 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using SecondChapter.Infrastructure.Persistence;
+using SecondChapter.Infrastructure.Staff;
+
+namespace SecondChapter.Admin.Security;
+
+public static class StaffPolicies
+{
+    /// <summary>Signed in with password only. Allowed to reach the authenticator enrolment page and sign out, nothing else.</summary>
+    public const string SignedIn = "staff-signed-in";
+
+    /// <summary>Identity adds amr=mfa only after a successful authenticator-code sign-in.</summary>
+    public const string MfaClaimType = "amr";
+    public const string MfaClaimValue = "mfa";
+}
+
+public static class StaffIdentityExtensions
+{
+    public static readonly TimeSpan SessionLength = TimeSpan.FromMinutes(20);
+    public static readonly TimeSpan LockoutLength = TimeSpan.FromMinutes(15);
+    public const int MaxFailedAttempts = 5;
+
+    public static IServiceCollection AddStaffIdentity(this IServiceCollection services, IHostEnvironment env)
+    {
+        services
+            .AddIdentity<StaffUser, StaffRole>(o =>
+            {
+                o.Password.RequiredLength = 12;
+                o.Password.RequireDigit = true;
+                o.Password.RequireLowercase = true;
+                o.Password.RequireUppercase = true;
+                o.Password.RequireNonAlphanumeric = true;
+                o.Lockout.AllowedForNewUsers = true;
+                o.Lockout.MaxFailedAccessAttempts = MaxFailedAttempts;
+                o.Lockout.DefaultLockoutTimeSpan = LockoutLength;
+                o.User.RequireUniqueEmail = true;
+                o.SignIn.RequireConfirmedAccount = false; // staff are created by an admin, never self-registered
+            })
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddDefaultTokenProviders();
+
+        services.ConfigureApplicationCookie(o =>
+        {
+            o.Cookie.Name = "sc_admin";
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Strict;
+            o.Cookie.SecurePolicy = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            o.ExpireTimeSpan = SessionLength;
+            o.SlidingExpiration = true;
+            o.LoginPath = "/account/login";
+            o.LogoutPath = "/account/logout";
+            o.AccessDeniedPath = "/account/access-denied";
+        });
+
+        // Short-lived cookie that carries the user between the password step and the code step.
+        services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, o =>
+        {
+            o.Cookie.Name = "sc_admin_2fa";
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Strict;
+            o.Cookie.SecurePolicy = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            o.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+        });
+
+        // Re-validate the cookie against the database often so a disabled or reset account is cut off quickly.
+        services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
+
+        services.AddAuthorizationBuilder()
+            .SetDefaultPolicy(MfaPolicy())
+            .SetFallbackPolicy(MfaPolicy())
+            .AddPolicy(StaffPolicies.SignedIn, p => p.RequireAuthenticatedUser());
+
+        services.AddScoped<StaffLoginAudit>();
+        return services;
+    }
+
+    private static AuthorizationPolicy MfaPolicy() => new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireClaim(StaffPolicies.MfaClaimType, StaffPolicies.MfaClaimValue)
+        .Build();
+}

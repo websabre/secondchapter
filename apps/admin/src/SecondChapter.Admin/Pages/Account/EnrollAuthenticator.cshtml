@@ -1,0 +1,32 @@
+@page "/account/enroll-authenticator"
+@model SecondChapter.Admin.Pages.Account.EnrollAuthenticatorModel
+@{
+    ViewData["Title"] = "Set up your authenticator";
+}
+
+<h1>Set up your authenticator app</h1>
+<p>Every staff sign-in needs a code from an authenticator app (for example Google Authenticator, Microsoft Authenticator or 2FAS).</p>
+
+<ol>
+    <li>Open the app and add a new account.</li>
+    <li>Scan this code, or type the key below.</li>
+    <li>Enter the 6-digit code the app shows.</li>
+</ol>
+
+<img src="@Model.QrCodeDataUri" alt="QR code for your authenticator app" width="240" height="240" />
+<p>Key: <code data-testid="shared-key">@Model.SharedKey</code></p>
+
+@if (Model.ErrorMessage is not null)
+{
+    <p class="error" role="alert">@Model.ErrorMessage</p>
+}
+
+<form method="post" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <label asp-for="Input.Code"></label>
+    <input asp-for="Input.Code" inputmode="numeric" autocomplete="one-time-code" required autofocus />
+    <span asp-validation-for="Input.Code" class="error"></span>
+    <button type="submit">Verify and continue</button>
+</form>
+
+<form method="post" asp-page="/Account/Logout"><button type="submit" class="link">Sign out</button></form>

@@ -1,0 +1,21 @@
+@page "/account/login-2fa"
+@model SecondChapter.Admin.Pages.Account.LoginWith2faModel
+@{
+    ViewData["Title"] = "Authenticator code";
+}
+
+<h1>Enter your code</h1>
+<p>Open your authenticator app and type the 6-digit code for Second Chapter.</p>
+
+@if (Model.ErrorMessage is not null)
+{
+    <p class="error" role="alert">@Model.ErrorMessage</p>
+}
+
+<form method="post" novalidate>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <label asp-for="Input.Code"></label>
+    <input asp-for="Input.Code" inputmode="numeric" autocomplete="one-time-code" required autofocus />
+    <span asp-validation-for="Input.Code" class="error"></span>
+    <button type="submit">Sign in</button>
+</form>

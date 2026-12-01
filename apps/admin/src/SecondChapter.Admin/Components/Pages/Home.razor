@@ -1,0 +1,56 @@
+@page "/"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject AdminApiClient Api
+
+<PageTitle>Console · Second Chapter</PageTitle>
+
+<h1>Hello, @_name</h1>
+<p>Roles: <strong>@(_roles.Length > 0 ? string.Join(", ", _roles) : "none")</strong></p>
+
+<section class="card" aria-live="polite">
+    <h2>API connection</h2>
+    @if (_loading)
+    {
+        <p>Checking…</p>
+    }
+    else if (_ping is null)
+    {
+        <p class="error" data-testid="api-status">Not reachable. Check AdminApi settings and that the API is running.</p>
+    }
+    else
+    {
+        <p data-testid="api-status">Connected to <strong>@_ping.Service</strong> @_ping.Version (@_ping.Environment) at @_ping.ServerTime.ToString("u")</p>
+    }
+    <button type="button" @onclick="CheckAsync" disabled="@_loading">Check again</button>
+</section>
+
+<p class="hint">Verification queue, reports and staff management arrive in later milestones.</p>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string _name = "";
+    private string[] _roles = [];
+    private ApiPing? _ping;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+        {
+            var user = (await AuthState).User;
+            _name = user.Identity?.Name ?? "";
+            _roles = SecondChapter.Application.Staff.StaffRoles.All.Where(user.IsInRole).ToArray();
+        }
+
+        await CheckAsync();
+    }
+
+    private async Task CheckAsync()
+    {
+        _loading = true;
+        _ping = await Api.PingAsync();
+        _loading = false;
+    }
+}

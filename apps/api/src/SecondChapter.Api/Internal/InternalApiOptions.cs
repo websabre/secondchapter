@@ -7,7 +7,7 @@ namespace SecondChapter.Api.Internal;
 public sealed class InternalApiOptions
 {
     public const string SectionName = "InternalApi";
-    public const string KeyHeader = "X-Internal-Key";
+    public const string KeyHeader = SecondChapter.ServiceDefaults.InternalApiHeaders.Key;
 
     /// <summary>Local TCP port admin endpoints listen on (8081 in containers).</summary>
     public int Port { get; set; } = 8081;
