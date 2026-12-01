@@ -1,0 +1,84 @@
+# Staging stack for Coolify ("Docker Compose" resource). Images come from GHCR, built by CI.
+# Environment variables: see infra/env/staging.env.example; set them as Coolify secrets.
+#
+# Routing (set in the Coolify UI, per service "Domains"):
+#   api   -> https://<api-staging-domain>:8080     (public API port ONLY; 8081 stays internal)
+#   admin -> https://<admin-staging-domain>:8080
+# Nothing else gets a domain. No service publishes host ports: Postgres and Valkey are reachable
+# only on the stack's private network. See docs/deploy.md.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-secondchapter}
+      POSTGRES_USER: ${POSTGRES_USER:-secondchapter}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/second-chapter-api:${IMAGE_TAG:-staging}
+    pull_policy: always
+    command: ["dotnet", "SecondChapter.Api.dll", "migrate"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Staging}
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-secondchapter};Username=${POSTGRES_USER:-secondchapter};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Redis: valkey:6379
+      Sentry__Dsn: ${SENTRY_DSN_API:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/second-chapter-api:${IMAGE_TAG:-staging}
+    pull_policy: always
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Staging}
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-secondchapter};Username=${POSTGRES_USER:-secondchapter};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Redis: valkey:6379
+      InternalApi__Port: "8081"
+      InternalApi__Key: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
+      Sentry__Dsn: ${SENTRY_DSN_API:-}
+    expose:
+      - "8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    restart: unless-stopped
+
+  admin:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/second-chapter-admin:${IMAGE_TAG:-staging}
+    pull_policy: always
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Staging}
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-secondchapter};Username=${POSTGRES_USER:-secondchapter};Password=${POSTGRES_PASSWORD}
+      AdminApi__BaseUrl: http://api:8081/
+      AdminApi__InternalKey: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
+      Admin__Seed__Email: ${ADMIN_SEED_EMAIL:-}
+      Admin__Seed__Password: ${ADMIN_SEED_PASSWORD:-}
+      Sentry__Dsn: ${SENTRY_DSN_ADMIN:-}
+    expose:
+      - "8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  pgdata:

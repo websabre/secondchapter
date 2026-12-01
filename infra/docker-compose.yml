@@ -1,0 +1,85 @@
+# Local development stack: Postgres, Valkey (Redis-compatible), one-shot migrations, API, admin.
+#   cp infra/env/local.env.example infra/.env   # then edit if you like
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env up --build
+# Ports bind to 127.0.0.1 only. The API's internal admin port (8081) is never published.
+name: second-chapter
+
+x-dotnet-env: &dotnet-env
+  ASPNETCORE_ENVIRONMENT: Development
+  ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+  ConnectionStrings__Redis: valkey:6379
+  Sentry__Dsn: ""
+  Logging__Json: "true"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5440}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${VALKEY_HOST_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+      args: { APP_VERSION: local }
+    image: second-chapter-api:local
+    command: ["dotnet", "SecondChapter.Api.dll", "migrate"]
+    environment:
+      <<: *dotnet-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    image: second-chapter-api:local
+    environment:
+      <<: *dotnet-env
+      InternalApi__Port: "8081"
+      InternalApi__Key: ${INTERNAL_API_KEY}
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+
+  admin:
+    build:
+      context: ..
+      dockerfile: apps/admin/Dockerfile
+      args: { APP_VERSION: local }
+    image: second-chapter-admin:local
+    environment:
+      <<: *dotnet-env
+      AdminApi__BaseUrl: http://api:8081/
+      AdminApi__InternalKey: ${INTERNAL_API_KEY}
+      Admin__Seed__Email: ${ADMIN_SEED_EMAIL}
+      Admin__Seed__Password: ${ADMIN_SEED_PASSWORD}
+    ports:
+      - "127.0.0.1:${ADMIN_HOST_PORT:-8090}:8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
