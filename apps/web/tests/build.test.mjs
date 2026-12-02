@@ -47,6 +47,11 @@ test('share card meta for WhatsApp uses absolute URLs', () => {
   assert.ok(existsSync(new URL('../dist/og.png', import.meta.url)));
 });
 
+test('Turnstile is not loaded with the first screen (lazy-loaded by waitlist.js)', () => {
+  assert.doesNotMatch(html, /<script[^>]+challenges\.cloudflare\.com/);
+  assert.match(readFileSync(new URL('../public/waitlist.js', import.meta.url), 'utf8'), /turnstile\/v0\/api\.js/);
+});
+
 test('language toggle has an accessible label', () => {
   assert.match(html, /id="lang-toggle"[^>]*aria-label="Read this page in Telugu"/s);
 });

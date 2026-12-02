@@ -1,5 +1,22 @@
 # Changelog
 
+## M1 — Promo site and concierge tools (2026-12-02)
+
+- The promo site has every section, in Telugu and English: hero, problem, how verification works,
+  the trust charter, the privacy promise, FAQ, the app badge and the footer, plus a draft privacy page.
+- Waitlist form with Cloudflare Turnstile (lazy-loaded), and a WhatsApp share card and link.
+  Analytics are cookieless (Cloudflare Web Analytics, only when configured).
+- `POST /v1/waitlist`:
+  - captcha, a per-IP rate limit and CORS;
+  - +91 numbers only;
+  - duplicates are ignored without revealing them;
+  - the exact consent text is stored.
+- Admin: a waitlist list and CSV export for support and admin roles. Every call is audited with the
+  staff IP.
+- Staff IPs live in `audit_log_ip`, a separate table that can be masked. A daily Hangfire job masks them
+  after the retention period.
+- The staging admin console is reachable only over Tailscale.
+
 ## M0 — Foundations (2026-12-01)
 
 - Monorepo layout: `apps/{api,admin,web,mobile}`, `packages/contracts`, `infra`, `docs`.

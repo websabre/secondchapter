@@ -58,6 +58,18 @@ These are tracked in `docs/open-questions.md`. The values marked TODO are not kn
 
 ## Promo site (Cloudflare Pages)
 
+Build-time variables in Cloudflare Pages (none are secret):
+
+| Variable | Value |
+| --- | --- |
+| `PUBLIC_API_URL` | `https://<api-domain>` (used for the form and in the CSP `connect-src`) |
+| `PUBLIC_SITE_URL` | `https://<site-domain>` (share card URLs) |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Turnstile site key |
+| `PUBLIC_CF_ANALYTICS_TOKEN` | Web Analytics token (optional) |
+| `PUBLIC_CONTACT_EMAIL` | Contact address (optional until decided) |
+
+The API needs `TURNSTILE_SECRET_KEY` and `SITE_ORIGIN` (Coolify secrets; see `infra/env/*.env.example`).
+
 Either connect the repo in Cloudflare Pages (build command `npm ci && npm run build`, root `apps/web`,
 output `dist`), or set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (secrets) and `CLOUDFLARE_PAGES_PROJECT`
 (variable), and the `deploy-web` job uploads a `staging` preview on each push to `main`.

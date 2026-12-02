@@ -18,6 +18,16 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in M1
+
+- [ ] Contact address for the site footer and for deletion requests (`PUBLIC_CONTACT_EMAIL`).
+- [ ] Counsel: privacy policy text (the `/privacy` page is a factual draft) and the retention period for
+      waitlist entries.
+- [ ] Cloudflare: Turnstile site and secret keys, a Pages project, and a Web Analytics token, for staging
+      and production.
+- [ ] Waitlist deletion requests are handled by hand until an admin tool exists (planned with M2/M8
+      deletion work).
+
 ## Raised in M0
 
 - [ ] Telugu copy on the site and in the app was written by the engineer; needs native-speaker review

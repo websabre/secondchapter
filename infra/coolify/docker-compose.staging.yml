@@ -58,6 +58,9 @@ services:
       InternalApi__Port: "8081"
       InternalApi__Key: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY}
       Sentry__Dsn: ${SENTRY_DSN_API:-}
+      Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
+      Cors__SiteOrigins__0: ${SITE_ORIGIN:-}
+      StaffAudit__IpRetentionDays: ${STAFF_IP_RETENTION_DAYS:-365}
     expose:
       - "8080"
     depends_on:

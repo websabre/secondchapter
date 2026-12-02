@@ -47,6 +47,29 @@
   var messages = JSON.parse(document.getElementById('wl-messages').textContent);
   var share = document.getElementById('share-whatsapp');
 
+  // Turnstile is ~250 KB; load it only when the form is close to the screen or someone starts typing,
+  // so it never slows the first screen on a 4G phone.
+  var turnstileRequested = false;
+  function loadTurnstile() {
+    if (turnstileRequested) return;
+    turnstileRequested = true;
+    var s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+  form.addEventListener('focusin', loadTurnstile);
+  if ('IntersectionObserver' in root) {
+    new IntersectionObserver(function (entries, observer) {
+      if (entries.some(function (e) { return e.isIntersecting; })) {
+        loadTurnstile();
+        observer.disconnect();
+      }
+    }, { rootMargin: '300px' }).observe(form);
+  } else {
+    loadTurnstile();
+  }
+
   function lang() {
     return document.documentElement.dataset.lang === 'te' ? 'te' : 'en';
   }
