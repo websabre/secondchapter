@@ -1,0 +1,262 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'config/app_config.dart';
+import 'services/api_client.dart';
+import 'services/biometric.dart';
+import 'services/stores.dart';
+
+/// Where the member is in the app. One task per screen; the root shows the screen for the stage.
+enum Stage { loading, chooseLanguage, signedOut, locked, consent, identity, home, underage, deleted }
+
+class Me {
+  Me.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        phone = j['phone'] as String,
+        language = j['language'] as String,
+        name = (j['identity'] as Map<String, dynamic>)['name'] as String?,
+        needsConsent = (j['onboarding'] as Map<String, dynamic>)['needsConsent'] as bool,
+        needsIdentity = (j['onboarding'] as Map<String, dynamic>)['needsIdentity'] as bool,
+        accountConsentVersion = (j['onboarding'] as Map<String, dynamic>)['accountConsentVersion'] as int;
+
+  final String id;
+  final String phone;
+  final String language;
+  final String? name;
+  final bool needsConsent;
+  final bool needsIdentity;
+  final int accountConsentVersion;
+}
+
+class OtpSent {
+  OtpSent.fromJson(Map<String, dynamic> j)
+      : channel = j['channel'] as String,
+        resendAfterSeconds = j['resendAfterSeconds'] as int,
+        fallbackChannel = j['fallbackChannel'] as String?,
+        maskedPhone = j['maskedPhone'] as String;
+
+  final String channel;
+  final int resendAfterSeconds;
+  final String? fallbackChannel;
+  final String maskedPhone;
+}
+
+class ConsentText {
+  ConsentText(this.version, this.text);
+
+  final int version;
+  final Map<String, String> text;
+}
+
+/// App-wide state: language, session and onboarding. Screens call these methods and rebuild on change.
+class AppState extends ChangeNotifier {
+  AppState({
+    required this.api,
+    required this.session,
+    required this.settings,
+    required this.biometric,
+    required this.config,
+  }) {
+    api.onUnauthorized = refreshTokens;
+  }
+
+  final ApiClient api;
+  final SessionStore session;
+  final SettingsStore settings;
+  final BiometricUnlock biometric;
+  final AppConfig config;
+
+  Stage stage = Stage.loading;
+  Locale? locale;
+  Me? me;
+  bool biometricEnabled = false;
+  bool biometricAvailable = false;
+
+  String get languageCode => locale?.languageCode ?? 'en';
+
+  Future<void> start() async {
+    final lang = await settings.language();
+    biometricEnabled = await settings.biometricEnabled();
+    biometricAvailable = await biometric.isAvailable();
+    if (lang == null) {
+      _go(Stage.chooseLanguage);
+      return;
+    }
+    locale = Locale(lang);
+    if (await session.readRefreshToken() == null) {
+      _go(Stage.signedOut);
+    } else if (biometricEnabled && biometricAvailable) {
+      _go(Stage.locked);
+    } else {
+      await _resume();
+    }
+  }
+
+  Future<void> chooseLanguage(String code) async {
+    await settings.setLanguage(code);
+    locale = Locale(code);
+    _go(Stage.signedOut);
+  }
+
+  /// FR-03: switch at any time without losing what is on screen. Screens keep their own state;
+  /// only the locale changes. The server learns the choice when signed in.
+  Future<void> switchLanguage(String code) async {
+    await settings.setLanguage(code);
+    locale = Locale(code);
+    notifyListeners();
+    if (me != null) {
+      try {
+        await api.put('/v1/me/language', {'language': code});
+      } on ApiException {
+        // Not important enough to interrupt the member; sent again next time.
+      }
+    }
+  }
+
+  Future<OtpSent> requestOtp(String phone, {String channel = 'whatsapp'}) async {
+    final body = await api.post('/v1/auth/otp/request', {
+      'phone': phone,
+      'channel': channel,
+      'deviceId': await session.deviceId(),
+      'attestationToken': config.attestationToken,
+      'language': languageCode,
+    }, auth: false);
+    return OtpSent.fromJson(body);
+  }
+
+  Future<void> verifyOtp(String phone, String code) async {
+    final body = await api.post('/v1/auth/otp/verify', {
+      'phone': phone,
+      'code': code,
+      'deviceId': await session.deviceId(),
+      'language': languageCode,
+    }, auth: false);
+    await _useTokens(body['tokens'] as Map<String, dynamic>);
+    await _loadMe();
+  }
+
+  /// Called by ApiClient on a 401. Rotates the refresh token; signs out if the server refuses.
+  Future<bool> refreshTokens() async {
+    final refresh = await session.readRefreshToken();
+    if (refresh == null) return false;
+    try {
+      final body = await api.post('/v1/auth/refresh', {'refreshToken': refresh, 'deviceId': await session.deviceId()}, auth: false);
+      await _useTokens(body);
+      return true;
+    } on ApiException catch (e) {
+      if (!e.isNetwork) await _signOutLocally();
+      return false;
+    }
+  }
+
+  Future<void> unlock(String reason) async {
+    if (await biometric.unlock(reason)) await _resume();
+  }
+
+  Future<void> signInAgain() => _signOutLocally();
+
+  Future<ConsentText> consentText() async {
+    final body = await api.get('/v1/consents/account', auth: false);
+    return ConsentText(body['version'] as int, (body['text'] as Map<String, dynamic>).cast<String, String>());
+  }
+
+  Future<void> grantConsent(int version) async {
+    final body = await api.post('/v1/me/consents', {'purpose': 'account', 'version': version, 'language': languageCode});
+    _applyMe(body);
+  }
+
+  /// Throws ApiException; on 'underage' the account is already gone on the server.
+  Future<void> setIdentity(String name, String gender, DateTime dateOfBirth) async {
+    final dob = '${dateOfBirth.year.toString().padLeft(4, '0')}-'
+        '${dateOfBirth.month.toString().padLeft(2, '0')}-${dateOfBirth.day.toString().padLeft(2, '0')}';
+    try {
+      final body = await api.put('/v1/me/identity', {'name': name, 'gender': gender, 'dateOfBirth': dob});
+      _applyMe(body);
+    } on ApiException catch (e) {
+      if (e.code == 'underage') {
+        await _clearSession();
+        _go(Stage.underage);
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> setBiometric(bool enabled) async {
+    if (enabled && !await biometric.unlock('')) return; // confirm the person can unlock before turning it on
+    biometricEnabled = enabled;
+    await settings.setBiometricEnabled(enabled);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    final refresh = await session.readRefreshToken();
+    try {
+      await api.post('/v1/auth/logout', {'refreshToken': refresh}, auth: false);
+    } on ApiException {
+      // Signing out locally is what matters to the member.
+    }
+    await _signOutLocally();
+  }
+
+  Future<void> deleteAccount() async {
+    await api.delete('/v1/me');
+    await _clearSession();
+    _go(Stage.deleted);
+  }
+
+  void backToStart() => _go(Stage.signedOut);
+
+  Future<void> _resume() async {
+    if (await refreshTokens()) {
+      try {
+        await _loadMe();
+        return;
+      } on ApiException {
+        // fall through to sign-in
+      }
+    }
+    if (stage != Stage.signedOut) _go(Stage.signedOut);
+  }
+
+  Future<void> _useTokens(Map<String, dynamic> tokens) async {
+    api.accessToken = tokens['accessToken'] as String;
+    await session.writeRefreshToken(tokens['refreshToken'] as String);
+  }
+
+  Future<void> _loadMe() async => _applyMe(await api.get('/v1/me'));
+
+  void _applyMe(Map<String, dynamic> body) {
+    me = Me.fromJson(body);
+    if (me!.needsConsent) {
+      _go(Stage.consent);
+    } else if (me!.needsIdentity) {
+      _go(Stage.identity);
+    } else {
+      _go(Stage.home);
+    }
+  }
+
+  Future<void> _clearSession() async {
+    api.accessToken = null;
+    me = null;
+    await session.writeRefreshToken(null);
+    biometricEnabled = false;
+    await settings.setBiometricEnabled(false);
+  }
+
+  Future<void> _signOutLocally() async {
+    await _clearSession();
+    _go(Stage.signedOut);
+  }
+
+  void _go(Stage next) {
+    stage = next;
+    notifyListeners();
+  }
+}
+
+/// Gives every screen access to the app state.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
+
+  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}

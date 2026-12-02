@@ -2,8 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalization
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 
-import 'api/status_api.dart';
-import 'features/hello/hello_screen.dart';
+import 'app_state.dart';
+import 'features/home/home_screen.dart';
+import 'features/onboarding/profile_flow.dart';
+import 'features/onboarding/sign_in_flow.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'theme/app_theme.dart';
 
@@ -11,51 +13,69 @@ import 'theme/app_theme.dart';
 const supportedAppLocales = [Locale('en'), Locale('te')];
 
 class SecondChapterApp extends StatefulWidget {
-  const SecondChapterApp({super.key, required this.statusApi, this.initialLocale});
+  const SecondChapterApp({super.key, required this.state});
 
-  final StatusApi statusApi;
-
-  /// Null follows the phone's language (Telugu phones open in Telugu).
-  final Locale? initialLocale;
+  final AppState state;
 
   @override
   State<SecondChapterApp> createState() => _SecondChapterAppState();
 }
 
 class _SecondChapterAppState extends State<SecondChapterApp> {
-  Locale? _locale;
-
   @override
   void initState() {
     super.initState();
-    _locale = widget.initialLocale;
-  }
-
-  // TODO(M2): persist the choice and send it to the API as the member's language.
-  void _toggleLanguage(BuildContext context) {
-    final current = Localizations.localeOf(context).languageCode;
-    setState(() => _locale = Locale(current == 'te' ? 'en' : 'te'));
+    widget.state.start();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: AppTheme.light(),
-      locale: _locale,
-      supportedLocales: supportedAppLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: Builder(
-        builder: (context) => HelloScreen(
-          statusApi: widget.statusApi,
-          onSwitchLanguage: () => _toggleLanguage(context),
+    return AppScope(
+      state: widget.state,
+      child: ListenableBuilder(
+        listenable: widget.state,
+        builder: (context, _) => MaterialApp(
+          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+          theme: AppTheme.light(),
+          locale: widget.state.locale, // null follows the phone (Telugu phones open in Telugu)
+          supportedLocales: supportedAppLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const _Root(),
         ),
       ),
     );
+  }
+}
+
+/// One screen per stage. Keys keep each flow's state while the language changes.
+class _Root extends StatelessWidget {
+  const _Root();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final l10n = AppLocalizations.of(context);
+    return switch (state.stage) {
+      Stage.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      Stage.chooseLanguage => const LanguageScreen(key: ValueKey('language')),
+      Stage.signedOut => const SignInFlow(key: ValueKey('sign-in')),
+      Stage.locked => const UnlockScreen(key: ValueKey('unlock')),
+      Stage.consent => const ConsentScreen(key: ValueKey('consent')),
+      Stage.identity => const IdentityFlow(key: ValueKey('identity')),
+      Stage.home => const HomeScreen(key: ValueKey('home')),
+      Stage.underage => MessageScreen(key: const ValueKey('underage'), title: l10n.underageTitle, body: l10n.underageBody),
+      Stage.deleted => MessageScreen(
+          key: const ValueKey('deleted'),
+          title: l10n.deletedTitle,
+          body: l10n.deletedBody,
+          action: l10n.continueButton,
+          onAction: state.backToStart,
+        ),
+    };
   }
 }

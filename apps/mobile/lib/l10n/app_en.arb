@@ -1,21 +1,147 @@
 {
   "@@locale": "en",
   "appTitle": "Second Chapter",
-  "@appTitle": { "description": "App name (working name)." },
+  "@appTitle": {
+    "description": "App name (working name)."
+  },
   "helloTitle": "Welcome",
-  "@helloTitle": { "description": "Heading on the hello screen." },
+  "@helloTitle": {
+    "description": "Heading on the hello screen."
+  },
   "helloBody": "A respectful place to begin again.",
-  "@helloBody": { "description": "Short line under the heading." },
+  "@helloBody": {
+    "description": "Short line under the heading."
+  },
   "serverChecking": "Checking the connection…",
   "serverConnected": "Connected to the server ({environment})",
   "@serverConnected": {
     "description": "Shown when the API answered. environment is development, staging or production.",
-    "placeholders": { "environment": { "type": "String" } }
+    "placeholders": {
+      "environment": {
+        "type": "String"
+      }
+    }
   },
   "serverUnreachable": "We can't reach the server. Check your internet connection and try again.",
   "tryAgain": "Try again",
   "switchLanguage": "తెలుగు",
-  "@switchLanguage": { "description": "Button text naming the OTHER language, written in that language." },
+  "@switchLanguage": {
+    "description": "Button text naming the OTHER language, written in that language."
+  },
   "switchLanguageHint": "Show the app in Telugu",
-  "@switchLanguageHint": { "description": "Screen-reader label for the language button." }
+  "@switchLanguageHint": {
+    "description": "Screen-reader label for the language button."
+  },
+  "chooseLanguageTitle": "Choose your language",
+  "languageEnglish": "English",
+  "languageTelugu": "తెలుగు",
+  "continueButton": "Continue",
+  "phoneTitle": "Your mobile number",
+  "phoneBody": "We will send a 6-digit code to this number on WhatsApp.",
+  "phoneLabel": "Mobile number",
+  "phoneHint": "10 digits, for example 98765 43210",
+  "sendCodeButton": "Send code",
+  "otpTitle": "Enter the code",
+  "otpSentWhatsApp": "We sent a code on WhatsApp to {phone}.",
+  "@otpSentWhatsApp": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpSentSms": "We sent a code by SMS to {phone}.",
+  "@otpSentSms": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpLabel": "6-digit code",
+  "verifyButton": "Sign in",
+  "resendIn": "You can ask for a new code in {seconds} seconds.",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "resendButton": "Send a new code",
+  "sendBySmsButton": "Send by SMS instead",
+  "changeNumberButton": "Change number",
+  "errorInvalidPhone": "Please enter a 10-digit Indian mobile number.",
+  "errorCodeInvalid": "That code is not right. {attempts, plural, =1{1 try left.} other{{attempts} tries left.}}",
+  "@errorCodeInvalid": {
+    "placeholders": {
+      "attempts": {
+        "type": "int"
+      }
+    }
+  },
+  "errorCodeExpired": "That code has expired. Ask for a new one.",
+  "errorPhoneLocked": "Too many wrong codes. Please try again in {minutes} minutes.",
+  "@errorPhoneLocked": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "errorRateLimited": "Please wait {seconds} seconds before trying again.",
+  "@errorRateLimited": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorSendFailed": "We could not send the code. Try again, or use SMS.",
+  "errorChannelUnavailable": "This way of sending codes is not available right now.",
+  "errorAttestation": "Please use the official Second Chapter app from the Play Store.",
+  "errorNetwork": "No internet connection. Please check and try again.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "consentTitle": "Before we begin",
+  "consentAgree": "I agree",
+  "consentLoading": "Loading…",
+  "nameTitle": "What is your name?",
+  "nameBody": "Use the name you want matches to see. Only you can change it.",
+  "nameLabel": "Your name",
+  "errorInvalidName": "Please enter your name.",
+  "genderTitle": "You are…",
+  "genderWoman": "A woman",
+  "genderMan": "A man",
+  "dobTitle": "Your date of birth",
+  "dobBody": "Second Chapter is only for people aged 18 and over.",
+  "dobDay": "Day",
+  "dobMonth": "Month",
+  "dobYear": "Year",
+  "errorInvalidDob": "Please enter a real date of birth.",
+  "finishButton": "Finish",
+  "underageTitle": "Sorry, you must be 18 or older",
+  "underageBody": "Second Chapter is only for adults. We have not kept your details.",
+  "homeTitle": "Welcome, {name}",
+  "@homeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBody": "Your account is ready. Verification and matches are coming next.",
+  "settingsTitle": "Settings",
+  "biometricSwitch": "Unlock with fingerprint or screen lock",
+  "biometricReason": "Unlock Second Chapter",
+  "unlockTitle": "Welcome back",
+  "unlockButton": "Unlock",
+  "signInAgainButton": "Sign in with a code instead",
+  "logoutButton": "Sign out",
+  "deleteAccountButton": "Delete my account",
+  "deleteConfirmTitle": "Delete your account?",
+  "deleteConfirmBody": "Your profile and details will be deleted within 24 hours. This cannot be undone.",
+  "deleteConfirmYes": "Yes, delete",
+  "cancelButton": "Cancel",
+  "deletedTitle": "Your account is being deleted",
+  "deletedBody": "Everything will be gone within 24 hours. Thank you for trying Second Chapter."
 }
