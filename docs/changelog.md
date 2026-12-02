@@ -1,5 +1,33 @@
 # Changelog
 
+## M6 — Chat, notifications, safety and support (2026-12-02)
+
+- Chat:
+  - free for every match, real time over SignalR with a Valkey backplane;
+  - message bodies encrypted at rest;
+  - idempotent sends and seen receipts.
+- Early chat blocks money requests, UPI or bank details and handles. Investment and escort talk is flagged
+  and reviewed.
+- Notifications come only from live members, and each opens its item. A bell with an unread count is in
+  the app.
+- Report and block everywhere. The admin queue has a 24-hour deadline and outcomes the reporter sees. A
+  Suspended status was added.
+- Support tickets have numbers and a stated response time. Unanswered tickets escalate to a named owner.
+
+## M5 — Matching (2026-12-02)
+
+- Up to 10 curated suggestions a day with strict, mutual filters. Results stay in the search city's state.
+- Only verified members active in the last 14 days are shown, with last-active and reply rate.
+- Like or pass, matches, the request tracker (sent, seen, accepted, declined, expired) and the four-rung
+  Reveal Ladder with mutual consent and withdrawal.
+- Photos are gated by rung, block works everywhere, and photo screens run under FLAG_SECURE.
+
+## M4 — Profile (2026-12-02)
+
+- Profile details and the Chapter Card, with a reveal rung chosen for each field.
+- Photos: EXIF and GPS stripped, a blurred copy, and moderation by a person with a reason and an appeal.
+- The profile line is checked automatically for contact and payment details.
+
 ## M3 — Verification (2026-12-02)
 
 - Clear-to-Match:

@@ -53,7 +53,8 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Internal-Key: guess' "$API_U
 [[ "$code" == "404" ]] || fail "admin endpoint reachable on public URL (HTTP $code)"
 pass "admin endpoints hidden on public URL (404)"
 
-curl -fsS "$API_URL/openapi/v1.json" | grep -q '"/v1/status"' || fail "OpenAPI document missing /v1/status"
+openapi=$(curl -fsS "$API_URL/openapi/v1.json") || fail "OpenAPI document not served"
+grep -q '"/v1/status"' <<<"$openapi" || fail "OpenAPI document missing /v1/status"
 pass "OpenAPI published"
 
 if [[ -z "$ADMIN_URL" ]]; then

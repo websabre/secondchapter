@@ -85,6 +85,27 @@ staff account exists.
 - **Background jobs** (Hangfire, in the API): staff-IP masking (daily), member-deletion sweep (hourly) and
     verification-document sweep (hourly). Deletions are also queued straight away when they're due.
 
+## Profile, matching, chat and safety (M4–M6)
+
+- **Profile:**
+  - `chapter_cards` holds the fields, the rung chosen for each field, and the moderation state of the one
+    line;
+  - `photos` stores a clear and a blurred object, encrypted, with EXIF stripped;
+  - `ProfileProjection` is the single place that decides what another member sees at a given rung.
+- **Matching:**
+  - `requests` is the source of truth for likes and number requests;
+  - `matches` and `reveal_grants` model the pair and the four rungs;
+  - also `search_filters`, `daily_matches`, `passes` and `blocks`;
+  - `DiscoveryService` holds the visibility rules (active, verified, last 14 days, same state, mutual filters).
+- **Chat:**
+  - `messages` with bodies encrypted (`Messages:Keys`) and a client idempotency key;
+  - SignalR `/v1/hubs/chat` (JWT in the query string) with a group per member, over the Valkey backplane.
+- **Notifications:** `notifications` rows name their target. `NotificationService` drops events from actors
+  who aren't live.
+- **Safety:** `reports` (24-hour due time, outcomes) and `ContentRules` (the checks for profile text and
+  early chat).
+- **Support:** `support_tickets`, numbered from the `ticket_numbers` sequence, with an escalation job.
+
 ## Ports and environments
 
 | | local (compose) | staging | production (M1) |

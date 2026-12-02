@@ -18,6 +18,20 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in M4–M6
+
+- [ ] Automatic photo and text moderation provider (vision/LLM): data-processing terms first. Today every
+      photo is reviewed by a person and text is checked by rules.
+- [ ] Push notifications (FCM): confirm. In-app and real-time notifications work without push.
+- [ ] Support: who is the named escalation owner (`SUPPORT_ESCALATION_OWNER_STAFF_ID`), and should
+      escalation also send email or WhatsApp (no outbound email provider exists)?
+- [ ] Matching pairs a woman with a man, from the current gender options (see M2). Confirm.
+- [ ] Reply rate: answered share of likes and number requests received 7–90 days ago; fewer than 3 shows
+      "New member". Should a low reply rate hide a profile (spec mentions a threshold)?
+- [ ] City list: 14 Telangana and Andhra Pradesh cities and towns (`Cities.All`). Add or remove before the
+      pilot?
+- [ ] Report outcomes: is "suspended" (cannot sign in, hidden) the right strongest action, or also delete?
+
 ## Raised in M2
 
 - [ ] SMS fallback provider with DLT registration (sender id and templates). Needed for real SMS and for

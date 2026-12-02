@@ -47,6 +47,7 @@ services:
       Otp__Pepper: ${OTP_PEPPER:?set OTP_PEPPER}
       Auth__JwtSigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
       Attestation__Mode: ${ATTESTATION_MODE:-play-integrity}
+      Messages__Keys__m1: ${MESSAGES_KEY_M1:?set MESSAGES_KEY_M1}
       Jobs__Enabled: "false"
     depends_on:
       postgres: { condition: service_healthy }
@@ -82,6 +83,9 @@ services:
       Documents__CurrentKeyId: ${DOCUMENTS_CURRENT_KEY_ID:-k1}
       Documents__RejectedRetentionDays: ${DOCUMENTS_REJECTED_RETENTION_DAYS:-30}
       Verification__IdentityProvider: ${VERIFICATION_IDENTITY_PROVIDER:-none}
+      Messages__Keys__m1: ${MESSAGES_KEY_M1:?set MESSAGES_KEY_M1}
+      Support__ResponseHours: ${SUPPORT_RESPONSE_HOURS:-24}
+      Support__EscalationOwnerStaffId: ${SUPPORT_ESCALATION_OWNER_STAFF_ID:-}
     expose:
       - "8080"
     depends_on:
