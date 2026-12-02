@@ -73,6 +73,15 @@ services:
       WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
       WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN:-}
       WhatsApp__TemplateName: ${WHATSAPP_TEMPLATE_NAME:-}
+      Documents__Bucket: ${DOCUMENTS_BUCKET:-}
+      Documents__ServiceUrl: ${DOCUMENTS_S3_URL:-}
+      Documents__Region: ${DOCUMENTS_S3_REGION:-ap-south-1}
+      Documents__AccessKey: ${DOCUMENTS_S3_ACCESS_KEY:-}
+      Documents__SecretKey: ${DOCUMENTS_S3_SECRET_KEY:-}
+      Documents__MasterKeys__k1: ${DOCUMENTS_MASTER_KEY_K1:-}
+      Documents__CurrentKeyId: ${DOCUMENTS_CURRENT_KEY_ID:-k1}
+      Documents__RejectedRetentionDays: ${DOCUMENTS_REJECTED_RETENTION_DAYS:-30}
+      Verification__IdentityProvider: ${VERIFICATION_IDENTITY_PROVIDER:-none}
     expose:
       - "8080"
     depends_on:

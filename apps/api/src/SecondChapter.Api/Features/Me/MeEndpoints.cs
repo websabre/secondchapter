@@ -42,7 +42,10 @@ public static class MeEndpoints
     public sealed record Onboarding(bool NeedsConsent, bool NeedsIdentity, int AccountConsentVersion);
     public sealed record ProfileIdentity(string? Name, string? Gender, string? DateOfBirth);
     public sealed record MeResponse(Guid Id, string Phone, string Language, string Status, DateTimeOffset CreatedAt,
-        ProfileIdentity Identity, Onboarding Onboarding);
+        ProfileIdentity Identity, Onboarding Onboarding, VerificationSummary Verification);
+
+    /// <summary>FR-14: the Clear-to-Match badge. Matches see it from M5; revoked hides the profile.</summary>
+    public sealed record VerificationSummary(string Status, bool ClearToMatch, bool HasVerificationConsent);
     public sealed record LanguageRequest(string? Language);
     public sealed record ConsentRequest(string? Purpose, int Version, string? Language);
     public sealed record IdentityRequest(string? Name, string? Gender, string? DateOfBirth);
@@ -50,7 +53,7 @@ public static class MeEndpoints
 
     private static IResult GetConsentText(string purpose)
     {
-        var consent = purpose is "waitlist" or AccountConsentPurpose ? ConsentCatalog.Latest(purpose) : null;
+        var consent = purpose is "waitlist" or AccountConsentPurpose or "verification" ? ConsentCatalog.Latest(purpose) : null;
         return consent is null
             ? ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.UnknownConsent, "Unknown consent.")
             : TypedResults.Ok(new ConsentTextResponse(consent.Purpose, consent.Version, consent.Text));
@@ -76,7 +79,7 @@ public static class MeEndpoints
         ConsentRequest request, HttpContext http, AppDbContext db, IAuditWriter audit, TimeProvider clock, CancellationToken ct)
     {
         var consent = request.Purpose is null ? null : ConsentCatalog.Find(request.Purpose, request.Version);
-        if (consent is null || consent.Purpose != AccountConsentPurpose)
+        if (consent is null || consent.Purpose is not (AccountConsentPurpose or "verification"))
         {
             return ApiErrors.BadRequest(ApiErrors.UnknownConsentVersion, "Please update the app.");
         }
@@ -191,6 +194,14 @@ public static class MeEndpoints
         return new MeResponse(m.Id, phone.Masked, m.Language, m.Status.ToString().ToLowerInvariant(), m.CreatedAt,
             new ProfileIdentity(m.Profile.Name, m.Profile.Gender?.ToString().ToLowerInvariant(),
                 m.Profile.DateOfBirth?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            await OnboardingFor(m, db, ct));
+            await OnboardingFor(m, db, ct),
+            await VerificationFor(m, db, ct));
+    }
+
+    private static async Task<VerificationSummary> VerificationFor(Member m, AppDbContext db, CancellationToken ct)
+    {
+        var c = await db.VerificationCases.AsNoTracking().IgnoreAutoIncludes().SingleOrDefaultAsync(x => x.MemberId == m.Id, ct);
+        var consent = await db.MemberConsents.AnyAsync(x => x.MemberId == m.Id && x.Purpose == "verification" && x.WithdrawnAt == null, ct);
+        return new VerificationSummary(c is null ? "not_started" : Verification.VerificationView.Name(c.Status), c?.IsClearToMatch == true, consent);
     }
 }

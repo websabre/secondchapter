@@ -504,10 +504,278 @@
           }
         }
       }
+    },
+    "/v1/verification": {
+      "get": {
+        "tags": [
+          "Verification"
+        ],
+        "operationId": "GetVerification",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/start": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Choose divorced, widowed or legally separated. Needs the verification consent.",
+        "operationId": "StartVerification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/identity/session": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "operationId": "StartIdentityCheck",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentitySession"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/identity/complete": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "operationId": "CompleteIdentityCheck",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteIdentityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/identity/human-review": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "After a failed selfie check: a person compares an ID photo and a selfie instead.",
+        "operationId": "RequestHumanIdentityReview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/documents": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "JPEG, PNG or PDF up to 10 MB. Encrypted before storage; deleted after review.",
+        "operationId": "UploadVerificationDocument",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/IFormFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/submit": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "operationId": "SubmitVerification",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/appeal": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "operationId": "AppealVerification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationView"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AppealRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CompleteIdentityRequest": {
+        "required": [
+          "sessionId",
+          "fakeOutcome"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fakeOutcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ConsentRequest": {
         "required": [
           "purpose",
@@ -581,6 +849,27 @@
           }
         }
       },
+      "DocumentView": {
+        "required": [
+          "id",
+          "kind",
+          "uploadedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "IdentityRequest": {
         "required": [
           "name",
@@ -608,6 +897,25 @@
             ]
           }
         }
+      },
+      "IdentitySession": {
+        "required": [
+          "sessionId",
+          "provider"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        }
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "JoinWaitlistRequest": {
         "required": [
@@ -700,7 +1008,8 @@
           "status",
           "createdAt",
           "identity",
-          "onboarding"
+          "onboarding",
+          "verification"
         ],
         "type": "object",
         "properties": {
@@ -726,6 +1035,9 @@
           },
           "onboarding": {
             "$ref": "#/components/schemas/Onboarding"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/VerificationSummary"
           }
         }
       },
@@ -981,6 +1293,20 @@
           }
         }
       },
+      "StartRequest": {
+        "required": [
+          "claim"
+        ],
+        "type": "object",
+        "properties": {
+          "claim": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "StatusResponse": {
         "required": [
           "status",
@@ -1034,6 +1360,97 @@
           }
         }
       },
+      "VerificationSummary": {
+        "required": [
+          "status",
+          "clearToMatch",
+          "hasVerificationConsent"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "clearToMatch": {
+            "type": "boolean"
+          },
+          "hasVerificationConsent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VerificationView": {
+        "required": [
+          "available",
+          "status",
+          "claim",
+          "requiredDocument",
+          "identityCheck",
+          "identityAttemptsLeft",
+          "documents",
+          "reasonCode",
+          "message",
+          "canSubmit",
+          "canAppeal",
+          "clearToMatch"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "claim": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requiredDocument": {
+            "type": "string"
+          },
+          "identityCheck": {
+            "type": "string"
+          },
+          "identityAttemptsLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentView"
+            }
+          },
+          "reasonCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canSubmit": {
+            "type": "boolean"
+          },
+          "canAppeal": {
+            "type": "boolean"
+          },
+          "clearToMatch": {
+            "type": "boolean"
+          }
+        }
+      },
       "WaitlistReceived": {
         "required": [
           "status"
@@ -1062,6 +1479,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "Verification"
     }
   ]
 }

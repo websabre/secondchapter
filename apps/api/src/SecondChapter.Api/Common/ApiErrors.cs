@@ -30,6 +30,13 @@ public static class ApiErrors
     public const string InvalidDateOfBirth = "invalid_date_of_birth";
     public const string InvalidLanguage = "invalid_language";
     public const string UnknownConsent = "unknown_consent";
+    public const string VerificationUnavailable = "verification_unavailable";
+    public const string InvalidState = "invalid_state";
+    public const string InvalidDocument = "invalid_document";
+    public const string InvalidClaim = "invalid_claim";
+    public const string InvalidReason = "invalid_reason";
+    public const string NotFound = "not_found";
+    public const string Conflict = "conflict";
 
     public static IResult Problem(int status, string code, string title, IDictionary<string, object?>? extra = null)
     {

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Domain.Auditing;
 using SecondChapter.Domain.Members;
+using SecondChapter.Domain.Verification;
 using SecondChapter.Domain.Waitlist;
 using SecondChapter.Infrastructure.Staff;
 
@@ -23,6 +24,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<MemberProfile> MemberProfiles => Set<MemberProfile>();
     public DbSet<MemberConsent> MemberConsents => Set<MemberConsent>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<VerificationCase> VerificationCases => Set<VerificationCase>();
+    public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

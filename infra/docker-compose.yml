@@ -40,6 +40,15 @@ services:
       timeout: 3s
       retries: 20
 
+  # S3-compatible storage for verification documents (Adobe S3Mock, Apache-2.0; local only).
+  # Staging/production use the provider's private object storage in India.
+  s3:
+    image: adobe/s3mock:5.2.3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: verification-docs
+    ports:
+      - "127.0.0.1:${S3_HOST_PORT:-9090}:9090"
+
   migrate:
     build:
       context: ..
@@ -59,11 +68,13 @@ services:
       <<: *dotnet-env
       InternalApi__Port: "8081"
       InternalApi__Key: ${INTERNAL_API_KEY}
+      Documents__ServiceUrl: http://s3:9090
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
     depends_on:
       migrate: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }
+      s3: { condition: service_started }
 
   admin:
     build:

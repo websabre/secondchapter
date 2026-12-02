@@ -25,6 +25,17 @@ public sealed class ApiFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
+    // S3-compatible object storage (Adobe S3Mock, Apache-2.0) for verification documents.
+    private readonly DotNet.Testcontainers.Containers.IContainer _s3 = new DotNet.Testcontainers.Builders.ContainerBuilder("adobe/s3mock:5.2.3")
+        .WithPortBinding(9090, true)
+        .WithWaitStrategy(DotNet.Testcontainers.Builders.Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9090).ForPath("/")))
+        .Build();
+
+    public const string DocumentsBucket = "verification-docs-test";
+    public static readonly string DocumentKey = Convert.ToBase64String("test-document-master-key-32bytes"u8.ToArray());
+
+    public string S3Url => $"http://{_s3.Hostname}:{_s3.GetMappedPublicPort(9090)}";
+
     /// <summary>Every log event written by any factory from this fixture (rendered text and properties).</summary>
     public CapturingSink Logs { get; } = new();
 
@@ -33,7 +44,7 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
+        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync(), _s3.StartAsync());
 
         await using var factory = CreateFactory();
         await using var scope = factory.Services.CreateAsyncScope();
@@ -44,6 +55,7 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         await _postgres.DisposeAsync();
         await _redis.DisposeAsync();
+        await _s3.DisposeAsync();
     }
 
     /// <param name="internalPort">
@@ -68,6 +80,13 @@ public sealed class ApiFixture : IAsyncLifetime
             b.UseSetting("Otp:MaxPerIpPerHour", "100000"); // the test server has no client IP: all tests share one bucket
             b.UseSetting("Auth:JwtSigningKey", "test-jwt-signing-key-0123456789abcdef0123456789");
             b.UseSetting("Attestation:Mode", "fake");
+            b.UseSetting("Documents:Bucket", DocumentsBucket);
+            b.UseSetting("Documents:ServiceUrl", S3Url);
+            b.UseSetting("Documents:AccessKey", "test");
+            b.UseSetting("Documents:SecretKey", "test");
+            b.UseSetting("Documents:MasterKeys:k1", DocumentKey);
+            b.UseSetting("Documents:CreateBucket", "true");
+            b.UseSetting("Verification:IdentityProvider", "fake");
             foreach (var (k, v) in settings ?? new Dictionary<string, string>())
             {
                 b.UseSetting(k, v);

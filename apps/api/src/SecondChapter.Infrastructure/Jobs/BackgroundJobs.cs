@@ -41,12 +41,19 @@ public static class BackgroundJobs
 }
 
 /// <summary>Registers (or updates) recurring jobs once the job server starts.</summary>
-internal sealed class RecurringJobsRegistration(IRecurringJobManager jobs) : Microsoft.Extensions.Hosting.IHostedService
+internal sealed class RecurringJobsRegistration(
+    IRecurringJobManager jobs, Verification.VerificationAvailability verification, IServiceProvider services)
+    : Microsoft.Extensions.Hosting.IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        var storageRegistered = services.GetService(typeof(SecondChapter.Application.Abstractions.IDocumentStore)) is not null;
         jobs.AddOrUpdate<StaffIpRetentionJob>("staff-ip-retention", j => j.RunAsync(CancellationToken.None), Cron.Daily(2, 30));
         jobs.AddOrUpdate<MemberDeletionJob>("member-deletion-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Hourly(15));
+        if (verification.Enabled || storageRegistered)
+        {
+            jobs.AddOrUpdate<Verification.VerificationDocumentJob>("verification-document-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Hourly(45));
+        }
         return Task.CompletedTask;
     }
 

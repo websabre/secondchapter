@@ -1,0 +1,9 @@
+{
+  "purpose": "verification",
+  "version": 1,
+  "note": "Shown before the ID/selfie check and document upload (Clear-to-Match). TODO(counsel): review wording and the document retention window. TODO(content): native-speaker review of Telugu.",
+  "text": {
+    "en": "I agree that Second Chapter may check my identity and my marital-status document only to confirm that I am free to marry. A person on the team reviews it. The document is encrypted, seen only by reviewers, and deleted after review; only the result is kept.",
+    "te": "నేను వివాహానికి అర్హుడినని/అర్హురాలినని నిర్ధారించడానికి మాత్రమే Second Chapter నా గుర్తింపును మరియు నా వైవాహిక స్థితి పత్రాన్ని తనిఖీ చేయడానికి అంగీకరిస్తున్నాను. బృందంలోని ఒక వ్యక్తి దాన్ని పరిశీలిస్తారు. పత్రం ఎన్‌క్రిప్ట్ చేయబడుతుంది, పరిశీలకులు మాత్రమే చూస్తారు, పరిశీలన తర్వాత తొలగించబడుతుంది; ఫలితం మాత్రమే ఉంచబడుతుంది."
+  }
+}

@@ -24,6 +24,8 @@ builder.Services.AddRedis(builder.Configuration);
 builder.Services.AddBackgroundJobs(builder.Configuration);
 builder.Services.AddCaptcha(builder.Configuration);
 builder.Services.AddMemberAuth(builder.Configuration, builder.Environment);
+SecondChapter.Infrastructure.Verification.VerificationServices.AddVerification(builder.Services, builder.Configuration, builder.Environment);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 11 * 1024 * 1024);
 
 // Members authenticate with short-lived JWTs issued by TokenService (no passwords, no cookies).
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
@@ -123,6 +125,8 @@ app.MapSystemEndpoints();
 app.MapWaitlistEndpoints();
 app.MapAuthEndpoints();
 app.MapMeEndpoints();
+SecondChapter.Api.Features.Verification.MemberVerificationEndpoints.MapMemberVerificationEndpoints(app);
+SecondChapter.Api.Features.Verification.AdminVerificationEndpoints.MapAdminVerificationEndpoints(app);
 
 // Staging testers (no real WhatsApp/SMS yet): an admin can read the fake sender's last code in the console.
 // Internal port, admin role, audited; exists only when the fake sender is on, which Production refuses.
