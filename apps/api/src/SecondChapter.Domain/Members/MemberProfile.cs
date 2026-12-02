@@ -16,6 +16,56 @@ public sealed class MemberProfile
     public DateOnly? DateOfBirth { get; private set; }
     public DateTimeOffset? IdentityUpdatedAt { get; private set; }
 
+    /// <summary>Revealed only at rung 3 (with the phone). Identity data: changes are audited and re-checked.</summary>
+    public string? FamilyName { get; private set; }
+
+    public string? CityCode { get; private set; }
+    public string[] Languages { get; private set; } = [];
+
+    /// <summary>Optional, used only as a filter and shown only on the full Chapter Card. Never required.</summary>
+    public string? Community { get; private set; }
+
+    public bool HasDetails => CityCode is not null && Languages.Length > 0;
+
+    /// <summary>Sets where the member lives and what they speak. Returns true when the family name changed.</summary>
+    public bool SetDetails(string? familyName, string cityCode, IEnumerable<string> languages, string? community, DateTimeOffset now)
+    {
+        if (Profiles.Cities.Find(cityCode) is null)
+        {
+            throw new ArgumentException("Choose a city from the list.", nameof(cityCode));
+        }
+
+        var langs = languages.Distinct().ToArray();
+        if (langs.Length == 0 || langs.Any(l => !Profiles.Cities.Languages.Contains(l)))
+        {
+            throw new ArgumentException("Choose at least one language.", nameof(languages));
+        }
+
+        var family = familyName is null ? null : NormalizeName(familyName);
+        if (familyName is not null && !string.IsNullOrWhiteSpace(familyName) && family is null)
+        {
+            throw new ArgumentException("Family name must be up to 80 characters.", nameof(familyName));
+        }
+
+        var cleanCommunity = string.IsNullOrWhiteSpace(community) ? null : community.Trim().ToLowerInvariant();
+        if (cleanCommunity is { Length: > 40 })
+        {
+            throw new ArgumentException("Keep community to 40 characters.", nameof(community));
+        }
+
+        var familyChanged = FamilyName != family;
+        FamilyName = family;
+        CityCode = cityCode;
+        Languages = langs;
+        Community = cleanCommunity;
+        if (familyChanged)
+        {
+            IdentityUpdatedAt = now;
+        }
+
+        return familyChanged;
+    }
+
     private MemberProfile() { }
 
     internal static MemberProfile Empty(Guid memberId) => new() { MemberId = memberId };

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Domain.Auditing;
 using SecondChapter.Domain.Members;
+using SecondChapter.Domain.Profiles;
 using SecondChapter.Domain.Verification;
 using SecondChapter.Domain.Waitlist;
 using SecondChapter.Infrastructure.Staff;
@@ -26,6 +27,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<VerificationCase> VerificationCases => Set<VerificationCase>();
     public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
+    public DbSet<ChapterCard> ChapterCards => Set<ChapterCard>();
+    public DbSet<Photo> Photos => Set<Photo>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -62,6 +62,7 @@ public static class VerificationServices
         services.AddSingleton<IDocumentStore, S3DocumentStore>();
         services.AddScoped<VerificationDocumentJob>();
         services.AddScoped<IMemberDataEraser, VerificationMemberEraser>();
+        services.AddScoped<IMemberDataEraser, Profiles.PhotoMemberEraser>();
         if (docs.CreateBucket)
         {
             services.AddHostedService<BucketInitializer>();

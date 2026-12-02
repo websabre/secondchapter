@@ -30,6 +30,12 @@ internal sealed class MemberProfileConfiguration : IEntityTypeConfiguration<Memb
         b.HasKey(x => x.MemberId);
         b.Property(x => x.Name).HasMaxLength(MemberProfile.MaxNameLength);
         b.Property(x => x.Gender).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.FamilyName).HasMaxLength(MemberProfile.MaxNameLength);
+        b.Property(x => x.CityCode).HasMaxLength(30);
+        b.Property(x => x.Community).HasMaxLength(40);
+        b.Ignore(x => x.HasIdentity);
+        b.Ignore(x => x.HasDetails);
+        b.HasIndex(x => x.CityCode);
     }
 }
 

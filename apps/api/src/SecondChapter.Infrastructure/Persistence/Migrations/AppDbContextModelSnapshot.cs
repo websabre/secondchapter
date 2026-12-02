@@ -337,9 +337,24 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("member_id");
 
+                    b.Property<string>("CityCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("city_code");
+
+                    b.Property<string>("Community")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("community");
+
                     b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("date")
                         .HasColumnName("date_of_birth");
+
+                    b.Property<string>("FamilyName")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("family_name");
 
                     b.Property<string>("Gender")
                         .HasMaxLength(20)
@@ -350,6 +365,11 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("identity_updated_at");
 
+                    b.PrimitiveCollection<string[]>("Languages")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("languages");
+
                     b.Property<string>("Name")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
@@ -357,6 +377,9 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
 
                     b.HasKey("MemberId")
                         .HasName("pk_member_profiles");
+
+                    b.HasIndex("CityCode")
+                        .HasDatabaseName("ix_member_profiles_city_code");
 
                     b.ToTable("member_profiles", (string)null);
                 });
@@ -422,6 +445,150 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_token_hash");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Profiles.ChapterCard", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<int?>("Children")
+                        .HasColumnType("integer")
+                        .HasColumnName("children");
+
+                    b.Property<string>("ChildrenLiveWith")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("children_live_with");
+
+                    b.Property<string>("LivingArrangement")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("living_arrangement");
+
+                    b.Property<string>("MaritalStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("marital_status");
+
+                    b.PrimitiveCollection<string[]>("NonNegotiables")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("non_negotiables");
+
+                    b.Property<string>("Obligations")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("obligations");
+
+                    b.Property<string>("OneLine")
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)")
+                        .HasColumnName("one_line");
+
+                    b.Property<string>("OneLineAppeal")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("one_line_appeal");
+
+                    b.Property<string>("OneLineReason")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("one_line_reason");
+
+                    b.Property<string>("OneLineStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("one_line_status");
+
+                    b.Property<string>("Relocation")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("relocation");
+
+                    b.Property<string>("Rungs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rungs");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("MemberId")
+                        .HasName("pk_chapter_cards");
+
+                    b.HasIndex("OneLineStatus")
+                        .HasDatabaseName("ix_chapter_cards_one_line_status");
+
+                    b.ToTable("chapter_cards", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Profiles.Photo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AppealNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("appeal_note");
+
+                    b.Property<string>("BlurredKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("blurred_key");
+
+                    b.Property<string>("ClearKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("clear_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("ReasonCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reason_code");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_photos");
+
+                    b.HasIndex("MemberId", "Position")
+                        .HasDatabaseName("ix_photos_member_id_position");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_photos_status_created_at");
+
+                    b.ToTable("photos", (string)null);
                 });
 
             modelBuilder.Entity("SecondChapter.Domain.Verification.VerificationCase", b =>
@@ -859,6 +1026,26 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_members_member_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Profiles.ChapterCard", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithOne()
+                        .HasForeignKey("SecondChapter.Domain.Profiles.ChapterCard", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_chapter_cards_members_member_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Profiles.Photo", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_photos_members_member_id");
                 });
 
             modelBuilder.Entity("SecondChapter.Domain.Verification.VerificationCase", b =>

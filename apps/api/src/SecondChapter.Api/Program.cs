@@ -127,6 +127,8 @@ app.MapAuthEndpoints();
 app.MapMeEndpoints();
 SecondChapter.Api.Features.Verification.MemberVerificationEndpoints.MapMemberVerificationEndpoints(app);
 SecondChapter.Api.Features.Verification.AdminVerificationEndpoints.MapAdminVerificationEndpoints(app);
+SecondChapter.Api.Features.Profile.ProfileEndpoints.MapProfileEndpoints(app);
+SecondChapter.Api.Features.Profile.AdminModerationEndpoints.MapAdminModerationEndpoints(app);
 
 // Staging testers (no real WhatsApp/SMS yet): an admin can read the fake sender's last code in the console.
 // Internal port, admin role, audited; exists only when the fake sender is on, which Production refuses.

@@ -107,6 +107,29 @@
         }
       }
     },
+    "/v1/cities": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "ListCities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnonymousTypeOfstringAndstringAndstring"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/status": {
       "get": {
         "tags": [
@@ -737,10 +760,416 @@
           }
         }
       }
+    },
+    "/v1/me/profile": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "GetMyProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/details": {
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "SetProfileDetails",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/chapter-card": {
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Required: marital status, children (and who they live with), living arrangement, relocation.",
+        "operationId": "SetChapterCard",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/one-line": {
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Checked automatically: contact or payment details are rejected with a reason.",
+        "operationId": "SetOneLine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OneLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/one-line/appeal": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "AppealOneLine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/visibility": {
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Choose the reveal rung (0-4) at which each Chapter Card field becomes visible.",
+        "operationId": "SetFieldRungs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/preview": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "What a match sees at a given open rung.",
+        "operationId": "PreviewMyProfile",
+        "parameters": [
+          {
+            "name": "rung",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/photos": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "JPEG or PNG up to 8 MB. Re-encoded without location data; shown after a person approves it.",
+        "operationId": "UploadPhoto",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/IFormFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/photos/{id}": {
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "DeletePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "GetMyPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/me/profile/photos/order": {
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "ReorderPhotos",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/photos/{id}/appeal": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "operationId": "AppealPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AnonymousTypeOfstringAndstringAndstring": {
+        "required": [
+          "code",
+          "name",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AppealRequest": {
         "required": [
           "note"
@@ -752,6 +1181,96 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CardField": {
+        "required": [
+          "field",
+          "value",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "values": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CardRequest": {
+        "required": [
+          "maritalStatus",
+          "children",
+          "childrenLiveWith",
+          "livingArrangement",
+          "obligations",
+          "relocation",
+          "nonNegotiables"
+        ],
+        "type": "object",
+        "properties": {
+          "maritalStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "children": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "childrenLiveWith": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "livingArrangement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "obligations": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "relocation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nonNegotiables": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -846,6 +1365,44 @@
           "completesBy": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DetailsRequest": {
+        "required": [
+          "familyName",
+          "city",
+          "languages",
+          "community"
+        ],
+        "type": "object",
+        "properties": {
+          "familyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "languages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "community": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -1041,6 +1598,79 @@
           }
         }
       },
+      "MyProfile": {
+        "required": [
+          "familyName",
+          "city",
+          "languages",
+          "community",
+          "fullCard",
+          "oneLine",
+          "rungs",
+          "photos",
+          "missing",
+          "complete"
+        ],
+        "type": "object",
+        "properties": {
+          "familyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "community": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fullCard": {
+            "$ref": "#/components/schemas/ProfileCard"
+          },
+          "oneLine": {
+            "$ref": "#/components/schemas/OneLineState"
+          },
+          "rungs": {
+            "type": "object",
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoItem"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        }
+      },
       "Onboarding": {
         "required": [
           "needsConsent",
@@ -1062,6 +1692,66 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "OneLineRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OneLineState": {
+        "required": [
+          "text",
+          "status",
+          "reasonCode"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reasonCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OrderRequest": {
+        "required": [
+          "photoIds"
+        ],
+        "type": "object",
+        "properties": {
+          "photoIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -1182,6 +1872,54 @@
           }
         }
       },
+      "PhotoItem": {
+        "required": [
+          "id",
+          "position",
+          "status",
+          "reasonCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PhotoRef": {
+        "required": [
+          "id",
+          "variant"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variant": {
+            "type": "string"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1217,6 +1955,119 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ProfileCard": {
+        "required": [
+          "memberId",
+          "firstName",
+          "age",
+          "city",
+          "state",
+          "languages",
+          "verified",
+          "openRung",
+          "fields",
+          "photos",
+          "familyName",
+          "phone",
+          "community",
+          "lastActiveAt",
+          "replyRatePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "age": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "openRung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardField"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoRef"
+            }
+          },
+          "familyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "community": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastActiveAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "replyRatePercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -1470,6 +2321,9 @@
     },
     {
       "name": "Consent"
+    },
+    {
+      "name": "Profile"
     },
     {
       "name": "System"
