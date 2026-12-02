@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+import T from '../components/T.astro';
+import { analyticsToken, siteUrl } from '../config';
+import { strings, type StringKey } from '../i18n/strings';
+
+interface Props {
+  titleKey: StringKey;
+  descriptionKey: StringKey;
+  path?: string;
+}
+
+const { titleKey, descriptionKey, path = '/' } = Astro.props;
+const title = strings[titleKey].en;
+const description = strings[descriptionKey].en;
+const url = siteUrl + path;
+---
+
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <!-- Share card (WhatsApp, Facebook and others read Open Graph tags; image URL must be absolute). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Second Chapter" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={`${siteUrl}/og.png`} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Second Chapter: matchmaking for your second marriage" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:locale:alternate" content="te_IN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Applies the saved language before first paint (no flash). Same-origin, so CSP needs no unsafe-inline. -->
+    <script is:inline src="/lang-init.js"></script>
+    <script is:inline src="/lang-toggle.js" defer></script>
+    {
+      analyticsToken && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: analyticsToken })}
+        />
+      )
+    }
+  </head>
+  <body class="bg-paper text-ink font-sans antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white"><T k="skip" /></a>
+
+    <header class="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-5">
+      <a href="/" class="text-lg font-bold tracking-tight no-underline">Second Chapter</a>
+      <button
+        id="lang-toggle"
+        type="button"
+        class="min-h-12 rounded-full border-2 border-ink px-5 py-2 text-base font-semibold"
+        data-label-en={strings['lang.switchLabel'].en}
+        data-label-te={strings['lang.switchLabel'].te}
+        aria-label={strings['lang.switchLabel'].en}
+      >
+        <T k="lang.switch" />
+      </button>
+    </header>
+
+    <main id="main" class="mx-auto max-w-3xl px-5 pb-16">
+      <slot />
+    </main>
+
+    <slot name="footer" />
+  </body>
+</html>

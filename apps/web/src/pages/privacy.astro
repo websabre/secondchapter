@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import Footer from '../components/Footer.astro';
+// TODO(counsel): this is a working draft of facts about the waitlist, not a reviewed privacy policy.
+// It must be reviewed by counsel (DPDP Act) before the site is public. English only until then.
+---
+
+<Base titleKey="footer.privacy" descriptionKey="meta.description" path="/privacy">
+  <article class="prose py-8 text-lg leading-relaxed">
+    <p class="rounded-lg bg-white p-4 font-semibold ring-2 ring-accent" lang="en">
+      Draft for review. This page will be replaced by a privacy policy reviewed by our legal adviser before launch.
+    </p>
+    <h1 class="mt-6 text-3xl font-bold" lang="en">Privacy: the waitlist</h1>
+    <div lang="en" class="space-y-4">
+      <h2 class="mt-6 text-xl font-bold">What we collect</h2>
+      <p>When you join the waitlist we keep your name, mobile number, city, the language you used, the exact consent wording you agreed to, and the time you joined.</p>
+      <h2 class="text-xl font-bold">Why</h2>
+      <p>Only to contact you about joining Second Chapter. We do not use it for anything else and we do not sell it.</p>
+      <h2 class="text-xl font-bold">Who can see it</h2>
+      <p>Only the members of our team who contact people on the waitlist. Every time they view or download the list, it is recorded.</p>
+      <h2 class="text-xl font-bold">Where it is kept</h2>
+      <p>On servers in India.</p>
+      <h2 class="text-xl font-bold">Security check and visit counts</h2>
+      <p>The form uses Cloudflare Turnstile to stop automated sign-ups. We count page visits with Cloudflare Web Analytics, which uses no cookies and does not identify you.</p>
+      <h2 class="text-xl font-bold">How long we keep it, and deleting it</h2>
+      <p>You can ask us to delete your details at any time. <!-- TODO(counsel): retention period for waitlist entries; TODO(owner): contact address. --></p>
+    </div>
+  </article>
+  <Footer slot="footer" />
+</Base>

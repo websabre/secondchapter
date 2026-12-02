@@ -1,0 +1,20 @@
+---
+import T from './T.astro';
+import { contactEmail } from '../config';
+---
+
+<footer class="mx-auto max-w-3xl border-t border-line px-5 py-8 text-base text-muted">
+  <ul class="flex flex-wrap gap-x-6 gap-y-2">
+    <li><a href="/privacy" class="underline"><T k="footer.privacy" /></a></li>
+    <li>
+      {
+        contactEmail ? (
+          <a href={`mailto:${contactEmail}`} class="underline"><T k="footer.contact" />: {contactEmail}</a>
+        ) : (
+          <T k="footer.contactSoon" />
+        )
+      }
+    </li>
+  </ul>
+  <p class="mt-4 text-sm"><T k="footer.name" /></p>
+</footer>

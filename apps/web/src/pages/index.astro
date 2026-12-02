@@ -1,75 +1,162 @@
 ---
-import '../styles/global.css';
+import Base from '../layouts/Base.astro';
+import Footer from '../components/Footer.astro';
 import T from '../components/T.astro';
-import { strings, type StringKey } from '../i18n/strings';
+import { apiUrl, siteUrl, turnstileSiteKey } from '../config';
+import { languages, strings, type StringKey } from '../i18n/strings';
+// Single source for the consent wording; the API stores the same text with each entry.
+import consent from '../../../../packages/contracts/consent/waitlist.v1.json';
 
-const points: [StringKey, StringKey][] = [
-  ['point1.title', 'point1.body'],
-  ['point2.title', 'point2.body'],
-  ['point3.title', 'point3.body'],
+const problems: StringKey[] = ['problem.1', 'problem.2', 'problem.3'];
+const steps: [StringKey, StringKey][] = [
+  ['how.1.title', 'how.1.body'],
+  ['how.2.title', 'how.2.body'],
+  ['how.3.title', 'how.3.body'],
 ];
+const charter = Array.from({ length: 10 }, (_, i) => `charter.${i + 1}` as StringKey);
+const privacy: StringKey[] = ['privacy.1', 'privacy.2', 'privacy.3'];
+const faq = ['who', 'check', 'cost', 'photo', 'when', 'delete'] as const;
+const cities = ['hyderabad', 'visakhapatnam', 'other'] as const;
+
+// Messages for the form script, per language (a data block, not executable script).
+const errorCodes = ['invalid_name', 'invalid_phone', 'invalid_city', 'consent_required', 'captcha_failed', 'rate_limited', 'generic'] as const;
+const formMessages = Object.fromEntries(
+  languages.map((lang) => [
+    lang,
+    {
+      sending: strings['form.sending'][lang],
+      done: strings['form.done'][lang],
+      ...Object.fromEntries(errorCodes.map((c) => [c, strings[`error.${c}` as StringKey][lang]])),
+    },
+  ]),
+);
+const shareHref = (lang: 'en' | 'te') =>
+  `https://wa.me/?text=${encodeURIComponent(`${strings['share.text'][lang]} ${siteUrl}/`)}`;
 ---
 
-<!doctype html>
-<html lang="en" data-lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{strings['meta.title'].en}</title>
-    <meta name="description" content={strings['meta.description'].en} />
-    <meta property="og:title" content={strings['meta.title'].en} />
-    <meta property="og:description" content={strings['meta.description'].en} />
-    <meta property="og:type" content="website" />
-    <!-- TODO(M1): og:image share card for WhatsApp, og:url once the domain is final. -->
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- Applies the saved language before first paint (no flash). Same-origin, so CSP needs no unsafe-inline. -->
-    <script is:inline src="/lang-init.js"></script>
-    <script is:inline src="/lang-toggle.js" defer></script>
-  </head>
-  <body class="bg-paper text-ink font-sans antialiased">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white">Skip to content</a>
+<Base titleKey="meta.title" descriptionKey="meta.description">
+  <section id="hero" class="py-10">
+    <p class="text-base font-semibold text-accent"><T k="hero.eyebrow" /></p>
+    <h1 class="mt-3 text-4xl font-bold leading-tight"><T k="hero.title" /></h1>
+    <p class="mt-5 text-xl leading-relaxed text-muted"><T k="hero.body" /></p>
+    <div class="mt-8 flex flex-wrap items-center gap-4">
+      <a href="#waitlist" class="inline-flex min-h-12 items-center rounded-full bg-accent px-6 py-3 text-lg font-semibold text-accent-ink no-underline">
+        <T k="hero.cta" />
+      </a>
+      <span class="inline-flex min-h-12 items-center rounded-full border-2 border-line px-5 py-2 text-base font-semibold" id="app-badge">
+        <T k="app.soon" />
+      </span>
+    </div>
+  </section>
 
-    <header class="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-5">
-      <span class="text-lg font-bold tracking-tight">Second Chapter</span>
-      <button
-        id="lang-toggle"
-        type="button"
-        class="min-h-12 rounded-full border-2 border-ink px-5 py-2 text-base font-semibold"
-        data-label-en={strings['lang.switchLabel'].en}
-        data-label-te={strings['lang.switchLabel'].te}
-        aria-label={strings['lang.switchLabel'].en}
-      >
-        <T k="lang.switch" />
+  <section id="problem" class="py-8">
+    <h2 class="text-2xl font-bold"><T k="problem.title" /></h2>
+    <ul class="mt-4 space-y-3 text-lg leading-relaxed">
+      {problems.map((k) => <li class="border-l-4 border-accent pl-4"><T k={k} /></li>)}
+    </ul>
+  </section>
+
+  <section id="how" class="py-8">
+    <h2 class="text-2xl font-bold"><T k="how.title" /></h2>
+    <ol class="mt-5 grid gap-5 sm:grid-cols-3">
+      {
+        steps.map(([title, body]) => (
+          <li class="rounded-2xl border border-line bg-white p-5">
+            <h3 class="text-lg font-bold"><T k={title} /></h3>
+            <p class="mt-2 text-base leading-relaxed text-muted"><T k={body} /></p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section id="charter" class="py-8">
+    <h2 class="text-2xl font-bold"><T k="charter.title" /></h2>
+    <ol class="mt-4 grid list-decimal gap-x-8 gap-y-2 pl-6 text-lg sm:grid-cols-2">
+      {charter.map((k) => <li><T k={k} /></li>)}
+    </ol>
+  </section>
+
+  <section id="privacy" class="py-8">
+    <h2 class="text-2xl font-bold"><T k="privacy.title" /></h2>
+    <ul class="mt-4 space-y-3 text-lg leading-relaxed">
+      {privacy.map((k) => <li><T k={k} /></li>)}
+    </ul>
+  </section>
+
+  <section id="faq" class="py-8">
+    <h2 class="text-2xl font-bold"><T k="faq.title" /></h2>
+    <div class="mt-4 divide-y divide-line rounded-2xl border border-line bg-white">
+      {
+        faq.map((q) => (
+          <details class="group p-5">
+            <summary class="min-h-12 cursor-pointer text-lg font-semibold">
+              <T k={`faq.${q}.q` as StringKey} />
+            </summary>
+            <p class="mt-3 text-base leading-relaxed text-muted">
+              <T k={`faq.${q}.a` as StringKey} />
+            </p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="waitlist" class="mt-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
+    <h2 class="text-2xl font-bold"><T k="waitlist.title" /></h2>
+    <p class="mt-2 text-lg text-muted"><T k="waitlist.intro" /></p>
+
+    <form id="waitlist-form" class="mt-6 space-y-5" novalidate data-api={apiUrl} data-consent-version={consent.version}>
+      <div>
+        <label for="wl-name" class="block text-lg font-semibold"><T k="form.name" /></label>
+        <input id="wl-name" name="name" type="text" autocomplete="name" maxlength="80" required
+          class="mt-2 block min-h-12 w-full rounded-lg border-2 border-muted px-4 py-3 text-lg" />
+      </div>
+      <div>
+        <label for="wl-phone" class="block text-lg font-semibold"><T k="form.phone" /></label>
+        <p id="wl-phone-hint" class="text-base text-muted"><T k="form.phoneHint" /></p>
+        <input id="wl-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" required
+          aria-describedby="wl-phone-hint"
+          class="mt-2 block min-h-12 w-full rounded-lg border-2 border-muted px-4 py-3 text-lg" />
+      </div>
+      <div>
+        <label for="wl-city" class="block text-lg font-semibold"><T k="form.city" /></label>
+        <select id="wl-city" name="city" required class="mt-2 block min-h-12 w-full rounded-lg border-2 border-muted bg-white px-4 py-3 text-lg">
+          <option value="">{strings['form.city.choose'].en} / {strings['form.city.choose'].te}</option>
+          {cities.map((c) => (
+            <option value={c}>{strings[`form.city.${c}` as StringKey].en} / {strings[`form.city.${c}` as StringKey].te}</option>
+          ))}
+        </select>
+      </div>
+      <fieldset class="rounded-lg border border-line p-4">
+        <legend class="px-1 text-lg font-semibold"><T k="form.consentTitle" /></legend>
+        <label class="flex items-start gap-3 text-base leading-relaxed">
+          <input id="wl-consent" name="consent" type="checkbox" required class="mt-1 h-6 w-6 shrink-0" />
+          <span id="wl-consent-text">
+            {languages.map((lang) => <span lang={lang} class="t" data-t={lang}>{consent.text[lang]}</span>)}
+          </span>
+        </label>
+      </fieldset>
+      <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-language="auto" data-size="flexible"></div>
+      <noscript><p class="text-lg font-semibold"><T k="form.noscript" /></p></noscript>
+      <p id="wl-status" class="min-h-7 text-lg font-semibold" role="status" aria-live="polite"></p>
+      <button id="wl-submit" type="submit"
+        class="min-h-12 w-full rounded-full bg-accent px-6 py-3 text-lg font-semibold text-accent-ink sm:w-auto">
+        <T k="form.submit" />
       </button>
-    </header>
+    </form>
+    <script type="application/json" id="wl-messages" set:html={JSON.stringify(formMessages)} />
 
-    <main id="main" class="mx-auto max-w-3xl px-5 pb-16">
-      <section class="py-10">
-        <p class="text-base font-semibold text-accent"><T k="hero.eyebrow" /></p>
-        <h1 class="mt-3 text-4xl font-bold leading-tight"><T k="hero.title" /></h1>
-        <p class="mt-5 text-xl leading-relaxed text-muted"><T k="hero.body" /></p>
-      </section>
+    <p class="mt-6">
+      <a id="share-whatsapp" href={shareHref('en')} data-href-en={shareHref('en')} data-href-te={shareHref('te')}
+        target="_blank" rel="noopener" class="inline-flex min-h-12 items-center rounded-full border-2 border-ink px-5 py-2 text-base font-semibold no-underline">
+        <T k="share.button" />
+      </a>
+    </p>
+  </section>
 
-      <section class="grid gap-5 sm:grid-cols-3" aria-label="What makes it different">
-        {
-          points.map(([title, body]) => (
-            <article class="rounded-2xl border border-line bg-white p-5">
-              <h2 class="text-lg font-bold"><T k={title} /></h2>
-              <p class="mt-2 text-base leading-relaxed text-muted"><T k={body} /></p>
-            </article>
-          ))
-        }
-      </section>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script is:inline src="/waitlist.js" defer></script>
 
-      <section id="waitlist" class="mt-12 rounded-2xl bg-accent p-6 text-accent-ink">
-        <h2 class="text-2xl font-bold"><T k="waitlist.title" /></h2>
-        <!-- TODO(M1): waitlist form posting to POST /v1/waitlist, protected by Cloudflare Turnstile. -->
-        <p class="mt-2 text-lg"><T k="waitlist.soon" /></p>
-      </section>
-    </main>
-
-    <footer class="mx-auto max-w-3xl px-5 pb-10 text-sm text-muted">
-      <T k="footer.name" />
-    </footer>
-  </body>
-</html>
+  <Footer slot="footer" />
+</Base>
