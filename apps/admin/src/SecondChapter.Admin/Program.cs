@@ -15,13 +15,14 @@ builder.Services.AddHealthChecks().AddNpgSql(
     builder.Configuration.GetConnectionString(DependencyInjection.PostgresConnectionName)!,
     name: "postgres", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(3));
 
+builder.Services.AddTransient<StaffHeadersHandler>();
 builder.Services.AddHttpClient<AdminApiClient>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["AdminApi:BaseUrl"]
         ?? throw new InvalidOperationException("AdminApi:BaseUrl is not configured."));
     client.DefaultRequestHeaders.Add(InternalApiHeaders.Key, builder.Configuration["AdminApi:InternalKey"] ?? string.Empty);
-    client.Timeout = TimeSpan.FromSeconds(5);
-});
+    client.Timeout = TimeSpan.FromSeconds(30);
+}).AddHttpMessageHandler<StaffHeadersHandler>();
 
 builder.Services.AddRazorPages();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -57,6 +58,20 @@ app.UseAntiforgery();
 app.MapStaticAssets().AllowAnonymous();
 app.MapRazorPages();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+
+// CSV download (Blazor pages cannot stream a file). Proxies the API export; the API audits it.
+app.MapGet("/waitlist/export.csv", async (AdminApiClient api, HttpContext http, CancellationToken ct) =>
+{
+    using var upstream = await api.ExportWaitlistAsync(ct);
+    if (!upstream.IsSuccessStatusCode)
+    {
+        return Results.StatusCode((int)upstream.StatusCode);
+    }
+
+    var name = upstream.Content.Headers.ContentDisposition?.FileNameStar ?? upstream.Content.Headers.ContentDisposition?.FileName ?? "waitlist.csv";
+    var bytes = await upstream.Content.ReadAsByteArrayAsync(ct);
+    return Results.File(bytes, "text/csv; charset=utf-8", name.Trim('"'));
+}).RequireAuthorization(StaffPolicies.SupportOrAdmin);
 
 await StaffSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 

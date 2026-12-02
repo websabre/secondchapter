@@ -1,8 +1,18 @@
 @inherits LayoutComponentBase
 
+<a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
     <span class="brand">Second Chapter · staff console</span>
     <AuthorizeView>
+        <nav aria-label="Main">
+            <a href="/">Home</a>
+            <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin" Context="support">
+                <a href="/waitlist">Waitlist</a>
+            </AuthorizeView>
+            <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.ReviewerOrAdmin" Context="reviewer">
+                <a href="/verification">Verification queue</a>
+            </AuthorizeView>
+        </nav>
         <span class="who">@context.User.Identity?.Name</span>
         <a href="/account/logout">Sign out</a>
     </AuthorizeView>

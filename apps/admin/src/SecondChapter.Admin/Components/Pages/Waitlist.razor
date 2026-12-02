@@ -1,0 +1,73 @@
+@page "/waitlist"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin)]
+@inject AdminApiClient Api
+
+@* Server-rendered on purpose: every view is a staff request with its own IP for the audit record. *@
+
+<PageTitle>Waitlist · Second Chapter</PageTitle>
+
+<h1>Waitlist</h1>
+<p class="hint">Phase 0 sign-ups from the promo site. Use these details only to contact people about joining. Every view and export is audited.</p>
+
+@if (_result is null)
+{
+    <p>Loading…</p>
+}
+else if (_result.IsForbidden)
+{
+    <p class="error" role="alert">You don't have access to the waitlist.</p>
+}
+else if (_result.IsUnavailable)
+{
+    <p class="error" role="alert">The API is not reachable. Try again in a minute.</p>
+}
+else
+{
+    var list = _result.Value!;
+    <p><strong data-testid="waitlist-total">@list.Total</strong> people · page @list.Page of @list.PageCount
+        · <a href="/waitlist/export.csv" download>Download CSV</a></p>
+
+    <table class="grid">
+        <caption class="sr-only">Waitlist entries, newest first</caption>
+        <thead>
+            <tr><th scope="col">Joined (UTC)</th><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">City</th><th scope="col">Language</th><th scope="col">Consent</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var e in list.Items)
+            {
+                <tr>
+                    <td>@e.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@e.Name</td>
+                    <td>@e.Phone</td>
+                    <td>@e.City</td>
+                    <td>@(e.Language == "te" ? "Telugu" : "English")</td>
+                    <td><details><summary>v@(e.ConsentVersion)</summary><span lang="@e.Language">@e.ConsentText</span></details></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <nav class="pager" aria-label="Pages">
+        @if (list.Page > 1)
+        {
+            <a href="/waitlist?page=@(list.Page - 1)">← Newer</a>
+        }
+        @if (list.Page < list.PageCount)
+        {
+            <a href="/waitlist?page=@(list.Page + 1)">Older →</a>
+        }
+    </nav>
+}
+
+@code {
+    private const int PageSize = 50;
+
+    [SupplyParameterFromQuery(Name = "page")] private int? PageNumber { get; set; }
+
+    private ApiResult<PagedList<WaitlistItem>>? _result;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _result = await Api.GetWaitlistAsync(Math.Max(1, PageNumber ?? 1), PageSize);
+    }
+}

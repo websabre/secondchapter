@@ -22,3 +22,12 @@ button.link { background: none; color: var(--accent); padding: 0; text-decoratio
 code { font-size: 1.05rem; letter-spacing: .05em; }
 #blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; right: 0; padding: .75rem 1.25rem; background: #fff3cd; border-top: 1px solid #c9a400; }
 #blazor-error-ui .dismiss { cursor: pointer; float: right; }
+.topbar nav { display: flex; gap: 1rem; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: .5rem; background: #fff; padding: .5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+table.grid { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+table.grid th, table.grid td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.grid th { font-weight: 600; background: #f4f4f4; }
+.pager { display: flex; gap: 1.5rem; }
+.content { max-width: 75rem; }

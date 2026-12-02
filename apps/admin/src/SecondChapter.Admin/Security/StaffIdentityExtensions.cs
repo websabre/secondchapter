@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using SecondChapter.Application.Staff;
 using SecondChapter.Infrastructure.Persistence;
 using SecondChapter.Infrastructure.Staff;
 
@@ -11,6 +12,15 @@ public static class StaffPolicies
 {
     /// <summary>Signed in with password only. Allowed to reach the authenticator enrolment page and sign out, nothing else.</summary>
     public const string SignedIn = "staff-signed-in";
+
+    /// <summary>Waitlist and support tools. Always combined with the MFA requirement.</summary>
+    public const string SupportOrAdmin = "staff-support-or-admin";
+
+    /// <summary>Verification queue. Always combined with the MFA requirement.</summary>
+    public const string ReviewerOrAdmin = "staff-reviewer-or-admin";
+
+    /// <summary>Staff management and revocations. Always combined with the MFA requirement.</summary>
+    public const string AdminOnly = "staff-admin";
 
     /// <summary>Identity adds amr=mfa only after a successful authenticator-code sign-in.</summary>
     public const string MfaClaimType = "amr";
@@ -71,7 +81,12 @@ public static class StaffIdentityExtensions
         services.AddAuthorizationBuilder()
             .SetDefaultPolicy(MfaPolicy())
             .SetFallbackPolicy(MfaPolicy())
-            .AddPolicy(StaffPolicies.SignedIn, p => p.RequireAuthenticatedUser());
+            .AddPolicy(StaffPolicies.SignedIn, p => p.RequireAuthenticatedUser())
+            // Never use [Authorize(Roles = ...)] alone: it replaces the default policy and would drop the
+            // MFA requirement. Use these named policies, which always include it.
+            .AddPolicy(StaffPolicies.SupportOrAdmin, p => p.Combine(MfaPolicy()).RequireRole(StaffRoles.Support, StaffRoles.Admin))
+            .AddPolicy(StaffPolicies.ReviewerOrAdmin, p => p.Combine(MfaPolicy()).RequireRole(StaffRoles.Reviewer, StaffRoles.Admin))
+            .AddPolicy(StaffPolicies.AdminOnly, p => p.Combine(MfaPolicy()).RequireRole(StaffRoles.Admin));
 
         services.AddScoped<StaffLoginAudit>();
         return services;

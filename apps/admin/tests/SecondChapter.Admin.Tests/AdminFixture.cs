@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using SecondChapter.Admin.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SecondChapter.Application.Staff;
@@ -23,6 +25,9 @@ public sealed partial class AdminFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public WebApplicationFactory<Program> Factory { get; private set; } = default!;
+
+    /// <summary>Stands in for the API's internal admin endpoints; records every request.</summary>
+    public FakeAdminApi Api { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -45,6 +50,8 @@ public sealed partial class AdminFixture : IAsyncLifetime
             b.UseSetting("AdminApi:InternalKey", "unused");
             b.UseSetting("Admin:Seed:Email", SeedEmail);
             b.UseSetting("Admin:Seed:Password", SeedPassword);
+            b.ConfigureTestServices(services =>
+                services.AddHttpClient<AdminApiClient>().ConfigurePrimaryHttpMessageHandler(() => Api));
         });
         _ = Factory.Server; // start the host (runs the seeder)
     }
@@ -61,6 +68,17 @@ public sealed partial class AdminFixture : IAsyncLifetime
         HandleCookies = true,
         BaseAddress = new Uri("https://localhost"), // cookies are Secure outside Development
     });
+
+    /// <summary>Signs in a fresh staff member with an enrolled authenticator; returns the client and user.</summary>
+    public async Task<(HttpClient Client, StaffUser User)> SignedInAsync(string role)
+    {
+        var user = await CreateStaffAsync(role, withAuthenticator: true);
+        var client = CreateClient();
+        await LoginAsync(client, user.Email!, StaffPassword);
+        var done = await PostFormAsync(client, "/account/login-2fa", new() { ["Input.Code"] = await CurrentCodeAsync(user) });
+        Assert.Equal(HttpStatusCode.Redirect, done.StatusCode);
+        return (client, user);
+    }
 
     public async Task<StaffUser> CreateStaffAsync(string role = StaffRoles.Reviewer, bool withAuthenticator = false)
     {
