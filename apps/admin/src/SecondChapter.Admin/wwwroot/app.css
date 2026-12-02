@@ -31,3 +31,14 @@ table.grid th, table.grid td { text-align: left; padding: .5rem .6rem; border-bo
 table.grid th { font-weight: 600; background: #f4f4f4; }
 .pager { display: flex; gap: 1.5rem; }
 .content { max-width: 75rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.25rem; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.docs { padding-left: 1.2rem; }
+.docs li { margin: .75rem 0; }
+img.doc { max-width: 100%; max-height: 70vh; border: 1px solid var(--border); margin-top: .5rem; }
+form.stack { display: flex; flex-direction: column; gap: .35rem; margin-top: 1.5rem; max-width: 40rem; }
+select, textarea { font-size: 1rem; padding: .5rem; border: 1px solid #767676; border-radius: .375rem; }
+button.danger { background: var(--error); }
+.ok { color: #1b5e20; font-weight: 600; }
+.pager a[aria-current="page"] { font-weight: 700; text-decoration: none; }

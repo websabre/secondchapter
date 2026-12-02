@@ -32,6 +32,40 @@ public sealed class AdminApiClient(HttpClient http, ILogger<AdminApiClient> logg
         return result.Value;
     }
 
+    public Task<ApiResult<PagedList<QueueItem>>> GetVerificationQueueAsync(string view, int page, CancellationToken ct = default) =>
+        GetJsonAsync<PagedList<QueueItem>>($"admin/v1/verifications?view={Uri.EscapeDataString(view)}&page={page}&pageSize=50", ct);
+
+    public Task<ApiResult<CaseDetail>> GetVerificationAsync(Guid id, CancellationToken ct = default) =>
+        GetJsonAsync<CaseDetail>($"admin/v1/verifications/{id}", ct);
+
+    public Task<ApiResult<List<OcrHint>>> GetOcrHintsAsync(Guid id, Guid documentId, CancellationToken ct = default) =>
+        GetJsonAsync<List<OcrHint>>($"admin/v1/verifications/{id}/documents/{documentId}/ocr", ct);
+
+    /// <summary>claim, approve, reject, request-info or revoke. Returns null on success, else the API's error code.</summary>
+    public async Task<string?> DecideAsync(Guid id, string action, string? reason = null, string? message = null, CancellationToken ct = default)
+    {
+        try
+        {
+            using var response = await http.PostAsJsonAsync($"admin/v1/verifications/{id}/{action}", new { reason, message }, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(ct);
+            return problem.TryGetProperty("code", out var code) ? code.GetString() : $"http_{(int)response.StatusCode}";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            logger.LogWarning(ex, "Verification decision call failed");
+            return "unavailable";
+        }
+    }
+
+    /// <summary>Decrypted document from the API for the reviewer who has the case; the caller disposes it.</summary>
+    public Task<HttpResponseMessage> GetDocumentAsync(Guid id, Guid documentId, CancellationToken ct = default) =>
+        http.GetAsync($"admin/v1/verifications/{id}/documents/{documentId}", HttpCompletionOption.ResponseHeadersRead, ct);
+
     /// <summary>Streams the CSV straight through; the caller disposes the response.</summary>
     public Task<HttpResponseMessage> ExportWaitlistAsync(CancellationToken ct = default) =>
         http.GetAsync("admin/v1/waitlist/export", HttpCompletionOption.ResponseHeadersRead, ct);
@@ -80,3 +114,16 @@ public sealed record WaitlistItem(
     Guid Id, string Name, string Phone, string City, string Language, int ConsentVersion, string ConsentText, DateTimeOffset CreatedAt);
 
 public sealed record TestOtp(string Code, string Channel);
+
+public sealed record QueueItem(Guid Id, string MemberName, string Claim, string Status, string IdentityCheck,
+    DateTimeOffset? SubmittedAt, bool ClaimedByMe, bool ClaimedByOther);
+
+public sealed record CaseDetail(Guid Id, Guid MemberId, string MemberName, string? Gender, string? DateOfBirth, string Claim,
+    string Status, string IdentityCheck, int IdentityAttempts, string RequiredDocument, bool ClaimedByMe, Guid? ReviewerId,
+    string? ReasonCode, string? MessageToMember, string? AppealNote, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt,
+    List<DocumentItem> Documents, List<string> RejectionReasons, List<string> RevocationReasons);
+
+public sealed record DocumentItem(Guid Id, string Kind, string ContentType, long SizeBytes, DateTimeOffset UploadedAt,
+    bool Available, DateTimeOffset? DeletionVerifiedAt);
+
+public sealed record OcrHint(string Label, string Value);

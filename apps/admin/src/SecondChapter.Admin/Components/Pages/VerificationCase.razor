@@ -1,0 +1,199 @@
+@page "/verification/{Id:guid}"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.ReviewerOrAdmin)]
+@inject AdminApiClient Api
+@inject NavigationManager Nav
+
+@* Server-rendered forms: each decision is one staff request with its own IP for the audit record.
+   A person decides; OCR (when available) only gives hints. *@
+
+<PageTitle>Verification case · Second Chapter</PageTitle>
+<p><a href="/verification">← Back to the queue</a></p>
+
+@if (Done is not null)
+{
+    <p class="ok" role="status" data-testid="done">@Done</p>
+}
+@if (_error is not null)
+{
+    <p class="error" role="alert" data-testid="decision-error">@_error</p>
+}
+
+@if (_case is null || _case.IsUnavailable)
+{
+    <p class="error" role="alert">This case can't be loaded right now.</p>
+}
+else if (_case.IsForbidden)
+{
+    <p class="error" role="alert">You don't have access to this case.</p>
+}
+else
+{
+    var c = _case.Value!;
+    <h1>@c.MemberName</h1>
+    <dl class="facts">
+        <dt>Claim</dt><dd>@Labels.Claim(c.Claim) (needs: @Labels.Document(c.RequiredDocument))</dd>
+        <dt>Gender, date of birth</dt><dd>@(c.Gender ?? "-"), @(c.DateOfBirth ?? "-")</dd>
+        <dt>Status</dt><dd data-testid="case-status">@Labels.Status(c.Status)</dd>
+        <dt>ID and selfie check</dt><dd>@Labels.Identity(c.IdentityCheck) (@c.IdentityAttempts attempts)</dd>
+        <dt>Submitted (UTC)</dt><dd>@(c.SubmittedAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm") ?? "-")</dd>
+        @if (c.ReasonCode is not null)
+        {
+            <dt>Reason</dt><dd>@Labels.Reason(c.ReasonCode)</dd>
+        }
+        @if (c.MessageToMember is not null)
+        {
+            <dt>Message to member</dt><dd>@c.MessageToMember</dd>
+        }
+        @if (c.AppealNote is not null)
+        {
+            <dt>Member's appeal</dt><dd>@c.AppealNote</dd>
+        }
+    </dl>
+
+    <h2>Documents</h2>
+    <ul class="docs">
+        @foreach (var d in c.Documents)
+        {
+            <li>
+                <strong>@Labels.Document(d.Kind)</strong> · @(d.SizeBytes / 1024) KB · uploaded @d.UploadedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")
+                @if (!d.Available)
+                {
+                    <span> · deleted@(d.DeletionVerifiedAt is null ? " (pending)" : " and confirmed gone from storage")</span>
+                }
+                else if (c.ClaimedByMe)
+                {
+                    @if (d.ContentType.StartsWith("image/"))
+                    {
+                        <div><img class="doc" src="/verification/@c.Id/documents/@d.Id" alt="@Labels.Document(d.Kind) for review" /></div>
+                    }
+                    else
+                    {
+                        <span> · <a href="/verification/@c.Id/documents/@d.Id" target="_blank" rel="noopener noreferrer" data-testid="open-pdf">Open PDF</a></span>
+                    }
+                }
+            </li>
+        }
+    </ul>
+
+    @if (c.ClaimedByMe)
+    {
+        @if (_hints.Count > 0)
+        {
+            <h3>OCR hints (check against the document)</h3>
+            <ul>@foreach (var h in _hints) { <li>@h.Label: @h.Value</li> }</ul>
+        }
+        else
+        {
+            <p class="hint">No OCR hints (no OCR provider is set up). Read the document yourself.</p>
+        }
+    }
+
+    <section class="card">
+        <h2>Decision</h2>
+        @if (c.Status is "submitted" or "appealed")
+        {
+            <form method="post" @onsubmit="ClaimAsync" @formname="claim">
+                <AntiforgeryToken />
+                <button type="submit" data-testid="claim">Start reviewing this case</button>
+            </form>
+        }
+        else if (c.ClaimedByMe)
+        {
+            <form method="post" @onsubmit="ApproveAsync" @formname="approve">
+                <AntiforgeryToken />
+                <button type="submit" data-testid="approve">Approve: free to marry</button>
+            </form>
+
+            <form method="post" @onsubmit="RejectAsync" @formname="reject" class="stack">
+                <AntiforgeryToken />
+                <label for="reject-reason">Reject, with a reason the member will see</label>
+                <select id="reject-reason" name="RejectReason" required>
+                    <option value="">Choose a reason</option>
+                    @foreach (var r in c.RejectionReasons) { <option value="@r">@Labels.Reason(r)</option> }
+                </select>
+                <label for="reject-message">Message to the member (optional; how to fix it)</label>
+                <textarea id="reject-message" name="RejectMessage" maxlength="500" rows="3"></textarea>
+                <button type="submit" class="danger" data-testid="reject">Reject</button>
+            </form>
+
+            <form method="post" @onsubmit="RequestInfoAsync" @formname="info" class="stack">
+                <AntiforgeryToken />
+                <label for="info-message">Ask for more information</label>
+                <textarea id="info-message" name="InfoMessage" maxlength="500" rows="3" required></textarea>
+                <button type="submit" data-testid="request-info">Ask the member</button>
+            </form>
+        }
+        else if (c.Status == "in_review")
+        {
+            <p>Another reviewer is handling this case.</p>
+        }
+        else if (c.Status == "approved" && _isAdmin)
+        {
+            <form method="post" @onsubmit="RevokeAsync" @formname="revoke" class="stack">
+                <AntiforgeryToken />
+                <label for="revoke-reason">Revoke the badge (profile is hidden until re-review)</label>
+                <select id="revoke-reason" name="RevokeReason" required>
+                    <option value="">Choose a reason</option>
+                    @foreach (var r in c.RevocationReasons) { <option value="@r">@Labels.Reason(r)</option> }
+                </select>
+                <button type="submit" class="danger" data-testid="revoke">Revoke</button>
+            </form>
+        }
+        else
+        {
+            <p>No action needed now.</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
+    [SupplyParameterFromForm(FormName = "reject")] private string? RejectReason { get; set; }
+    [SupplyParameterFromForm(FormName = "reject")] private string? RejectMessage { get; set; }
+    [SupplyParameterFromForm(FormName = "info")] private string? InfoMessage { get; set; }
+    [SupplyParameterFromForm(FormName = "revoke")] private string? RevokeReason { get; set; }
+
+    private ApiResult<CaseDetail>? _case;
+    private List<OcrHint> _hints = [];
+    private string? _error;
+    private bool _isAdmin;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isAdmin = Auth is not null && (await Auth).User.IsInRole(SecondChapter.Application.Staff.StaffRoles.Admin);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _case = await Api.GetVerificationAsync(Id);
+        _hints = [];
+        var doc = _case.Value?.ClaimedByMe == true ? _case.Value.Documents.FirstOrDefault(d => d.Available && d.Kind is "decree" or "death_certificate") : null;
+        if (doc is not null)
+        {
+            _hints = (await Api.GetOcrHintsAsync(Id, doc.Id)).Value ?? [];
+        }
+    }
+
+    private Task ClaimAsync() => Act("claim", null, null, "You are now reviewing this case.");
+    private Task ApproveAsync() => Act("approve", null, null, "Approved. The documents are being deleted.");
+    private Task RejectAsync() => Act("reject", RejectReason, RejectMessage, "Rejected. The member sees the reason and can appeal.");
+    private Task RequestInfoAsync() => Act("request-info", null, InfoMessage, "Sent. The member will be asked for more information.");
+    private Task RevokeAsync() => Act("revoke", RevokeReason, null, "Revoked. The profile is hidden until re-review.");
+
+    private async Task Act(string action, string? reason, string? message, string done)
+    {
+        var error = await Api.DecideAsync(Id, action, reason, message);
+        if (error is null)
+        {
+            Nav.NavigateTo($"/verification/{Id}?done={Uri.EscapeDataString(done)}"); // post-redirect-get
+            return;
+        }
+
+        _error = Labels.Error(error);
+        await LoadAsync();
+    }
+}

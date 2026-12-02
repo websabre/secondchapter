@@ -59,6 +59,23 @@ app.MapStaticAssets().AllowAnonymous();
 app.MapRazorPages();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
+// Verification documents for the reviewer who has the case in review. Never cached, never framed, and
+// sandboxed so a hostile PDF cannot run script on the console's origin. The API audits every view.
+app.MapGet("/verification/{id:guid}/documents/{documentId:guid}", async (Guid id, Guid documentId, AdminApiClient api, HttpContext http, CancellationToken ct) =>
+{
+    using var upstream = await api.GetDocumentAsync(id, documentId, ct);
+    if (!upstream.IsSuccessStatusCode)
+    {
+        return Results.StatusCode((int)upstream.StatusCode);
+    }
+
+    var bytes = await upstream.Content.ReadAsByteArrayAsync(ct);
+    http.Response.Headers.CacheControl = "no-store";
+    http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
+    http.Response.Headers.ContentDisposition = "inline";
+    return Results.File(bytes, upstream.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+}).RequireAuthorization(StaffPolicies.ReviewerOrAdmin);
+
 // CSV download (Blazor pages cannot stream a file). Proxies the API export; the API audits it.
 app.MapGet("/waitlist/export.csv", async (AdminApiClient api, HttpContext http, CancellationToken ct) =>
 {

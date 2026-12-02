@@ -1,0 +1,57 @@
+@page "/verification"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.ReviewerOrAdmin)]
+@inject AdminApiClient Api
+
+<PageTitle>Verification queue · Second Chapter</PageTitle>
+
+<h1>Verification queue</h1>
+<p class="hint">Oldest first. Open a case to start reviewing it; only you can then see its documents. Every view is recorded.</p>
+
+<nav class="pager" aria-label="Views">
+    <a href="/verification" aria-current="@(View == "queue" ? "page" : null)">To review</a>
+    <a href="/verification?view=all" aria-current="@(View == "all" ? "page" : null)">All cases</a>
+</nav>
+
+@if (_result is null || _result.IsUnavailable)
+{
+    <p class="error" role="alert">The API is not reachable. Try again in a minute.</p>
+}
+else if (_result.IsForbidden)
+{
+    <p class="error" role="alert">You don't have access to the verification queue.</p>
+}
+else if (_result.Value!.Items.Count == 0)
+{
+    <p data-testid="queue-empty">Nothing waiting. Well done.</p>
+}
+else
+{
+    <table class="grid">
+        <caption class="sr-only">Verification cases</caption>
+        <thead><tr><th scope="col">Submitted (UTC)</th><th scope="col">Member</th><th scope="col">Claim</th><th scope="col">ID check</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+        <tbody>
+            @foreach (var c in _result.Value.Items)
+            {
+                <tr>
+                    <td>@(c.SubmittedAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                    <td>@c.MemberName</td>
+                    <td>@Labels.Claim(c.Claim)</td>
+                    <td>@Labels.Identity(c.IdentityCheck)</td>
+                    <td>@Labels.Status(c.Status)@(c.ClaimedByMe ? " (you)" : c.ClaimedByOther ? " (another reviewer)" : "")</td>
+                    <td><a href="/verification/@c.Id">Open</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "view")] private string? ViewParam { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private int? PageNumber { get; set; }
+
+    private string View => ViewParam == "all" ? "all" : "queue";
+    private ApiResult<PagedList<QueueItem>>? _result;
+
+    protected override async Task OnParametersSetAsync() =>
+        _result = await Api.GetVerificationQueueAsync(View, Math.Max(1, PageNumber ?? 1));
+}

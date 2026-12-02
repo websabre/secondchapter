@@ -131,6 +131,18 @@ public sealed partial class AdminFixture : IAsyncLifetime
         return await client.PostAsync(url, new FormUrlEncodedContent(fields));
     }
 
+    /// <summary>Posts a Blazor server-rendered form: antiforgery token plus the form's _handler name.</summary>
+    public static async Task<HttpResponseMessage> PostBlazorFormAsync(HttpClient client, string url, string formName, Dictionary<string, string> fields)
+    {
+        var page = await client.GetAsync(url);
+        var html = await page.Content.ReadAsStringAsync();
+        var token = AntiforgeryToken().Match(html);
+        Assert.True(token.Success, "antiforgery token not found on " + url);
+        fields["__RequestVerificationToken"] = WebUtility.HtmlDecode(token.Groups[1].Value);
+        fields["_handler"] = formName;
+        return await client.PostAsync(url, new FormUrlEncodedContent(fields));
+    }
+
     public static Task<HttpResponseMessage> LoginAsync(HttpClient client, string email, string password, string url = "/account/login") =>
         PostFormAsync(client, url, new() { ["Input.Email"] = email, ["Input.Password"] = password });
 

@@ -1,0 +1,68 @@
+namespace SecondChapter.Admin.Components;
+
+/// <summary>Plain words for the API's codes, for the staff console (English).</summary>
+public static class Labels
+{
+    public static string Claim(string c) => c switch
+    {
+        "divorced" => "Divorced",
+        "widowed" => "Widowed",
+        "legally_separated" => "Legally separated",
+        _ => c,
+    };
+
+    public static string Status(string s) => s switch
+    {
+        "not_started" => "Not started",
+        "submitted" => "Submitted",
+        "in_review" => "In review",
+        "info_requested" => "More info requested",
+        "approved" => "Approved",
+        "rejected" => "Rejected",
+        "appealed" => "Appealed",
+        "revoked" => "Revoked",
+        _ => s,
+    };
+
+    public static string Identity(string s) => s switch
+    {
+        "passed" => "Passed",
+        "failed" => "Failed",
+        "human_review" => "Needs a person (compare ID photo and selfie)",
+        _ => "Not started",
+    };
+
+    public static string Document(string kind) => kind switch
+    {
+        "decree" => "Court decree",
+        "death_certificate" => "Death certificate",
+        "id_photo" => "ID photo",
+        "selfie" => "Selfie",
+        _ => kind,
+    };
+
+    public static string Reason(string code) => code switch
+    {
+        "document_unreadable" => "Document can't be read",
+        "document_not_accepted" => "This kind of document isn't accepted",
+        "name_mismatch" => "Name doesn't match the profile",
+        "status_not_shown" => "Document doesn't show the marital status",
+        "identity_not_confirmed" => "Identity not confirmed (ID/selfie)",
+        "suspected_forgery" => "Document appears altered",
+        "report" => "After a report",
+        "expired" => "Verification expired",
+        "identity_changed" => "Member changed name, gender or date of birth",
+        "admin_decision" => "Admin decision",
+        _ => code,
+    };
+
+    public static string Error(string code) => code switch
+    {
+        "invalid_state" => "That step isn't possible now (someone may have changed the case). Reload and check.",
+        "conflict" => "Someone else changed this case at the same time. Reload it.",
+        "invalid_reason" => "Choose a reason.",
+        "validation_failed" => "Write a message for the member.",
+        "staff_forbidden" => "Your role can't do this.",
+        _ => "That didn't work. Try again.",
+    };
+}
