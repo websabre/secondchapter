@@ -41,6 +41,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ClockSkew = TimeSpan.FromSeconds(30),
         NameClaimType = "sub",
     };
+    // WebSocket clients cannot set headers: the hub accepts the access token in the query string.
+    o.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = ctx =>
+        {
+            if (ctx.HttpContext.Request.Path.StartsWithSegments("/v1/hubs") && ctx.Request.Query["access_token"] is { Count: > 0 } token)
+            {
+                ctx.Token = token;
+            }
+
+            return Task.CompletedTask;
+        },
+    };
 });
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(MemberAuthExtensions.Policy, p => p.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme).RequireAuthenticatedUser().RequireClaim("sub"));
@@ -90,6 +103,23 @@ builder.Services.AddHealthChecks()
         name: "redis", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(3));
 
 builder.Services.AddScoped<SecondChapter.Api.Features.Matching.DiscoveryService>();
+builder.Services.AddScoped<SecondChapter.Api.Features.Messaging.NotificationService>();
+builder.Services.AddSingleton<SecondChapter.Api.Features.Messaging.IPushSender, SecondChapter.Api.Features.Messaging.NoPushSender>();
+
+// Chat bodies are encrypted at rest with their own keys (Messages:Keys), separate from document keys.
+var messageOptions = builder.Configuration.GetSection(SecondChapter.Infrastructure.Messaging.MessagesOptions.SectionName)
+    .Get<SecondChapter.Infrastructure.Messaging.MessagesOptions>() ?? new();
+if (!messageOptions.Keys.TryGetValue(messageOptions.CurrentKeyId, out var messageKey) || Convert.FromBase64String(messageKey).Length != 32)
+{
+    throw new InvalidOperationException("Messages:Keys must hold a base64 32-byte key for Messages:CurrentKeyId.");
+}
+
+builder.Services.AddSingleton(new SecondChapter.Infrastructure.Messaging.MessageCipher(new SecondChapter.Infrastructure.Documents.DocumentCipher(
+    messageOptions.Keys.ToDictionary(k => k.Key, k => Convert.FromBase64String(k.Value)), messageOptions.CurrentKeyId)));
+
+// Real-time chat and notifications over SignalR, scaled out through the Redis/Valkey backplane.
+builder.Services.AddSignalR().AddStackExchangeRedis(builder.Configuration.GetConnectionString(DependencyInjection.RedisConnectionName)!,
+    o => o.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("sc-signalr"));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi("v1", o => o.AddDocumentTransformer((doc, _, _) =>
 {
@@ -131,6 +161,10 @@ SecondChapter.Api.Features.Verification.AdminVerificationEndpoints.MapAdminVerif
 SecondChapter.Api.Features.Profile.ProfileEndpoints.MapProfileEndpoints(app);
 SecondChapter.Api.Features.Profile.AdminModerationEndpoints.MapAdminModerationEndpoints(app);
 SecondChapter.Api.Features.Matching.MatchingEndpoints.MapMatchingEndpoints(app);
+SecondChapter.Api.Features.Messaging.ChatEndpoints.MapChatEndpoints(app);
+SecondChapter.Api.Features.Messaging.NotificationEndpoints.MapNotificationEndpoints(app);
+SecondChapter.Api.Features.Messaging.SafetyEndpoints.MapSafetyEndpoints(app);
+app.MapHub<SecondChapter.Api.Features.Messaging.ChatHub>("/v1/hubs/chat");
 
 // Staging testers (no real WhatsApp/SMS yet): an admin can read the fake sender's last code in the console.
 // Internal port, admin role, audited; exists only when the fake sender is on, which Production refuses.

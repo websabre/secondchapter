@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Common;
 using SecondChapter.Api.Features.Auth;
+using SecondChapter.Api.Features.Messaging;
+using SecondChapter.Domain.Messaging;
 using SecondChapter.Api.Features.Profile;
 using SecondChapter.Application.Abstractions;
 using SecondChapter.Domain.Auditing;
@@ -120,7 +122,7 @@ public static class MatchingEndpoints
     }
 
     private static async Task<IResult> LikeAsync(Guid memberId, HttpContext http, DiscoveryService svc, AppDbContext db, IAuditWriter audit,
-        TimeProvider clock, CancellationToken ct)
+        NotificationService notify, TimeProvider clock, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         if (await RequireVerified(me, svc, ct) is { } denied)
@@ -146,22 +148,25 @@ public static class MatchingEndpoints
             && r.ToMemberId == me.Id && (r.Status == RequestStatus.Sent || r.Status == RequestStatus.Seen), ct);
         if (theirLike is not null)
         {
-            return TypedResults.Ok(await MatchUpAsync(theirLike, me.Id, db, audit, now, ct));
+            return TypedResults.Ok(await MatchUpAsync(theirLike, me.Id, db, audit, notify, now, ct));
         }
 
         var mine = await db.Requests.AnyAsync(r => r.Kind == RequestKind.Like && r.FromMemberId == me.Id && r.ToMemberId == memberId
             && (r.Status == RequestStatus.Sent || r.Status == RequestStatus.Seen), ct);
         if (!mine)
         {
-            db.Requests.Add(Request.Create(RequestKind.Like, me.Id, memberId, now));
+            var like = Request.Create(RequestKind.Like, me.Id, memberId, now);
+            db.Requests.Add(like);
             await db.SaveChangesAsync(ct);
+            await notify.NotifyAsync(memberId, Notification.Types.LikeReceived, me.Id, Notification.Targets.Request, like.Id, ct);
         }
 
         return TypedResults.Ok(new LikeResult("sent", null));
     }
 
     /// <summary>Both said yes: accept the open like, record the reply, create the match (rung 1 opens).</summary>
-    private static async Task<LikeResult> MatchUpAsync(Request theirLike, Guid me, AppDbContext db, IAuditWriter audit, DateTimeOffset now, CancellationToken ct)
+    private static async Task<LikeResult> MatchUpAsync(Request theirLike, Guid me, AppDbContext db, IAuditWriter audit, NotificationService notify,
+        DateTimeOffset now, CancellationToken ct)
     {
         var old = await db.Matches.SingleOrDefaultAsync(x =>
             (x.MemberA == me && x.MemberB == theirLike.FromMemberId) || (x.MemberA == theirLike.FromMemberId && x.MemberB == me), ct);
@@ -179,6 +184,8 @@ public static class MatchingEndpoints
         db.Requests.Add(reply);
         await db.SaveChangesAsync(ct);
         await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{me}", "match.created", now, $"match:{match.Id}"), cancellationToken: ct);
+        await notify.NotifyAsync(theirLike.FromMemberId, Notification.Types.MatchCreated, me, Notification.Targets.Match, match.Id, ct);
+        await notify.NotifyAsync(me, Notification.Types.MatchCreated, theirLike.FromMemberId, Notification.Targets.Match, match.Id, ct);
         return new LikeResult("matched", match.Id);
     }
 
@@ -240,7 +247,7 @@ public static class MatchingEndpoints
     }
 
     private static async Task<IResult> AcceptAsync(Guid id, HttpContext http, AppDbContext db, DiscoveryService svc, IAuditWriter audit,
-        TimeProvider clock, CancellationToken ct)
+        NotificationService notify, TimeProvider clock, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var r = await db.Requests.SingleOrDefaultAsync(x => x.Id == id && x.ToMemberId == me.Id, ct);
@@ -262,7 +269,7 @@ public static class MatchingEndpoints
                 return denied;
             }
 
-            await MatchUpAsync(r, me.Id, db, audit, now, ct);
+            await MatchUpAsync(r, me.Id, db, audit, notify, now, ct);
         }
         else
         {
@@ -283,6 +290,7 @@ public static class MatchingEndpoints
 
             r.Accept(now);
             await db.SaveChangesAsync(ct);
+            await notify.NotifyAsync(r.FromMemberId, Notification.Types.RevealOpened, me.Id, Notification.Targets.Match, match.Id, ct);
         }
 
         return TypedResults.Ok(await ItemAsync(r, me.Id, db, svc, ct));
@@ -371,7 +379,7 @@ public static class MatchingEndpoints
     }
 
     private static async Task<IResult> RevealAsync(Guid id, int rung, HttpContext http, AppDbContext db, DiscoveryService svc, IAuditWriter audit,
-        TimeProvider clock, CancellationToken ct)
+        NotificationService notify, TimeProvider clock, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var (match, error) = await MyMatch(id, me, db, ct);
@@ -382,6 +390,7 @@ public static class MatchingEndpoints
 
         var now = clock.GetUtcNow();
         bool opened;
+        Request? numberRequest = null;
         try
         {
             opened = match!.Grant(me.Id, rung, now);
@@ -406,11 +415,25 @@ public static class MatchingEndpoints
             else if (!open.Any(r => r.FromMemberId == me.Id))
             {
                 // FR-51: the number request is the request to open rung 3, tracked with a status.
-                db.Requests.Add(Request.Create(RequestKind.NumberRequest, me.Id, match.Other(me.Id), now, id));
+                numberRequest = Request.Create(RequestKind.NumberRequest, me.Id, match.Other(me.Id), now, id);
+                db.Requests.Add(numberRequest);
             }
         }
 
         await db.SaveChangesAsync(ct);
+        var other = match.Other(me.Id);
+        if (opened)
+        {
+            await notify.NotifyAsync(other, Notification.Types.RevealOpened, me.Id, Notification.Targets.Match, id, ct);
+        }
+        else if (numberRequest is not null)
+        {
+            await notify.NotifyAsync(other, Notification.Types.NumberRequest, me.Id, Notification.Targets.Request, numberRequest.Id, ct);
+        }
+        else
+        {
+            await notify.NotifyAsync(other, Notification.Types.RevealRequested, me.Id, Notification.Targets.Match, id, ct);
+        }
         if (opened)
         {
             await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{me.Id}", "reveal.opened", now, $"match:{id}", $"rung={rung}"),

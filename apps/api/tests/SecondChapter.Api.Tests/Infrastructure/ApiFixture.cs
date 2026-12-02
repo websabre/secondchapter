@@ -21,6 +21,7 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     public const string InternalKey = "test-internal-key";
     public const string GoodCaptcha = "captcha-ok";
+    public static readonly Guid EscalationOwner = Guid.Parse("0e5ca1a7-0000-4000-8000-000000000001");
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
@@ -87,6 +88,8 @@ public sealed class ApiFixture : IAsyncLifetime
             b.UseSetting("Documents:MasterKeys:k1", DocumentKey);
             b.UseSetting("Documents:CreateBucket", "true");
             b.UseSetting("Verification:IdentityProvider", "fake");
+            b.UseSetting("Messages:Keys:m1", Convert.ToBase64String("test-message-master-key-32bytes!"u8.ToArray()));
+            b.UseSetting("Support:EscalationOwnerStaffId", EscalationOwner.ToString());
             foreach (var (k, v) in settings ?? new Dictionary<string, string>())
             {
                 b.UseSetting(k, v);

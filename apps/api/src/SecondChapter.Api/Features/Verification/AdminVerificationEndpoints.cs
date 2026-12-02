@@ -219,6 +219,11 @@ public static class AdminVerificationEndpoints
 
         after?.Invoke(c);
         await Audit(audit, staff, action, c, clock, detail, ct);
+        if (action != "verification.claimed")
+        {
+            await http.RequestServices.GetRequiredService<Messaging.NotificationService>().NotifyAsync(c.MemberId,
+                Domain.Messaging.Notification.Types.VerificationDecided, null, Domain.Messaging.Notification.Targets.Verification, c.Id, ct);
+        }
         return TypedResults.Ok(new { status = VerificationView.Name(c.Status) });
     }
 

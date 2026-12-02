@@ -7,6 +7,7 @@ public enum MemberStatus
     Active = 1,
     Paused = 2,
     PendingDeletion = 3,
+    Suspended = 4,   // after a report (FR-60): cannot sign in, hidden everywhere
 }
 
 /// <summary>Gender is set only by the member (FR-02). TODO(owner): confirm the options (docs/open-questions.md).</summary>
@@ -63,6 +64,8 @@ public sealed class Member
             LastActiveAt = now;
         }
     }
+
+    public void Suspend() => Status = MemberStatus.Suspended;
 
     public void RequestDeletion(DateTimeOffset now)
     {

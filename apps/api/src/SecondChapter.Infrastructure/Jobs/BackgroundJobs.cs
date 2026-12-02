@@ -18,6 +18,8 @@ public static class BackgroundJobs
         services.AddScoped<StaffIpRetentionJob>();
         services.AddScoped<MemberDeletionJob>();
         services.AddScoped<RequestExpiryJob>();
+        services.AddScoped<SupportEscalationJob>();
+        services.Configure<Messaging.SupportOptions>(configuration.GetSection(Messaging.SupportOptions.SectionName));
 
         if (!configuration.GetValue("Jobs:Enabled", true))
         {
@@ -52,6 +54,7 @@ internal sealed class RecurringJobsRegistration(
         jobs.AddOrUpdate<StaffIpRetentionJob>("staff-ip-retention", j => j.RunAsync(CancellationToken.None), Cron.Daily(2, 30));
         jobs.AddOrUpdate<MemberDeletionJob>("member-deletion-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Hourly(15));
         jobs.AddOrUpdate<RequestExpiryJob>("request-expiry", j => j.RunAsync(CancellationToken.None), Cron.Daily(1, 0));
+        jobs.AddOrUpdate<SupportEscalationJob>("support-escalation", j => j.RunAsync(CancellationToken.None), "*/15 * * * *");
         if (verification.Enabled || storageRegistered)
         {
             jobs.AddOrUpdate<Verification.VerificationDocumentJob>("verification-document-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Hourly(45));

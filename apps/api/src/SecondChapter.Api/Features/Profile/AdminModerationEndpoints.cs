@@ -85,6 +85,8 @@ public static class AdminModerationEndpoints
         await db.SaveChangesAsync(ct);
         await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Staff, staff.AuditName, d.Approve ? "moderation.photo.approved" : "moderation.photo.rejected",
             clock.GetUtcNow(), $"photo:{id}", d.Approve ? null : $"reason={d.Reason}"), staff.Ip, ct);
+        await http.RequestServices.GetRequiredService<Messaging.NotificationService>().NotifyAsync(photo.MemberId,
+            Domain.Messaging.Notification.Types.PhotoDecided, null, Domain.Messaging.Notification.Targets.Photo, photo.Id, ct);
         return TypedResults.Ok(new { status = ProfileProjection.Snake(photo.Status) });
     }
 

@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using SecondChapter.Domain.Auditing;
 using SecondChapter.Domain.Matching;
 using SecondChapter.Domain.Members;
+using SecondChapter.Domain.Messaging;
+using SecondChapter.Domain.Safety;
+using SecondChapter.Domain.Support;
 using SecondChapter.Domain.Profiles;
 using SecondChapter.Domain.Verification;
 using SecondChapter.Domain.Waitlist;
@@ -36,6 +39,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<DailyMatch> DailyMatches => Set<DailyMatch>();
     public DbSet<Pass> Passes => Set<Pass>();
     public DbSet<Block> Blocks => Set<Block>();
+    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Report> Reports => Set<Report>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -50,6 +57,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Entity<Microsoft.AspNetCore.Identity.IdentityRoleClaim<Guid>>().ToTable("role_claims", StaffSchema);
         builder.Entity<Microsoft.AspNetCore.Identity.IdentityUserToken<Guid>>().ToTable("user_tokens", StaffSchema);
 
+        builder.HasSequence<long>("ticket_numbers").StartsAt(1001);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }
