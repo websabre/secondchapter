@@ -4,6 +4,7 @@ import 'config/app_config.dart';
 import 'services/api_client.dart';
 import 'services/biometric.dart';
 import 'services/document_picker.dart';
+import 'services/realtime.dart';
 import 'services/stores.dart';
 
 /// Where the member is in the app. One task per screen; the root shows the screen for the stage.
@@ -121,7 +122,15 @@ class AppState extends ChangeNotifier {
     required this.biometric,
     required this.config,
     DocumentPicker? picker,
-  }) : picker = picker ?? DeviceDocumentPicker() {
+    Realtime? realtime,
+  })  : picker = picker ?? DeviceDocumentPicker(),
+        realtime = realtime ?? SignalRRealtime() {
+    this.realtime.events.listen((e) {
+      if (e.name == 'notification') {
+        unreadNotifications++;
+        notifyListeners();
+      }
+    });
     api.onUnauthorized = refreshTokens;
   }
 
@@ -131,6 +140,8 @@ class AppState extends ChangeNotifier {
   final BiometricUnlock biometric;
   final AppConfig config;
   final DocumentPicker picker;
+  final Realtime realtime;
+  int unreadNotifications = 0;
   Verification? verification;
   MyProfile? profile;
   List<Map<String, dynamic>> cities = [];
@@ -312,6 +323,45 @@ class AppState extends ChangeNotifier {
     return profile!;
   }
 
+  // ---- Chat, notifications, safety and support (M6) ----
+
+  Future<List<Map<String, dynamic>>> messages(String matchId) async =>
+      (await api.getList('/v1/matches/$matchId/messages')).cast<Map<String, dynamic>>();
+
+  /// Throws ApiException 'message_blocked' with data['reason'] when the message is not allowed.
+  Future<Map<String, dynamic>> sendMessage(String matchId, String text) =>
+      api.post('/v1/matches/$matchId/messages', {'text': text, 'clientKey': newUuidV4()});
+
+  Future<void> markSeen(String matchId) => api.post('/v1/matches/$matchId/messages/seen', null);
+
+  Future<List<Map<String, dynamic>>> notifications() async =>
+      ((await api.get('/v1/notifications'))['items'] as List<dynamic>).cast<Map<String, dynamic>>();
+
+  Future<void> refreshUnread() async {
+    unreadNotifications = (await api.get('/v1/notifications/unread-count'))['count'] as int;
+    notifyListeners();
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await api.post('/v1/notifications/$id/read', null);
+    if (unreadNotifications > 0) unreadNotifications--;
+    notifyListeners();
+  }
+
+  Future<void> report(String memberId, String reason, String note, {String? matchId, bool alsoBlock = false}) =>
+      api.post('/v1/reports', {'memberId': memberId, 'reason': reason, 'note': note, 'matchId': matchId, 'alsoBlock': alsoBlock});
+
+  Future<List<Map<String, dynamic>>> myReports() async => (await api.getList('/v1/reports')).cast<Map<String, dynamic>>();
+
+  Future<List<Map<String, dynamic>>> tickets() async => (await api.getList('/v1/support/tickets')).cast<Map<String, dynamic>>();
+
+  Future<Map<String, dynamic>> ticket(String id) => api.get('/v1/support/tickets/$id');
+
+  Future<Map<String, dynamic>> openTicket(String category, String message) =>
+      api.post('/v1/support/tickets', {'category': category, 'message': message});
+
+  Future<Map<String, dynamic>> replyTicket(String id, String message) => api.post('/v1/support/tickets/$id/messages', {'message': message});
+
   // ---- Matching (M5) ----
 
   Future<List<Map<String, dynamic>>> today() async => (await api.getList('/v1/discovery/today')).cast<Map<String, dynamic>>();
@@ -408,6 +458,7 @@ class AppState extends ChangeNotifier {
 
   void _applyMe(Map<String, dynamic> body) {
     me = Me.fromJson(body);
+    realtime.connect(api.baseUrl, () async => api.accessToken ?? '');
     if (me!.needsConsent) {
       _go(Stage.consent);
     } else if (me!.needsIdentity) {

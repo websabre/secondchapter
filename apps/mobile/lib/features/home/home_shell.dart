@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../../app_state.dart';
 import '../matching/matching_screens.dart';
+import '../messaging/messaging_screens.dart';
 import 'home_screen.dart';
 
 /// Signed-in home: four large, labelled tabs. "Me" holds profile, verification and settings.
@@ -16,9 +18,22 @@ class _HomeShellState extends State<HomeShell> {
   int _tab = 3;
 
   @override
+  void initState() {
+    super.initState();
+    AppScope.read(context).refreshUnread().catchError((Object _) {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final unread = AppScope.of(context).unreadNotifications;
     return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        key: const Key('open-notifications'),
+        tooltip: l10n.notificationsTitle,
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
+        child: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
+      ),
       body: IndexedStack(index: _tab, children: [
         _tab == 0 ? const TodayScreen() : const SizedBox(),
         _tab == 1 ? const RequestsScreen() : const SizedBox(),

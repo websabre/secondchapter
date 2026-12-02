@@ -8,6 +8,7 @@ import 'package:second_chapter/config/app_config.dart';
 import 'package:second_chapter/services/api_client.dart';
 import 'package:second_chapter/services/biometric.dart';
 import 'package:second_chapter/services/document_picker.dart';
+import 'package:second_chapter/services/realtime.dart';
 import 'package:second_chapter/services/stores.dart';
 
 /// An in-memory stand-in for the API, following the server's contract and error codes.
@@ -100,6 +101,14 @@ class FakeApi {
         'other': profileCard('u2', 'Ravi', rung: openRung),
       };
 
+  // Chat, notifications, safety, support (M6)
+  final messages = <Map<String, dynamic>>[];
+  int seenCalls = 0;
+  final notifications = <Map<String, dynamic>>[];
+  final reports = <Map<String, dynamic>>[];
+  Map<String, dynamic>? lastReport;
+  final tickets = <Map<String, dynamic>>[];
+
   String get requiredDocument => vClaim == 'widowed' ? 'death_certificate' : 'decree';
 
   Map<String, dynamic> verification() => {
@@ -175,6 +184,25 @@ class FakeApi {
       blocked.add(seg[2]);
       return http.Response('', 204);
     }
+    if (seg.length == 4 && seg[1] == 'matches' && seg[3] == 'messages') {
+      if (request.method == 'GET') return _json(200, messages);
+      final text = (jsonDecode(request.body) as Map<String, dynamic>)['text'] as String;
+      if (RegExp(r'@ok|@ybl').hasMatch(text)) return _problem(422, 'message_blocked', {'reason': 'payment_details'});
+      final m = {'id': 'x${messages.length}', 'senderId': 'm-1', 'mine': true, 'text': text, 'sentAt': DateTime.now().toUtc().toIso8601String(), 'seenAt': null, 'status': 'sent', 'warning': null};
+      messages.insert(0, m);
+      return _json(200, m);
+    }
+    if (seg.length == 5 && seg[1] == 'matches' && seg[4] == 'seen') {
+      seenCalls++;
+      return http.Response('', 204);
+    }
+    if (seg.length == 4 && seg[1] == 'notifications' && seg[3] == 'read') {
+      notifications.firstWhere((n) => n['id'] == seg[2])['read'] = true;
+      return http.Response('', 204);
+    }
+    if (seg.length == 4 && seg[1] == 'support' && seg[2] == 'tickets') {
+      return _json(200, tickets.firstWhere((t) => t['id'] == seg[3]));
+    }
     if (route == 'GET /v1/requests') {
       return _json(200, {'items': request.url.queryParameters['direction'] == 'sent' ? sentRequests : receivedRequests, 'page': 1, 'pageSize': 25, 'total': 1});
     }
@@ -237,6 +265,23 @@ class FakeApi {
         return _json(200, me());
       case 'GET /v1/consents/verification':
         return _json(200, {'purpose': 'verification', 'version': 1, 'text': {'en': 'Your document is deleted after review.', 'te': 'పరిశీలన తర్వాత పత్రం తొలగించబడుతుంది.'}});
+      case 'GET /v1/notifications':
+        return _json(200, {'items': notifications, 'page': 1, 'pageSize': 30, 'total': notifications.length});
+      case 'GET /v1/notifications/unread-count':
+        return _json(200, {'count': notifications.where((n) => n['read'] != true).length});
+      case 'POST /v1/reports':
+        lastReport = body;
+        return _json(200, {'id': 'rep1', 'status': 'open'});
+      case 'GET /v1/reports':
+        return _json(200, reports);
+      case 'GET /v1/support/tickets':
+        return _json(200, tickets);
+      case 'POST /v1/support/tickets':
+        final t = {'id': 't${tickets.length + 1}', 'number': 'SC-00104${tickets.length + 1}', 'category': body['category'], 'status': 'open',
+          'createdAt': '2026-12-02T00:00:00Z', 'responseDueAt': '2026-12-03T00:00:00Z', 'responseHours': 24, 'escalated': false, 'escalatedTo': null,
+          'messages': [{'fromStaff': false, 'body': body['message'], 'at': '2026-12-02T00:00:00Z'}]};
+        tickets.add(t);
+        return _json(200, t);
       case 'GET /v1/discovery/today':
         if (vStatus != 'approved') return _problem(403, 'verification_required');
         return _json(200, todayCards);
@@ -330,6 +375,7 @@ class Harness {
   final MemorySessionStore session;
   final FakeBiometricUnlock bio;
   final picker = FakeDocumentPicker();
+  final realtime = FakeRealtime();
 
   late final state = AppState(
     api: ApiClient(baseUrl: 'http://api.test', client: api.client),
@@ -338,6 +384,7 @@ class Harness {
     biometric: bio,
     config: const AppConfig(apiBaseUrl: 'http://api.test', environment: 'test', attestationToken: 'fake-ok'),
     picker: picker,
+    realtime: realtime,
   );
 
   /// A signed-in, onboarded member landing on Home.

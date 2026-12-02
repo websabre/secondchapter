@@ -414,5 +414,82 @@
   "closeMatchButton": "End this match",
   "blockButton": "Block",
   "blockConfirm": "Block this person? Neither of you will see the other again.",
-  "phoneLabelShort": "Phone"
+  "phoneLabelShort": "Phone",
+  "chatButton": "Chat",
+  "chatHint": "Write a message",
+  "sendButton": "Send",
+  "chatSafetyTip": "Chat is free. Never send money or bank details, and keep chatting here until you both share your numbers.",
+  "msgSeen": "Seen",
+  "msgSent": "Sent",
+  "blocked_money_request": "Not sent: asking for or offering money is not allowed in chat.",
+  "blocked_payment_details": "Not sent: please don't share UPI or bank details.",
+  "blocked_off_platform_contact": "Not sent: share your number with the 'Family name and phone' step instead of in a message.",
+  "beCareful": "Be careful: this message mentions money or investments. Never send money to someone you met here.",
+  "notificationsTitle": "Notifications",
+  "notificationsEmpty": "Nothing new.",
+  "n_like_received": "Someone is interested in you",
+  "n_match_created": "You both said yes",
+  "n_message_received": "New message",
+  "n_reveal_requested": "A match would like to share more",
+  "n_reveal_opened": "You both agreed to share more",
+  "n_number_request": "A match asked to share phone numbers",
+  "n_verification_decided": "Your verification has an update",
+  "n_photo_decided": "Your photo has been reviewed",
+  "n_report_outcome": "We acted on your report",
+  "n_support_reply": "Support replied to you",
+  "n_safety_warning": "A safety warning about your account",
+  "reportButton": "Report",
+  "reportTitle": "What happened?",
+  "reportNote": "Tell us more (optional)",
+  "reportAlsoBlock": "Also block this person",
+  "reportSend": "Send report",
+  "reportSent": "Thank you. We will tell you what we did within 24 hours.",
+  "rr_fake_profile": "Fake profile",
+  "rr_scam_or_money": "Asked for money or a scam",
+  "rr_harassment": "Harassment or rude",
+  "rr_inappropriate_photos": "Inappropriate photos",
+  "rr_married": "Still married",
+  "rr_underage": "Under 18",
+  "rr_other": "Something else",
+  "myReportsTitle": "My reports",
+  "reportOpen": "We are looking into it. Answer by {when}.",
+  "@reportOpen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "ro_no_action": "We checked and found nothing against our rules.",
+  "ro_warned": "We warned the member.",
+  "ro_content_removed": "We removed the message.",
+  "ro_verification_revoked": "We removed their badge until they are checked again.",
+  "ro_suspended": "We suspended the account.",
+  "supportTitle": "Help and support",
+  "supportNew": "Ask for help",
+  "supportTopic": "Topic",
+  "supportMessage": "How can we help?",
+  "supportSend": "Send",
+  "supportPromise": "Ticket {number}. We reply within {hours} hours.",
+  "@supportPromise": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "supportUs": "Second Chapter team",
+  "supportYou": "You",
+  "st_open": "Waiting for us",
+  "st_answered": "Answered",
+  "st_closed": "Closed",
+  "tc_account": "My account",
+  "tc_verification": "Verification",
+  "tc_matches": "Matches",
+  "tc_safety": "Safety",
+  "tc_payments": "Payments",
+  "tc_other": "Something else"
 }

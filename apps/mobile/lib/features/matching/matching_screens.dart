@@ -6,6 +6,7 @@ import '../../services/api_client.dart';
 import '../../services/secure_window.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
+import '../messaging/messaging_screens.dart';
 
 /// A profile as the API projects it for the current rung (see ProfileProjection on the server).
 class ProfileCardView extends StatelessWidget {
@@ -463,6 +464,14 @@ class _MatchScreenState extends State<MatchScreen> {
                 ]),
               ),
             const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const Key('open-chat'),
+              icon: const Icon(Icons.chat_bubble_outline, semanticLabel: ''),
+              label: Text(l10n.chatButton),
+              onPressed: () => nav.push(MaterialPageRoute<void>(builder: (_) => ChatScreen(
+                    matchId: widget.matchId, name: other['firstName'] as String, earlyChat: (m!['openRung'] as int) < 3))),
+            ),
+            const SizedBox(height: 16),
             ProfileCardView(card: other, showActivity: false),
             const Divider(height: 32),
             Text(l10n.ladderTitle, style: Theme.of(context).textTheme.titleLarge),
@@ -503,6 +512,13 @@ class _MatchScreenState extends State<MatchScreen> {
                 nav.pop();
               },
               child: Text(l10n.closeMatchButton),
+            ),
+            TextButton(
+              key: const Key('report'),
+              onPressed: () async {
+                if (await showReportSheet(context, memberId: other['memberId'] as String, matchId: widget.matchId)) nav.pop();
+              },
+              child: Text(l10n.reportButton),
             ),
             TextButton(
               key: const Key('block'),
