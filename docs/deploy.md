@@ -78,6 +78,20 @@ output `dist`), or set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (secrets)
 
 CI builds a debug APK against `STAGING_API_URL`. Release signing and Play Console are M9.
 
+## Verification documents (M3)
+
+- Create a **private** bucket in India (for example DigitalOcean Spaces BLR1, or AWS S3 ap-south-2
+  Hyderabad). Create an access key scoped to this bucket only. Never enable public access or a CDN on it.
+- Set `DOCUMENTS_*` in Coolify (see `infra/env/*.env.example`). The master key is
+  `openssl rand -base64 32`, it is different per environment, and only the API container gets it.
+- Backstop lifecycle rule: expire objects under `verification/` after 45 days (longer than the appeal
+  window). The app deletes documents after review and checks each deletion; this rule only catches
+  something the app missed.
+- Key rotation: add `Documents__MasterKeys__k2`, set `Documents__CurrentKeyId=k2`, and keep `k1` until every
+  document encrypted with it has been deleted.
+- Staging runs `VERIFICATION_IDENTITY_PROVIDER=fake` (test mode). Production refuses `fake`, so verification
+  says "not available" until a provider is integrated.
+
 ## Rollback
 
 Every image is also tagged `sha-<commit>`. In Coolify, set `IMAGE_TAG=sha-<good commit>` and redeploy.

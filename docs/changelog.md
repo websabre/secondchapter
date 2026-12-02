@@ -1,5 +1,23 @@
 # Changelog
 
+## M3 — Verification (2026-12-02)
+
+- Clear-to-Match:
+  - verification consent;
+  - the claim (divorced, widowed or legally separated);
+  - ID and selfie check behind a provider interface (test mode now), with retry and a check by a person;
+  - document upload: JPEG, PNG or PDF up to 10 MB, signature checked, envelope-encrypted, private S3
+    storage;
+  - submission, review, approve, reject with a reason, request more information (new state
+    `info_requested`), appeal, revoke.
+- Admin console: a reviewer queue and a case page. Documents can be opened only by the reviewer who claimed
+  the case, are never cached, and every view and decision is audited with the IP.
+- Documents are deleted after review: at once on approval, after the appeal window on rejection. Every
+  deletion is checked against storage (404) and recorded. An hourly sweep also removes stray objects.
+  Account deletion erases files.
+- The badge shows in `/v1/me` and in the app. Changing identity data after approval revokes the badge.
+- The app's verification screens run under Android's FLAG_SECURE.
+
 ## M2 — Auth (2026-12-02)
 
 - Phone OTP sign-in, WhatsApp first with SMS fallback (behind `IOtpSender`):

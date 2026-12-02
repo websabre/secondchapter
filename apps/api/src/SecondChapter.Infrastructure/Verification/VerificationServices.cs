@@ -68,17 +68,37 @@ public static class VerificationServices
         }
     }
 
-    /// <summary>Local and tests only: creates the private bucket if missing.</summary>
-    private sealed class BucketInitializer(IAmazonS3 s3, Microsoft.Extensions.Options.IOptions<DocumentsOptions> options) : IHostedService
+    /// <summary>
+    /// Local and tests only: creates the private bucket if missing. Storage may start after the API, so it
+    /// retries for about a minute and never stops the API from starting.
+    /// </summary>
+    private sealed class BucketInitializer(
+        IAmazonS3 s3, Microsoft.Extensions.Options.IOptions<DocumentsOptions> options,
+        Microsoft.Extensions.Logging.ILogger<BucketInitializer> logger) : IHostedService
     {
         public async Task StartAsync(CancellationToken cancellationToken)
         {
             var bucket = options.Value.Bucket;
-            var buckets = await s3.ListBucketsAsync(cancellationToken);
-            if (buckets.Buckets?.Any(b => b.BucketName == bucket) != true)
+            for (var attempt = 1; attempt <= 30; attempt++)
             {
-                await s3.PutBucketAsync(bucket, cancellationToken);
+                try
+                {
+                    var buckets = await s3.ListBucketsAsync(cancellationToken);
+                    if (buckets.Buckets?.Any(b => b.BucketName == bucket) != true)
+                    {
+                        await s3.PutBucketAsync(bucket, cancellationToken);
+                    }
+
+                    return;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or AmazonS3Exception or Amazon.Runtime.AmazonServiceException)
+                {
+                    Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(logger, "Document storage not ready (attempt {Attempt})", attempt);
+                    await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+                }
             }
+
+            Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, "Document storage did not become ready; verification uploads will fail");
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

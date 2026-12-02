@@ -57,10 +57,17 @@ the date and decision.
 
 ## Later milestones
 
-- [ ] M3: provider for ID check and selfie liveness (FR-10) — none named in the stack.
-- [ ] M3: retention window for documents, including rejected ones.
-- [ ] M3/M6: key management for document and message-body encryption beyond
-      environment secrets.
+- [ ] M3: provider for ID check and selfie liveness (FR-10). None is named in the stack; the interface
+      and a fake exist (`IIdentityCheckProvider`).
+- [ ] M3: OCR provider (`IDocumentOcr`). Self-hosted Tesseract would keep documents in India; Azure
+      Document Intelligence and similar services may not.
+- [ ] M3 (counsel): retention window for rejected documents. The placeholder keeps them 30 days for an
+      appeal (`DOCUMENTS_REJECTED_RETENTION_DAYS`). Approved documents are deleted at once.
+- [ ] M3: please confirm the added `info_requested` state (the spec has the action but no state).
+- [ ] M3/M6/M8: key management for document and message-body encryption beyond environment secrets
+      (KMS or Vault).
+- [ ] M3: object storage in India for documents (DigitalOcean Spaces BLR1 or AWS S3 ap-south-2) and its
+      lifecycle-rule support.
 - [ ] M5: does rung 3 of the Reveal Ladder (last name and phone) replace the FR-51
       "number request", or are they separate?
 - [ ] M5: what discovery shows before rung 1 opens, if rung 1 (blurred photo) also

@@ -69,6 +69,22 @@ Naming is snake_case (EFCore.NamingConventions). The migration history table is 
 The first admin is created at startup from `Admin__Seed__Email` and `Admin__Seed__Password`, only when no
 staff account exists.
 
+## Sign-in (M2) and verification (M3)
+
+- **Members** sign in by phone OTP:
+  - codes are stored as an HMAC in Valkey, with expiry, an attempt lock and rate limits;
+  - JWT access tokens and rotating refresh tokens, stored hashed in `refresh_tokens`;
+  - identity fields are set only by the member, and edits are audited by field name;
+  - `IIdentityChangeListener` sends verified members back to review.
+- **Verification:**
+  - `verification_cases` (state machine, one per member) and `verification_documents` (metadata only);
+  - files are encrypted in the app (`DocumentCipher`, AES-256-GCM envelope) and stored in S3-compatible
+    storage under random keys;
+  - `VerificationDocumentJob` deletes files and checks each deletion; `IMemberDataEraser` erases them on
+    account deletion.
+- **Background jobs** (Hangfire, in the API): staff-IP masking (daily), member-deletion sweep (hourly) and
+    verification-document sweep (hourly). Deletions are also queued straight away when they're due.
+
 ## Ports and environments
 
 | | local (compose) | staging | production (M1) |
