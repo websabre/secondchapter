@@ -19,7 +19,7 @@
   - removes the `Authorization`, `Cookie`, `X-Internal-Key` and client-IP headers;
   - scrubs the message, exception values, URL, extras and breadcrumb data with `PiiScrubber`, which
     replaces Indian and international phone numbers, JWTs, bearer tokens, `key=value` secrets
-    (`otp`, `token`, `password` and so on) and email addresses;
+    (`otp`, `token`, `password` and so on), email addresses and IP addresses;
   - keeps only primitive values among non-string extras.
 - Unit tests (`PiiScrubberTests`, `SentryScrubbingTests`) cover each rule.
 - Error-level log events also go to Sentry, and lower levels become breadcrumbs. Both pass through the

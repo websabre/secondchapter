@@ -47,6 +47,7 @@ public sealed class ApiFixture : IAsyncLifetime
             b.UseSetting("InternalApi:Port", internalPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
             b.UseSetting("InternalApi:Key", InternalKey);
             b.UseSetting("App:Version", "test");
+            b.UseSetting("Jobs:Enabled", "false"); // tests call jobs directly
         });
 }
 

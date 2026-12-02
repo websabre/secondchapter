@@ -1,0 +1,48 @@
+using Hangfire;
+using Hangfire.PostgreSql;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace SecondChapter.Infrastructure.Jobs;
+
+/// <summary>
+/// Hangfire (LGPL-3.0, named in the project stack) with PostgreSQL storage in its own "hangfire" schema.
+/// The job server runs inside the API process (one deployable). Jobs:Enabled=false turns the server off
+/// (tests, or a second API replica that should not run jobs).
+/// </summary>
+public static class BackgroundJobs
+{
+    public static IServiceCollection AddBackgroundJobs(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<StaffAuditOptions>(configuration.GetSection(StaffAuditOptions.SectionName));
+        services.AddScoped<StaffIpRetentionJob>();
+
+        if (!configuration.GetValue("Jobs:Enabled", true))
+        {
+            return services;
+        }
+
+        var connectionString = configuration.GetConnectionString(DependencyInjection.PostgresConnectionName)!;
+        services.AddHangfire(c => c
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(connectionString),
+                new PostgreSqlStorageOptions { SchemaName = "hangfire", PrepareSchemaIfNecessary = true }));
+        services.AddHangfireServer(o => o.WorkerCount = 2);
+        services.AddHostedService<RecurringJobsRegistration>();
+        return services;
+    }
+}
+
+/// <summary>Registers (or updates) recurring jobs once the job server starts.</summary>
+internal sealed class RecurringJobsRegistration(IRecurringJobManager jobs) : Microsoft.Extensions.Hosting.IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        jobs.AddOrUpdate<StaffIpRetentionJob>("staff-ip-retention", j => j.RunAsync(CancellationToken.None), Cron.Daily(2, 30));
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}

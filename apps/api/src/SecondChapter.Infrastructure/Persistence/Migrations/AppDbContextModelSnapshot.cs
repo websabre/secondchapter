@@ -205,6 +205,31 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_log", (string)null);
                 });
 
+            modelBuilder.Entity("SecondChapter.Domain.Auditing.AuditLogIp", b =>
+                {
+                    b.Property<long>("AuditId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("audit_id");
+
+                    b.Property<string>("Ip")
+                        .IsRequired()
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip");
+
+                    b.Property<DateTimeOffset?>("MaskedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("masked_at");
+
+                    b.HasKey("AuditId")
+                        .HasName("pk_audit_log_ip");
+
+                    b.HasIndex("MaskedAt")
+                        .HasDatabaseName("ix_audit_log_ip_masked_at");
+
+                    b.ToTable("audit_log_ip", (string)null);
+                });
+
             modelBuilder.Entity("SecondChapter.Infrastructure.Staff.StaffRole", b =>
                 {
                     b.Property<Guid>("Id")
@@ -382,6 +407,16 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Auditing.AuditLogIp", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Auditing.AuditLogEntry", null)
+                        .WithOne()
+                        .HasForeignKey("SecondChapter.Domain.Auditing.AuditLogIp", "AuditId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_audit_log_ip_audit_log_audit_id");
                 });
 #pragma warning restore 612, 618
         }

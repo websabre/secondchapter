@@ -25,28 +25,35 @@ These are tracked in `docs/open-questions.md`. The values marked TODO are not kn
 3. **Environment variables.** In the Coolify resource, set every variable from
    `infra/env/staging.env.example`. Generate each secret with `openssl rand -base64 32`, and use values that
    appear nowhere else.
-4. **Domains.** Set domains in the Coolify UI, per service:
-   - `api`: `https://<api-staging-domain>:8080`
-   - `admin`: `https://<admin-staging-domain>:8080`
-
-   Do **not** add a domain or port mapping for 8081, `postgres`, `valkey` or `migrate`.
+4. **API domain.** In the Coolify UI, give **only** the `api` service a domain:
+   `https://<api-staging-domain>:8080`. Do **not** add a domain or port mapping for 8081, `postgres`,
+   `valkey`, `migrate` or `admin`.
    - Optional: if Coolify's health status shows the `migrate` service as stopped, add
-     `exclude_from_hc: true` to that service in Coolify's compose editor. It's a Coolify-only key, so it isn't
-     in the committed file, which plain Docker Compose has to validate.
-5. **Restrict the admin domain.** Optional for now: add an IP allowlist (Traefik middleware in Coolify) or
-   put it behind Tailscale.
+     `exclude_from_hc: true` to that service in Coolify's compose editor. It's a Coolify-only key, so it
+     isn't in the committed file, which plain Docker Compose has to validate.
+5. **Admin over Tailscale.** Decided 2026-12-02: the staging admin is never on the public internet.
+   - Install Tailscale on the server and join it to your tailnet: `tailscale up --ssh=false`.
+   - The compose file publishes the admin only on the server's loopback, `127.0.0.1:8090`. Expose it to
+     the tailnet with HTTPS: `sudo tailscale serve --bg --https=443 http://127.0.0.1:8090`.
+   - Staff open `https://<server>.<tailnet>.ts.net`. Tailscale issues the certificate, so the admin's
+     Secure cookies work.
+   - Add testers to the tailnet. Remove them when they leave.
+   - Check the current Tailscale free-plan terms for your number of users (open question).
+   - Production (M3, before reviewers start): sign-in plus the authenticator code, plus Tailscale or an IP
+     allowlist once reviewers are named and their locations fixed.
 6. **Deploy webhook.** In Coolify, under the resource's Webhooks, copy the deploy URL. Create an API token
    with deploy permission.
 7. **GitHub.** Push this repo. In Settings, then Environments, create **staging** and add:
    - secrets: `COOLIFY_DEPLOY_WEBHOOK` (the URL from step 6) and `COOLIFY_API_TOKEN`;
-   - variables: `STAGING_API_URL` (for example `https://api-staging.<domain>`) and `STAGING_ADMIN_URL` (leave
-     it empty if the admin is IP-restricted).
+   - variables: `STAGING_API_URL` (for example `https://api-staging.<domain>`) and `STAGING_ADMIN_URL`.
+     Leave `STAGING_ADMIN_URL` empty, because the admin is reachable only over Tailscale and the CI runner
+     is not on the tailnet.
 
    Under Actions, then General, set Workflow permissions to "Read and write". The default `GITHUB_TOKEN`
    then pushes to GHCR, and the workflow's `packages: write` permission covers that job.
 8. **First deploy.** Push to `main`. Then:
    - Watch the `deploy-staging` job. Its log is the M0 checkpoint evidence.
-   - Sign in to the admin as the seed admin and enrol an authenticator.
+   - From a tailnet device, sign in to the admin as the seed admin and enrol an authenticator.
    - Sign out, then confirm that sign-in asks for a code.
 
 ## Promo site (Cloudflare Pages)

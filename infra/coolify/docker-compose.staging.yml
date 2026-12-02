@@ -1,11 +1,13 @@
 # Staging stack for Coolify ("Docker Compose" resource). Images come from GHCR, built by CI.
 # Environment variables: see infra/env/staging.env.example; set them as Coolify secrets.
 #
-# Routing (set in the Coolify UI, per service "Domains"):
-#   api   -> https://<api-staging-domain>:8080     (public API port ONLY; 8081 stays internal)
-#   admin -> https://<admin-staging-domain>:8080
-# Nothing else gets a domain. No service publishes host ports: Postgres and Valkey are reachable
-# only on the stack's private network. See docs/deploy.md.
+# Routing:
+#   api   -> Coolify domain https://<api-staging-domain>:8080   (public API port ONLY; 8081 stays internal)
+#   admin -> NO Coolify domain. Published on the server's loopback only (127.0.0.1:8090) and reached over
+#            Tailscale: `tailscale serve --bg --https=443 http://127.0.0.1:8090` on the server gives
+#            https://<server>.<tailnet>.ts.net to tailnet members only. Never on the public internet.
+# Postgres and Valkey publish nothing; they are reachable only on the stack's private network.
+# See docs/deploy.md.
 
 services:
   postgres:
@@ -74,8 +76,8 @@ services:
       Admin__Seed__Email: ${ADMIN_SEED_EMAIL:-}
       Admin__Seed__Password: ${ADMIN_SEED_PASSWORD:-}
       Sentry__Dsn: ${SENTRY_DSN_ADMIN:-}
-    expose:
-      - "8080"
+    ports:
+      - "127.0.0.1:${ADMIN_HOST_PORT:-8090}:8080"   # loopback only; exposed to the tailnet by `tailscale serve`
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped

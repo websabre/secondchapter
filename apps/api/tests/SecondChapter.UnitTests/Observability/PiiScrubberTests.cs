@@ -45,6 +45,15 @@ public class PiiScrubberTests
         Assert.Equal(expected, PiiScrubber.Scrub(input));
     }
 
+    [Theory]
+    [InlineData("login from 203.0.113.42 failed", "login from [ip] failed")]
+    [InlineData("from 2001:db8:abcd:12::1 now", "from [ip] now")]
+    [InlineData("::ffff:203.0.113.42", "::ffff:[ip]")]
+    public void Masks_ip_addresses(string input, string expected)
+    {
+        Assert.Equal(expected, PiiScrubber.Scrub(input));
+    }
+
     [Fact]
     public void Masks_emails()
     {

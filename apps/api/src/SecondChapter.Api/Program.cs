@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Endpoints;
 using SecondChapter.Api.Internal;
 using SecondChapter.Infrastructure;
+using SecondChapter.Infrastructure.Jobs;
 using SecondChapter.Infrastructure.Persistence;
 using SecondChapter.ServiceDefaults;
 
@@ -10,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults("second-chapter-api");
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddRedis(builder.Configuration);
+builder.Services.AddBackgroundJobs(builder.Configuration);
 builder.Services.Configure<InternalApiOptions>(builder.Configuration.GetSection(InternalApiOptions.SectionName));
 
 builder.Services.AddHealthChecks()

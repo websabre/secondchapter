@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace SecondChapter.ServiceDefaults.Observability;
 
 /// <summary>
-/// Removes phone numbers, tokens, secrets and email addresses from free text before it leaves the
+/// Removes phone numbers, tokens, secrets, email and IP addresses from free text before it leaves the
 /// process (Sentry events, breadcrumbs). This is a safety net, not a licence to log personal data:
 /// code must still avoid logging phones, document content and chat text in the first place.
 /// </summary>
@@ -12,6 +12,7 @@ public static partial class PiiScrubber
     public const string PhoneMask = "[phone]";
     public const string TokenMask = "[token]";
     public const string EmailMask = "[email]";
+    public const string IpMask = "[ip]";
     public const string Redacted = "[redacted]";
 
     // key=value pairs whose value is a secret, e.g. in query strings or log text.
@@ -24,6 +25,10 @@ public static partial class PiiScrubber
     // JSON Web Tokens: three base64url segments, the first always starts with eyJ.
     [GeneratedRegex(@"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")]
     private static partial Regex Jwt();
+
+    // IPv4 addresses, and IPv6 written with at least two colon groups (e.g. 2001:db8::1).
+    [GeneratedRegex(@"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])|(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){2,7}(?::|[0-9A-Fa-f]{1,4})(?:[0-9A-Fa-f:]*)(?![\w:])")]
+    private static partial Regex IpAddress();
 
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")]
     private static partial Regex Email();
@@ -47,6 +52,7 @@ public static partial class PiiScrubber
         s = BearerToken().Replace(s, "Bearer " + TokenMask);
         s = SecretPair().Replace(s, m => m.Groups[1].Value + m.Groups[2].Value + Redacted);
         s = Email().Replace(s, EmailMask);
+        s = IpAddress().Replace(s, IpMask);
         s = InternationalPhone().Replace(s, PhoneMask);
         s = IndianMobile().Replace(s, PhoneMask);
         return s;

@@ -23,11 +23,14 @@ the date and decision.
 - [ ] Telugu copy on the site and in the app was written by the engineer; needs native-speaker review
       before anything public (TODO(content)).
 - [ ] Staff authenticator loss: recovery codes, or admin reset only? (Admin reset planned for M3.)
-- [ ] Store client IP in staff audit records? Useful for security review; personal data with a retention
-      window to decide.
+- [ ] Counsel: retention period for staff IP addresses before masking (placeholder 365 days,
+      `StaffAudit:IpRetentionDays`).
+- [ ] Counsel: internal privacy notice for reviewers and staff that mentions IP logging on sign-in and
+      admin actions.
+- [ ] Tailscale: confirm the current free-plan terms cover our number of staging users.
+- [ ] Production admin access (decide before M3): Tailscale or IP allowlist, once reviewers are named.
 - [ ] Database roles: separate migration owner from the runtime app user (least privilege) — planned M8
       unless wanted earlier.
-- [ ] Admin domain restriction for staging: IP allowlist, Tailscale, or none for now?
 
 ## Later milestones
 
@@ -51,6 +54,12 @@ the date and decision.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-02 — Staff audit records store the client IP, only for staff sign-ins and admin actions (never
+  members), in a separate maskable table; masked after a retention period (counsel to confirm); never in
+  analytics or error reports.
+- 2026-12-02 — Staging admin is reachable only over Tailscale. Production admin: login + authenticator +
+  Tailscale or IP allowlist, decided before M3.
 
 - 2026-12-01 — Admin login: ASP.NET Core Identity, email + password + mandatory TOTP,
   no self-registration, seeded first admin, lockout, short sessions, roles reviewer /

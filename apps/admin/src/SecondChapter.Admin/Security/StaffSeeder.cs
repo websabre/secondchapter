@@ -55,7 +55,7 @@ public static class StaffSeeder
 
         await scope.ServiceProvider.GetRequiredService<IAuditWriter>().AppendAsync(
             AuditLogEntry.Create(AuditActorType.System, "system", AuditActions.StaffSeeded, clock.GetUtcNow(),
-                StaffLoginAudit.ActorFor(admin), "role=admin"), ct);
+                StaffLoginAudit.ActorFor(admin), "role=admin"), cancellationToken: ct);
 
         logger.LogInformation("Seeded the first admin account {StaffId}; authenticator enrolment is required at first sign-in", admin.Id);
     }

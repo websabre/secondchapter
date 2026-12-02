@@ -15,6 +15,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public const string StaffSchema = "staff";
 
     public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
+    public DbSet<AuditLogIp> AuditLogIps => Set<AuditLogIp>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

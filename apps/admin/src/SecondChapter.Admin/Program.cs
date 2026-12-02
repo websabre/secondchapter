@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults("second-chapter-admin");
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddStaffIdentity(builder.Environment);
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddHealthChecks().AddNpgSql(
     builder.Configuration.GetConnectionString(DependencyInjection.PostgresConnectionName)!,

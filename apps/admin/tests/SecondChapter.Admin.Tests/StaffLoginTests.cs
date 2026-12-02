@@ -181,6 +181,23 @@ public class StaffLoginTests(AdminFixture fx)
         Assert.Contains(await fx.AuditForAsync(StaffLoginAudit.ActorFor(user)), a => a.Action == AuditActions.StaffLoggedOut);
     }
 
+    [Fact]
+    public async Task Sign_in_attempts_record_the_client_ip_beside_the_audit_record()
+    {
+        var user = await fx.CreateStaffAsync();
+        var client = fx.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.42"); // as set by the proxy
+
+        await AdminFixture.LoginAsync(client, user.Email!, "Wrong-Password-1!");
+
+        await using var scope = fx.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SecondChapter.Infrastructure.Persistence.AppDbContext>();
+        var failure = (await fx.AuditForAsync(StaffLoginAudit.ActorFor(user))).Single(a => a.Action == AuditActions.StaffLoginFailed);
+        var ip = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(
+            db.AuditLogIps, x => x.AuditId == failure.Id);
+        Assert.Equal("203.0.113.42", ip.Ip);
+    }
+
     [Theory]
     [InlineData("123456", "123456")]
     [InlineData(" 123 456 ", "123456")]

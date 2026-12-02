@@ -30,7 +30,7 @@ public class AuditLogTests(ApiFixture fixture)
     [Theory]
     [InlineData("UPDATE audit_log SET action = 'tampered'")]
     [InlineData("DELETE FROM audit_log")]
-    [InlineData("TRUNCATE audit_log")]
+    [InlineData("TRUNCATE audit_log CASCADE")] // CASCADE would get past the audit_log_ip foreign key; the trigger still stops it
     public async Task Database_blocks_update_delete_and_truncate(string sql)
     {
         await using var factory = fixture.CreateFactory();

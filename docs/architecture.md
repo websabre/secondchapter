@@ -5,7 +5,7 @@
 ```
                  Internet (TLS at the Coolify proxy)
                  │                         │
-      api.<domain> → api:8080     admin.<domain> → admin:8080   (optional IP allowlist / Tailscale)
+      api.<domain> → api:8080     admin: tailnet only (tailscale serve → 127.0.0.1:8090 → admin:8080)
                  │                         │
    ┌─────────────┴──────────┐   ┌──────────┴─────────────┐
    │ api container          │   │ admin container        │
@@ -42,6 +42,7 @@ Business data will reach it only through the API's admin endpoints.
 
 | Table | Schema | Notes |
 | --- | --- | --- |
+| `audit_log_ip` | public | Staff-only client IP per audit record; masked after the retention period |
 | `audit_log` | public | Append-only. A trigger rejects UPDATE, DELETE and TRUNCATE. Actor, action code, target, short detail, UTC time. Never phone numbers, document content or chat text. |
 | `users`, `roles`, `user_roles`, `user_claims`, `user_logins`, `user_tokens`, `role_claims` | staff | ASP.NET Core Identity for staff only. Members never have passwords. |
 
@@ -58,6 +59,12 @@ Naming is snake_case (EFCore.NamingConventions). The migration history table is 
    5 minutes. Cookies are HttpOnly, SameSite=Strict, and Secure outside Development.
 5. Every outcome is written to `audit_log`: success, failure, lockout, wrong code, enrolment, sign-out and
    the seed itself. Failed attempts for unknown emails are recorded as `anonymous`, without the typed email.
+6. **Staff IP addresses.** These are stored in `audit_log_ip`, which is kept separate so the append-only
+   `audit_log` is never touched. Only staff actions and staff-console sign-in attempts store an IP;
+   member activity never does. A daily Hangfire job masks addresses older than `StaffAudit:IpRetentionDays`
+   (365 by default, pending counsel): an IPv4 address keeps its first three parts, and an IPv6 address
+   keeps its first 48 bits. IPs are never sent to analytics, and the scrubber removes them from Sentry
+   events.
 
 The first admin is created at startup from `Admin__Seed__Email` and `Admin__Seed__Password`, only when no
 staff account exists.
@@ -68,7 +75,7 @@ staff account exists.
 | --- | --- | --- | --- |
 | `ASPNETCORE_ENVIRONMENT` | Development | Staging | Production |
 | API public / internal | 127.0.0.1:8080 / not published | proxy → 8080 / network only | same as staging |
-| Admin | 127.0.0.1:8090 | proxy → 8080 | same as staging |
+| Admin | 127.0.0.1:8090 | 127.0.0.1:8090, exposed only to the tailnet via `tailscale serve` | login + authenticator + Tailscale or IP allowlist (decide before M3) |
 | Postgres / Valkey | 127.0.0.1:5440 / 6380 | network only | network only |
 | Secrets | `infra/.env` (local values) | Coolify secrets | Coolify secrets, all different |
 
