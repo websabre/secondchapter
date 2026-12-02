@@ -230,6 +230,235 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_log_ip", (string)null);
                 });
 
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Block", b =>
+                {
+                    b.Property<Guid>("BlockerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocker_id");
+
+                    b.Property<Guid>("BlockedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.HasKey("BlockerId", "BlockedId")
+                        .HasName("pk_blocks");
+
+                    b.HasIndex("BlockedId")
+                        .HasDatabaseName("ix_blocks_blocked_id");
+
+                    b.ToTable("blocks", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.DailyMatch", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<int>("Rank")
+                        .HasColumnType("integer")
+                        .HasColumnName("rank");
+
+                    b.HasKey("MemberId", "Date", "CandidateId")
+                        .HasName("pk_daily_matches");
+
+                    b.HasIndex("CandidateId")
+                        .HasDatabaseName("ix_daily_matches_candidate_id");
+
+                    b.ToTable("daily_matches", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Match", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("MemberA")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_a");
+
+                    b.Property<Guid>("MemberB")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_b");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id")
+                        .HasName("pk_matches");
+
+                    b.HasIndex("MemberB")
+                        .HasDatabaseName("ix_matches_member_b");
+
+                    b.HasIndex("MemberA", "MemberB")
+                        .IsUnique()
+                        .HasDatabaseName("ix_matches_member_a_member_b");
+
+                    b.ToTable("matches", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Pass", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.HasKey("MemberId", "TargetId")
+                        .HasName("pk_passes");
+
+                    b.HasIndex("TargetId")
+                        .HasDatabaseName("ix_passes_target_id");
+
+                    b.ToTable("passes", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Request", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("FromMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_member_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("MatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("match_id");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("responded_at");
+
+                    b.Property<DateTimeOffset?>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("ToMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_member_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_requests");
+
+                    b.HasIndex("Status", "ExpiresAt")
+                        .HasDatabaseName("ix_requests_status_expires_at");
+
+                    b.HasIndex("ToMemberId", "Status")
+                        .HasDatabaseName("ix_requests_to_member_id_status");
+
+                    b.HasIndex("FromMemberId", "ToMemberId", "Kind")
+                        .HasDatabaseName("ix_requests_from_member_id_to_member_id_kind");
+
+                    b.ToTable("requests", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.SearchFilter", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<int>("AgeMax")
+                        .HasColumnType("integer")
+                        .HasColumnName("age_max");
+
+                    b.Property<int>("AgeMin")
+                        .HasColumnType("integer")
+                        .HasColumnName("age_min");
+
+                    b.Property<string>("Children")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("children");
+
+                    b.Property<DateTimeOffset?>("ChosenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("chosen_at");
+
+                    b.Property<string>("CityCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("city_code");
+
+                    b.Property<string>("Community")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("community");
+
+                    b.PrimitiveCollection<string[]>("Languages")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("languages");
+
+                    b.Property<int>("RadiusKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("radius_km");
+
+                    b.HasKey("MemberId")
+                        .HasName("pk_search_filters");
+
+                    b.ToTable("search_filters", (string)null);
+                });
+
             modelBuilder.Entity("SecondChapter.Domain.Members.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -996,6 +1225,138 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_audit_log_ip_audit_log_audit_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Block", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("BlockedId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_blocks_members_blocked_id");
+
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("BlockerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_blocks_members_blocker_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.DailyMatch", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_matches_members_candidate_id");
+
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_matches_members_member_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Match", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberA")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_matches_members_member_a");
+
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberB")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_matches_members_member_b");
+
+                    b.OwnsMany("SecondChapter.Domain.Matching.RevealGrant", "Grants", b1 =>
+                        {
+                            b1.Property<Guid>("MatchId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("match_id");
+
+                            b1.Property<int>("Rung")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer")
+                                .HasColumnName("rung");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Rung"));
+
+                            b1.Property<bool>("GrantedByA")
+                                .HasColumnType("boolean")
+                                .HasColumnName("granted_by_a");
+
+                            b1.Property<bool>("GrantedByB")
+                                .HasColumnType("boolean")
+                                .HasColumnName("granted_by_b");
+
+                            b1.Property<DateTimeOffset?>("OpenedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("opened_at");
+
+                            b1.HasKey("MatchId", "Rung")
+                                .HasName("pk_reveal_grants");
+
+                            b1.ToTable("reveal_grants", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("MatchId")
+                                .HasConstraintName("fk_reveal_grants_matches_match_id");
+                        });
+
+                    b.Navigation("Grants");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Pass", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_passes_members_member_id");
+
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TargetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_passes_members_target_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.Request", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("FromMemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_requests_members_from_member_id");
+
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("ToMemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_requests_members_to_member_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Matching.SearchFilter", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithOne()
+                        .HasForeignKey("SecondChapter.Domain.Matching.SearchFilter", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_search_filters_members_member_id");
                 });
 
             modelBuilder.Entity("SecondChapter.Domain.Members.MemberConsent", b =>

@@ -89,6 +89,7 @@ builder.Services.AddHealthChecks()
         sp => sp.GetRequiredService<StackExchange.Redis.IConnectionMultiplexer>(),
         name: "redis", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(3));
 
+builder.Services.AddScoped<SecondChapter.Api.Features.Matching.DiscoveryService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi("v1", o => o.AddDocumentTransformer((doc, _, _) =>
 {
@@ -129,6 +130,7 @@ SecondChapter.Api.Features.Verification.MemberVerificationEndpoints.MapMemberVer
 SecondChapter.Api.Features.Verification.AdminVerificationEndpoints.MapAdminVerificationEndpoints(app);
 SecondChapter.Api.Features.Profile.ProfileEndpoints.MapProfileEndpoints(app);
 SecondChapter.Api.Features.Profile.AdminModerationEndpoints.MapAdminModerationEndpoints(app);
+SecondChapter.Api.Features.Matching.MatchingEndpoints.MapMatchingEndpoints(app);
 
 // Staging testers (no real WhatsApp/SMS yet): an admin can read the fake sender's last code in the console.
 // Internal port, admin role, audited; exists only when the fake sender is on, which Production refuses.

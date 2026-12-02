@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Domain.Auditing;
+using SecondChapter.Domain.Matching;
 using SecondChapter.Domain.Members;
 using SecondChapter.Domain.Profiles;
 using SecondChapter.Domain.Verification;
@@ -29,6 +30,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
     public DbSet<ChapterCard> ChapterCards => Set<ChapterCard>();
     public DbSet<Photo> Photos => Set<Photo>();
+    public DbSet<Request> Requests => Set<Request>();
+    public DbSet<Match> Matches => Set<Match>();
+    public DbSet<SearchFilter> SearchFilters => Set<SearchFilter>();
+    public DbSet<DailyMatch> DailyMatches => Set<DailyMatch>();
+    public DbSet<Pass> Passes => Set<Pass>();
+    public DbSet<Block> Blocks => Set<Block>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
