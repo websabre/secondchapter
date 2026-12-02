@@ -7,6 +7,7 @@ import 'package:second_chapter/app_state.dart';
 import 'package:second_chapter/config/app_config.dart';
 import 'package:second_chapter/services/api_client.dart';
 import 'package:second_chapter/services/biometric.dart';
+import 'package:second_chapter/services/document_picker.dart';
 import 'package:second_chapter/services/stores.dart';
 
 /// An in-memory stand-in for the API, following the server's contract and error codes.
@@ -24,6 +25,35 @@ class FakeApi {
   bool deleted = false;
   bool loggedOut = false;
 
+  // Verification (M3)
+  bool verificationAvailable = true;
+  bool hasVerificationConsent = false;
+  String vStatus = 'not_started';
+  String? vClaim;
+  String identityCheck = 'not_started';
+  int identityAttemptsLeft = 3;
+  final uploadedKinds = <String>[];
+  String? reasonCode;
+  String? reviewerMessage;
+  String? appealNote;
+
+  String get requiredDocument => vClaim == 'widowed' ? 'death_certificate' : 'decree';
+
+  Map<String, dynamic> verification() => {
+        'available': verificationAvailable,
+        'status': vStatus,
+        'claim': vClaim,
+        'requiredDocument': requiredDocument,
+        'identityCheck': identityCheck,
+        'identityAttemptsLeft': identityAttemptsLeft,
+        'documents': [for (final k in uploadedKinds.toSet()) {'id': 'd-$k', 'kind': k, 'uploadedAt': '2026-12-02T00:00:00Z'}],
+        'reasonCode': reasonCode,
+        'message': reviewerMessage,
+        'canSubmit': (identityCheck == 'passed' || identityCheck == 'human_review') && uploadedKinds.contains(requiredDocument),
+        'canAppeal': vStatus == 'rejected',
+        'clearToMatch': vStatus == 'approved',
+      };
+
   Map<String, dynamic> me() => {
         'id': 'm-1',
         'phone': '••••3210',
@@ -32,6 +62,7 @@ class FakeApi {
         'createdAt': '2026-12-02T00:00:00Z',
         'identity': {'name': name, 'gender': null, 'dateOfBirth': null},
         'onboarding': {'needsConsent': needsConsent, 'needsIdentity': needsIdentity, 'accountConsentVersion': 1},
+        'verification': {'status': vStatus, 'clearToMatch': vStatus == 'approved', 'hasVerificationConsent': hasVerificationConsent},
       };
 
   Map<String, dynamic> tokens() => {
@@ -49,6 +80,11 @@ class FakeApi {
   late final client = MockClient((request) async {
     final route = '${request.method} ${request.url.path}';
     requests.add(route);
+    if (route == 'POST /v1/verification/documents') {
+      final kind = RegExp(r'name="kind"\r\n\r\n(\w+)').firstMatch(utf8.decode(request.bodyBytes, allowMalformed: true))?.group(1);
+      uploadedKinds.add(kind!);
+      return _json(200, verification());
+    }
     final body = request.body.isEmpty ? <String, dynamic>{} : jsonDecode(request.body) as Map<String, dynamic>;
     switch (route) {
       case 'POST /v1/auth/otp/request':
@@ -82,8 +118,35 @@ class FakeApi {
           'text': {'en': 'I am 18 or older. I agree.', 'te': 'నాకు 18 ఏళ్లు. నేను అంగీకరిస్తున్నాను.'},
         });
       case 'POST /v1/me/consents':
-        needsConsent = false;
+        if (body['purpose'] == 'verification') {
+          hasVerificationConsent = true;
+        } else {
+          needsConsent = false;
+        }
         return _json(200, me());
+      case 'GET /v1/consents/verification':
+        return _json(200, {'purpose': 'verification', 'version': 1, 'text': {'en': 'Your document is deleted after review.', 'te': 'పరిశీలన తర్వాత పత్రం తొలగించబడుతుంది.'}});
+      case 'GET /v1/verification':
+        return _json(200, verification());
+      case 'POST /v1/verification/start':
+        vClaim = body['claim'] as String;
+        return _json(200, verification());
+      case 'POST /v1/verification/identity/session':
+        return _json(200, {'sessionId': 'fake_1', 'provider': 'fake'});
+      case 'POST /v1/verification/identity/complete':
+        identityAttemptsLeft--;
+        identityCheck = body['fakeOutcome'] == 'fail' ? 'failed' : 'passed';
+        return _json(200, verification());
+      case 'POST /v1/verification/identity/human-review':
+        identityCheck = 'human_review';
+        return _json(200, verification());
+      case 'POST /v1/verification/submit':
+        vStatus = 'submitted';
+        return _json(200, verification());
+      case 'POST /v1/verification/appeal':
+        appealNote = body['note'] as String?;
+        vStatus = 'appealed';
+        return _json(200, verification());
       case 'PUT /v1/me/identity':
         lastIdentityDob = body['dateOfBirth'] as String;
         if (DateTime.parse(lastIdentityDob!).isAfter(DateTime.now().subtract(const Duration(days: 18 * 365 + 5)))) {
@@ -114,6 +177,7 @@ class Harness {
   final MemorySettingsStore settings;
   final MemorySessionStore session;
   final FakeBiometricUnlock bio;
+  final picker = FakeDocumentPicker();
 
   late final state = AppState(
     api: ApiClient(baseUrl: 'http://api.test', client: api.client),
@@ -121,7 +185,14 @@ class Harness {
     settings: settings,
     biometric: bio,
     config: const AppConfig(apiBaseUrl: 'http://api.test', environment: 'test', attestationToken: 'fake-ok'),
+    picker: picker,
   );
+
+  /// A signed-in, onboarded member landing on Home.
+  static Harness onboarded() => Harness(refreshToken: 'r')
+    ..api.needsConsent = false
+    ..api.needsIdentity = false
+    ..api.name = 'Lakshmi';
 
   SecondChapterApp get app => SecondChapterApp(state: state);
 }

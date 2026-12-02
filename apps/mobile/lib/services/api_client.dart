@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 /// An API error with the stable code the server sends (see ApiErrors on the server).
 class ApiException implements Exception {
@@ -35,6 +36,34 @@ class ApiClient {
   Future<Map<String, dynamic>> post(String path, Object? body, {bool auth = true}) => _send('POST', path, body, auth);
   Future<Map<String, dynamic>> put(String path, Object? body, {bool auth = true}) => _send('PUT', path, body, auth);
   Future<Map<String, dynamic>> delete(String path, {bool auth = true}) => _send('DELETE', path, null, auth);
+
+  /// multipart/form-data upload with one file field named "file".
+  Future<Map<String, dynamic>> upload(String path, Map<String, String> fields, List<int> bytes, String contentType,
+      {bool retried = false}) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
+      ..headers['Accept'] = 'application/json'
+      ..fields.addAll(fields)
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: 'upload', contentType: _mediaType(contentType)));
+    if (accessToken != null) request.headers['Authorization'] = 'Bearer $accessToken';
+
+    http.Response response;
+    try {
+      response = await http.Response.fromStream(await _http.send(request).timeout(const Duration(seconds: 90)));
+    } on Exception {
+      throw ApiException(0, 'network');
+    }
+    if (response.statusCode == 401 && !retried && onUnauthorized != null && await onUnauthorized!()) {
+      return upload(path, fields, bytes, contentType, retried: true);
+    }
+    final decoded = response.body.isEmpty ? <String, dynamic>{} : _tryJson(response.body);
+    if (response.statusCode >= 200 && response.statusCode < 300) return decoded;
+    throw ApiException(response.statusCode, decoded['code'] as String? ?? 'http_${response.statusCode}', decoded);
+  }
+
+  static MediaType _mediaType(String value) {
+    final parts = value.split('/');
+    return MediaType(parts[0], parts[1]);
+  }
 
   Future<Map<String, dynamic>> _send(String method, String path, Object? body, bool auth, {bool retried = false}) async {
     final request = http.Request(method, Uri.parse('$baseUrl$path'))

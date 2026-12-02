@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'config/app_config.dart';
 import 'services/api_client.dart';
 import 'services/biometric.dart';
+import 'services/document_picker.dart';
 import 'services/stores.dart';
 
 /// Where the member is in the app. One task per screen; the root shows the screen for the stage.
@@ -16,7 +17,10 @@ class Me {
         name = (j['identity'] as Map<String, dynamic>)['name'] as String?,
         needsConsent = (j['onboarding'] as Map<String, dynamic>)['needsConsent'] as bool,
         needsIdentity = (j['onboarding'] as Map<String, dynamic>)['needsIdentity'] as bool,
-        accountConsentVersion = (j['onboarding'] as Map<String, dynamic>)['accountConsentVersion'] as int;
+        accountConsentVersion = (j['onboarding'] as Map<String, dynamic>)['accountConsentVersion'] as int,
+        clearToMatch = (j['verification'] as Map<String, dynamic>?)?['clearToMatch'] as bool? ?? false,
+        verificationStatus = (j['verification'] as Map<String, dynamic>?)?['status'] as String? ?? 'not_started',
+        hasVerificationConsent = (j['verification'] as Map<String, dynamic>?)?['hasVerificationConsent'] as bool? ?? false;
 
   final String id;
   final String phone;
@@ -25,6 +29,44 @@ class Me {
   final bool needsConsent;
   final bool needsIdentity;
   final int accountConsentVersion;
+  final bool clearToMatch;
+  final String verificationStatus;
+  final bool hasVerificationConsent;
+}
+
+/// The member's Clear-to-Match verification, as the API reports it (see VerificationView on the server).
+class Verification {
+  Verification.fromJson(Map<String, dynamic> j)
+      : available = j['available'] as bool,
+        status = j['status'] as String,
+        claim = j['claim'] as String?,
+        requiredDocument = j['requiredDocument'] as String,
+        identityCheck = j['identityCheck'] as String,
+        identityAttemptsLeft = j['identityAttemptsLeft'] as int,
+        documentKinds = (j['documents'] as List<dynamic>).map((d) => (d as Map<String, dynamic>)['kind'] as String).toSet(),
+        reasonCode = j['reasonCode'] as String?,
+        message = j['message'] as String?,
+        canSubmit = j['canSubmit'] as bool,
+        canAppeal = j['canAppeal'] as bool,
+        clearToMatch = j['clearToMatch'] as bool;
+
+  final bool available;
+  final String status;
+  final String? claim;
+  final String requiredDocument;
+  final String identityCheck;
+  final int identityAttemptsLeft;
+  final Set<String> documentKinds;
+  final String? reasonCode;
+  final String? message;
+  final bool canSubmit;
+  final bool canAppeal;
+  final bool clearToMatch;
+
+  bool get memberCanEdit => status == 'not_started' || status == 'info_requested' || status == 'revoked';
+  bool get identityReady => identityCheck == 'passed' || identityCheck == 'human_review';
+  bool get hasRequiredDocument => documentKinds.contains(requiredDocument);
+  bool get needsHumanReviewPhotos => identityCheck == 'human_review' && !(documentKinds.contains('id_photo') && documentKinds.contains('selfie'));
 }
 
 class OtpSent {
@@ -55,7 +97,8 @@ class AppState extends ChangeNotifier {
     required this.settings,
     required this.biometric,
     required this.config,
-  }) {
+    DocumentPicker? picker,
+  }) : picker = picker ?? DeviceDocumentPicker() {
     api.onUnauthorized = refreshTokens;
   }
 
@@ -64,6 +107,8 @@ class AppState extends ChangeNotifier {
   final SettingsStore settings;
   final BiometricUnlock biometric;
   final AppConfig config;
+  final DocumentPicker picker;
+  Verification? verification;
 
   Stage stage = Stage.loading;
   Locale? locale;
@@ -204,6 +249,47 @@ class AppState extends ChangeNotifier {
   }
 
   void backToStart() => _go(Stage.signedOut);
+
+  // ---- Clear-to-Match verification (M3) ----
+
+  Future<Verification> loadVerification() => _verification(api.get('/v1/verification'));
+
+  Future<ConsentText> verificationConsentText() async {
+    final body = await api.get('/v1/consents/verification', auth: false);
+    return ConsentText(body['version'] as int, (body['text'] as Map<String, dynamic>).cast<String, String>());
+  }
+
+  Future<void> grantVerificationConsent(int version) async {
+    _applyMe(await api.post('/v1/me/consents', {'purpose': 'verification', 'version': version, 'language': languageCode}));
+  }
+
+  Future<Verification> startVerification(String claim) => _verification(api.post('/v1/verification/start', {'claim': claim}));
+
+  Future<String> startIdentityCheck() async =>
+      (await api.post('/v1/verification/identity/session', null))['sessionId'] as String;
+
+  /// [fakeOutcome] is used only by the test-mode provider (staging); real providers ignore it.
+  Future<Verification> completeIdentityCheck(String sessionId, {String? fakeOutcome}) =>
+      _verification(api.post('/v1/verification/identity/complete', {'sessionId': sessionId, 'fakeOutcome': fakeOutcome}));
+
+  Future<Verification> requestHumanReview() => _verification(api.post('/v1/verification/identity/human-review', null));
+
+  Future<Verification> uploadDocument(String kind, PickedFile file) =>
+      _verification(api.upload('/v1/verification/documents', {'kind': kind}, file.bytes, file.contentType));
+
+  Future<Verification> submitVerification() async {
+    final v = await _verification(api.post('/v1/verification/submit', null));
+    await _loadMe();
+    return v;
+  }
+
+  Future<Verification> appealVerification(String note) => _verification(api.post('/v1/verification/appeal', {'note': note}));
+
+  Future<Verification> _verification(Future<Map<String, dynamic>> call) async {
+    verification = Verification.fromJson(await call);
+    notifyListeners();
+    return verification!;
+  }
 
   Future<void> _resume() async {
     if (await refreshTokens()) {

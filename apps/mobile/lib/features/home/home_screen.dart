@@ -4,6 +4,7 @@ import '../../app_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
 import '../../widgets/common.dart';
+import '../verification/verification_flow.dart';
 
 /// Placeholder home after sign-in: greeting and account settings (biometric unlock, sign out, delete).
 /// Verification (M3), profile and matches (M4/M5) are added here.
@@ -43,6 +44,31 @@ class HomeScreen extends StatelessWidget {
       title: l10n.homeTitle(state.me?.name ?? ''),
       body: l10n.homeBody,
       children: [
+        if (state.me?.clearToMatch ?? false)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Chip(key: const Key('home-badge'), avatar: const Icon(Icons.verified, semanticLabel: ''), label: Text(l10n.badgeVerified)),
+          )
+        else
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(l10n.verifyCardTitle, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(l10n.verifyCardBody),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('open-verification'),
+                  onPressed: () async {
+                    state.verification = null;
+                    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VerificationFlow()));
+                  },
+                  child: Text((state.me?.verificationStatus ?? 'not_started') == 'not_started' ? l10n.verifyStartButton : l10n.verifyContinueButton),
+                ),
+              ]),
+            ),
+          ),
         const Divider(height: 32),
         Text(l10n.settingsTitle, style: theme.textTheme.titleLarge),
         if (state.biometricAvailable)

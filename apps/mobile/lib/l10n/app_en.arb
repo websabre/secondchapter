@@ -143,5 +143,77 @@
   "deleteConfirmYes": "Yes, delete",
   "cancelButton": "Cancel",
   "deletedTitle": "Your account is being deleted",
-  "deletedBody": "Everything will be gone within 24 hours. Thank you for trying Second Chapter."
+  "deletedBody": "Everything will be gone within 24 hours. Thank you for trying Second Chapter.",
+  "verifyCardTitle": "Get your Clear-to-Match badge",
+  "verifyCardBody": "Only verified members see matches. It takes a few minutes.",
+  "verifyStartButton": "Start verification",
+  "verifyContinueButton": "Continue verification",
+  "badgeVerified": "Clear-to-Match verified",
+  "verifyTitle": "Verification",
+  "verifyConsentTitle": "How verification works",
+  "claimTitle": "Which describes you?",
+  "claimDivorced": "Divorced",
+  "claimWidowed": "Widowed",
+  "claimSeparated": "Legally separated",
+  "identityTitle": "Check it is really you",
+  "identityBody": "Take a quick selfie and a photo of your ID. A secure partner checks they match.",
+  "identityStartButton": "Start the check",
+  "identityTestNote": "Test mode: no real check runs. Choose the result.",
+  "identityTestPass": "Simulate: check passed",
+  "identityTestFail": "Simulate: check failed",
+  "identityFailedTitle": "The selfie check did not work",
+  "identityFailedBody": "{attempts, plural, =0{You can ask a person on our team to check instead.} =1{You can try once more, or ask a person on our team to check instead.} other{You can try {attempts} more times, or ask a person on our team to check instead.}}",
+  "@identityFailedBody": {
+    "placeholders": {
+      "attempts": {
+        "type": "int"
+      }
+    }
+  },
+  "tryAgainButton": "Try again",
+  "humanReviewButton": "Ask a person to check",
+  "humanReviewTitle": "A person will check",
+  "humanReviewBody": "Add a clear photo of your ID and a selfie. A person on our team compares them. Both are deleted after review.",
+  "idPhotoLabel": "Photo of your ID",
+  "selfieLabel": "Selfie",
+  "documentTitleDecree": "Add your court decree",
+  "documentTitleDeath": "Add the death certificate",
+  "documentBody": "A clear photo or a PDF. It is encrypted, seen only by our reviewers, and deleted after review.",
+  "takePhotoButton": "Take a photo",
+  "choosePhotoButton": "Choose a photo",
+  "choosePdfButton": "Choose a PDF",
+  "documentAdded": "Added",
+  "submitButton": "Send for review",
+  "statusSubmittedTitle": "Thank you. We are checking",
+  "statusSubmittedBody": "A person on our team will review your document. We will tell you the result here.",
+  "statusApprovedTitle": "You are verified",
+  "statusApprovedBody": "Your Clear-to-Match badge is on your profile. Your document has been deleted.",
+  "statusInfoTitle": "We need a little more",
+  "statusRejectedTitle": "We could not verify this",
+  "statusRevokedTitle": "Please verify again",
+  "statusAppealedTitle": "Your appeal is being reviewed",
+  "statusAppealedBody": "A different look at your case. We will tell you the result here.",
+  "reviewerMessage": "Message from our team: {message}",
+  "@reviewerMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "appealLabel": "Tell us why you think this is wrong (optional)",
+  "appealButton": "Appeal",
+  "fixAndResendButton": "Add a new document",
+  "reason_document_unreadable": "We could not read the document. Please send a clearer photo or the PDF.",
+  "reason_document_not_accepted": "This kind of document is not accepted. Please send the court decree or the death certificate.",
+  "reason_name_mismatch": "The name on the document does not match your profile.",
+  "reason_status_not_shown": "The document does not show your marital status.",
+  "reason_identity_not_confirmed": "We could not confirm the ID and selfie are you.",
+  "reason_suspected_forgery": "The document appears to have been changed.",
+  "reason_report": "After a report, we need to check your details again.",
+  "reason_expired": "Your verification has expired.",
+  "reason_identity_changed": "You changed your name, gender or date of birth, so we need to check again.",
+  "reason_admin_decision": "Our team needs to check your details again.",
+  "verifyUnavailable": "Verification is not available yet. We will let you know.",
+  "errorInvalidDocument": "Please use a clear photo (JPEG or PNG) or a PDF, up to 10 MB."
 }

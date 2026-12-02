@@ -175,6 +175,7 @@ void main() {
       ..session.refresh = 'r';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('biometric-switch')));
     await tester.tap(find.byKey(const Key('biometric-switch')));
     await tester.pumpAndSettle();
     expect(h.settings.biometric, isTrue);
@@ -204,6 +205,7 @@ void main() {
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('delete-account')));
     await tester.tap(find.byKey(const Key('delete-account')));
     await tester.pumpAndSettle();
     expect(find.text('Delete your account?'), findsOneWidget);
@@ -223,6 +225,7 @@ void main() {
       ..session.refresh = 'r';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('logout')));
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();
 
