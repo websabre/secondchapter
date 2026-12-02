@@ -1,0 +1,66 @@
+@page "/reports"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin)]
+@inject AdminApiClient Api
+@inject NavigationManager Nav
+
+@* FR-60: every report gets an outcome the reporter sees within 24 hours. Oldest due first. *@
+
+<PageTitle>Reports · Second Chapter</PageTitle>
+<h1>Reports</h1>
+<p class="hint">Members see your outcome. Answer within 24 hours; overdue reports are marked.</p>
+@if (Done is not null) { <p class="ok" role="status">@Done</p> }
+@if (_error is not null) { <p class="error" role="alert">@_error</p> }
+
+@if (_reports?.Value is { Count: > 0 } reports)
+{
+    @foreach (var r in reports)
+    {
+        <section class="card @(r.Overdue ? "overdue" : "")" data-testid="report-@r.Id">
+            <h2>@r.TargetName · @Labels.Reason(r.Reason)</h2>
+            <p>@(r.Automatic ? "Raised automatically from chat" : "Reported by a member") · due @r.DueAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC @(r.Overdue ? " · OVERDUE" : "")</p>
+            @if (r.Note is not null) { <p>Note: "@r.Note"</p> }
+            @if (r.FlaggedMessage is not null) { <blockquote>@r.FlaggedMessage</blockquote> }
+            <form method="post" @onsubmit="Resolve" @formname="@($"resolve-{r.Id}")" class="stack">
+                <AntiforgeryToken /><input type="hidden" name="ReportId" value="@r.Id" />
+                <label for="outcome-@r.Id">Outcome</label>
+                <select id="outcome-@r.Id" name="Outcome" required>
+                    <option value="">Choose an outcome</option>
+                    @foreach (var o in Outcomes) { <option value="@o">@Labels.Reason(o)</option> }
+                </select>
+                <label for="note-@r.Id">Note (internal)</label>
+                <textarea id="note-@r.Id" name="Note" rows="2" maxlength="500"></textarea>
+                <button type="submit" data-testid="resolve">Save outcome</button>
+            </form>
+        </section>
+    }
+}
+else
+{
+    <p>No open reports.</p>
+}
+
+@code {
+    private static readonly string[] Outcomes = ["no_action", "warned", "content_removed", "verification_revoked", "suspended"];
+
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [SupplyParameterFromForm] private Guid? ReportId { get; set; }
+    [SupplyParameterFromForm] private string? Outcome { get; set; }
+    [SupplyParameterFromForm] private string? Note { get; set; }
+
+    private ApiResult<List<ReportItem>>? _reports;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => _reports = await Api.GetReportsAsync("open");
+
+    private async Task Resolve()
+    {
+        var error = await Api.ResolveReportAsync(ReportId!.Value, Outcome ?? string.Empty, Note);
+        if (error is null)
+        {
+            Nav.NavigateTo("/reports?done=Outcome saved. The reporter can see it now.");
+            return;
+        }
+
+        _error = Labels.Error(error);
+    }
+}

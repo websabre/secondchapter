@@ -102,6 +102,24 @@ public sealed class AdminApiClient(HttpClient http, ILogger<AdminApiClient> logg
         }
     }
 
+    public Task<ApiResult<List<ReportItem>>> GetReportsAsync(string status, CancellationToken ct = default) =>
+        GetJsonAsync<List<ReportItem>>($"admin/v1/reports?status={status}", ct);
+
+    public Task<string?> ResolveReportAsync(Guid id, string outcome, string? note, CancellationToken ct = default) =>
+        PostAsync($"admin/v1/reports/{id}/resolve", new { outcome, note }, ct);
+
+    public Task<ApiResult<List<TicketItem>>> GetTicketsAsync(string status, CancellationToken ct = default) =>
+        GetJsonAsync<List<TicketItem>>($"admin/v1/support/tickets?status={status}", ct);
+
+    public Task<ApiResult<TicketItem>> GetTicketAsync(Guid id, CancellationToken ct = default) =>
+        GetJsonAsync<TicketItem>($"admin/v1/support/tickets/{id}", ct);
+
+    public Task<string?> ReplyToTicketAsync(Guid id, string message, CancellationToken ct = default) =>
+        PostAsync($"admin/v1/support/tickets/{id}/reply", new { message }, ct);
+
+    public Task<string?> CloseTicketAsync(Guid id, CancellationToken ct = default) =>
+        PostAsync($"admin/v1/support/tickets/{id}/close", new { }, ct);
+
     /// <summary>Streams the CSV straight through; the caller disposes the response.</summary>
     public Task<HttpResponseMessage> ExportWaitlistAsync(CancellationToken ct = default) =>
         http.GetAsync("admin/v1/waitlist/export", HttpCompletionOption.ResponseHeadersRead, ct);
@@ -167,3 +185,11 @@ public sealed record OcrHint(string Label, string Value);
 public sealed record PhotoQueueItem(Guid Id, Guid MemberId, string MemberName, string Status, string? ReasonCode, string? AppealNote, DateTimeOffset CreatedAt);
 
 public sealed record TextQueueItem(Guid MemberId, string MemberName, string Text, string? ReasonCode, string? AppealNote);
+
+public sealed record ReportItem(Guid Id, Guid? ReporterId, Guid TargetMemberId, string TargetName, string Reason, string? Note, bool Automatic,
+    string Status, string? Outcome, DateTimeOffset CreatedAt, DateTimeOffset DueAt, bool Overdue, string? FlaggedMessage);
+
+public sealed record TicketMessageItem(bool FromStaff, string Body, DateTimeOffset At);
+
+public sealed record TicketItem(Guid Id, string Number, string Category, string Status, DateTimeOffset CreatedAt, DateTimeOffset ResponseDueAt,
+    int ResponseHours, bool Escalated, Guid? EscalatedTo, List<TicketMessageItem> Messages);

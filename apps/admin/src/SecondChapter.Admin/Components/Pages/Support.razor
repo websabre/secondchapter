@@ -1,0 +1,94 @@
+@page "/support"
+@page "/support/{Id:guid}"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin)]
+@inject AdminApiClient Api
+@inject NavigationManager Nav
+
+@* FR-90: tickets with a number and a stated response time; unanswered ones escalate to the named owner. *@
+
+<PageTitle>Support · Second Chapter</PageTitle>
+@if (Id is null)
+{
+    <h1>Support tickets</h1>
+    <nav class="pager" aria-label="Views">
+        <a href="/support" aria-current="@(View == "open" ? "page" : null)">Waiting for us</a>
+        <a href="/support?view=escalated" aria-current="@(View == "escalated" ? "page" : null)">Escalated</a>
+        <a href="/support?view=all" aria-current="@(View == "all" ? "page" : null)">All</a>
+    </nav>
+    @if (_list?.Value is { Count: > 0 } tickets)
+    {
+        <table class="grid">
+            <thead><tr><th scope="col">Ticket</th><th scope="col">Topic</th><th scope="col">Status</th><th scope="col">Reply due (UTC)</th><th scope="col"></th></tr></thead>
+            <tbody>
+                @foreach (var t in tickets)
+                {
+                    <tr>
+                        <td>@t.Number</td><td>@t.Category</td>
+                        <td>@t.Status@(t.Escalated ? " · escalated" : "")</td>
+                        <td>@t.ResponseDueAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td><a href="/support/@t.Id">Open</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p>Nothing here.</p>
+    }
+}
+else if (_ticket?.Value is { } t)
+{
+    <p><a href="/support">← All tickets</a></p>
+    <h1>@t.Number · @t.Category</h1>
+    <p>@t.Status · reply due @t.ResponseDueAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC@(t.Escalated ? " · escalated" : "")</p>
+    @if (Done is not null) { <p class="ok" role="status">@Done</p> }
+    @foreach (var m in t.Messages)
+    {
+        <div class="card"><strong>@(m.FromStaff ? "Us" : "Member")</strong> · @m.At.UtcDateTime.ToString("yyyy-MM-dd HH:mm")<p>@m.Body</p></div>
+    }
+    <form method="post" @onsubmit="Reply" @formname="reply" class="stack">
+        <AntiforgeryToken />
+        <label for="reply">Reply to the member</label>
+        <textarea id="reply" name="Message" rows="4" maxlength="2000" required></textarea>
+        <button type="submit" data-testid="reply">Send reply</button>
+    </form>
+    <form method="post" @onsubmit="Close" @formname="close"><AntiforgeryToken /><button type="submit" class="danger">Close ticket</button></form>
+}
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "view")] private string? ViewParam { get; set; }
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [SupplyParameterFromForm(FormName = "reply")] private string? Message { get; set; }
+
+    private string View => ViewParam is "escalated" or "all" ? ViewParam : "open";
+    private ApiResult<List<TicketItem>>? _list;
+    private ApiResult<TicketItem>? _ticket;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is null)
+        {
+            _list = await Api.GetTicketsAsync(View);
+        }
+        else
+        {
+            _ticket = await Api.GetTicketAsync(Id.Value);
+        }
+    }
+
+    private async Task Reply()
+    {
+        if (await Api.ReplyToTicketAsync(Id!.Value, Message ?? string.Empty) is null)
+        {
+            Nav.NavigateTo($"/support/{Id}?done=Reply sent.");
+        }
+    }
+
+    private async Task Close()
+    {
+        await Api.CloseTicketAsync(Id!.Value);
+        Nav.NavigateTo("/support?done=Closed.");
+    }
+}

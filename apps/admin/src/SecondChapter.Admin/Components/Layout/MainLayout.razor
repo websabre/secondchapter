@@ -9,6 +9,8 @@
             <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin" Context="support">
                 <a href="/waitlist">Waitlist</a>
                 <a href="/moderation">Moderation</a>
+                <a href="/reports">Reports</a>
+                <a href="/support">Support</a>
             </AuthorizeView>
             <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.ReviewerOrAdmin" Context="reviewer">
                 <a href="/verification">Verification queue</a>
