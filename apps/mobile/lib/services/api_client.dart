@@ -33,6 +33,9 @@ class ApiClient {
   TokenRefresher? onUnauthorized;
 
   Future<Map<String, dynamic>> get(String path, {bool auth = true}) => _send('GET', path, null, auth);
+
+  /// GET for endpoints that return a JSON array.
+  Future<List<dynamic>> getList(String path, {bool auth = true}) async => (await _send('GET', path, null, auth))['items'] as List<dynamic>;
   Future<Map<String, dynamic>> post(String path, Object? body, {bool auth = true}) => _send('POST', path, body, auth);
   Future<Map<String, dynamic>> put(String path, Object? body, {bool auth = true}) => _send('PUT', path, body, auth);
   Future<Map<String, dynamic>> delete(String path, {bool auth = true}) => _send('DELETE', path, null, auth);
@@ -97,6 +100,7 @@ class ApiClient {
   static Map<String, dynamic> _tryJson(String body) {
     try {
       final value = jsonDecode(body);
+      if (value is List<dynamic>) return {'items': value};
       return value is Map<String, dynamic> ? value : <String, dynamic>{};
     } on FormatException {
       return <String, dynamic>{};

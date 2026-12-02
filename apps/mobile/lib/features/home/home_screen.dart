@@ -4,6 +4,7 @@ import '../../app_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
 import '../../widgets/common.dart';
+import '../profile/profile_screens.dart';
 import '../verification/verification_flow.dart';
 
 /// Placeholder home after sign-in: greeting and account settings (biometric unlock, sign out, delete).
@@ -69,6 +70,15 @@ class HomeScreen extends StatelessWidget {
               ]),
             ),
           ),
+        const SizedBox(height: 16),
+        OutlinedButton(
+          key: const Key('open-profile'),
+          onPressed: () {
+            state.profile = null;
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+          },
+          child: Text(l10n.profileButton),
+        ),
         const Divider(height: 32),
         Text(l10n.settingsTitle, style: theme.textTheme.titleLarge),
         if (state.biometricAvailable)

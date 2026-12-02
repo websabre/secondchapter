@@ -37,6 +37,37 @@ class FakeApi {
   String? reviewerMessage;
   String? appealNote;
 
+  // Profile (M4)
+  Map<String, dynamic> details = {'familyName': null, 'city': null, 'languages': <String>[], 'community': null};
+  Map<String, Object?> card = {};
+  Map<String, dynamic> oneLine = {'text': null, 'status': null, 'reasonCode': null};
+  Map<String, int> rungs = {
+    'marital_status': 0, 'children': 0, 'children_live_with': 4, 'living_arrangement': 4,
+    'obligations': 4, 'relocation': 0, 'non_negotiables': 4, 'one_line': 0,
+  };
+  final photos = <Map<String, dynamic>>[];
+  Map<String, Object?>? lastCardSaved;
+
+  List<String> get missing => [
+        if (details['city'] == null) 'details',
+        for (final f in ['marital_status', 'children', 'living_arrangement', 'relocation']) if (card[f] == null) f,
+      ];
+
+  Map<String, dynamic> profile() => {
+        ...details,
+        'fullCard': {
+          'fields': [
+            for (final e in card.entries)
+              if (e.value != null) {'field': e.key, 'value': e.value is List ? null : '${e.value}', 'values': e.value is List ? e.value : null},
+          ],
+        },
+        'oneLine': oneLine,
+        'rungs': rungs,
+        'photos': photos,
+        'missing': missing,
+        'complete': missing.isEmpty,
+      };
+
   String get requiredDocument => vClaim == 'widowed' ? 'death_certificate' : 'decree';
 
   Map<String, dynamic> verification() => {
@@ -80,6 +111,19 @@ class FakeApi {
   late final client = MockClient((request) async {
     final route = '${request.method} ${request.url.path}';
     requests.add(route);
+    if (route == 'POST /v1/me/profile/photos') {
+      photos.add({'id': 'p${photos.length + 1}', 'position': photos.length, 'status': 'pending', 'reasonCode': null});
+      return _json(200, profile());
+    }
+    if (request.method == 'DELETE' && request.url.path.startsWith('/v1/me/profile/photos/')) {
+      photos.removeWhere((p) => p['id'] == request.url.pathSegments.last);
+      return _json(200, profile());
+    }
+    if (request.method == 'POST' && request.url.path.endsWith('/appeal') && request.url.path.startsWith('/v1/me/profile/photos/')) {
+      final id = request.url.pathSegments[request.url.pathSegments.length - 2];
+      photos.firstWhere((p) => p['id'] == id)['status'] = 'appealed';
+      return _json(200, profile());
+    }
     if (route == 'POST /v1/verification/documents') {
       final kind = RegExp(r'name="kind"\r\n\r\n(\w+)').firstMatch(utf8.decode(request.bodyBytes, allowMalformed: true))?.group(1);
       uploadedKinds.add(kind!);
@@ -126,6 +170,35 @@ class FakeApi {
         return _json(200, me());
       case 'GET /v1/consents/verification':
         return _json(200, {'purpose': 'verification', 'version': 1, 'text': {'en': 'Your document is deleted after review.', 'te': 'పరిశీలన తర్వాత పత్రం తొలగించబడుతుంది.'}});
+      case 'GET /v1/cities':
+        return _json(200, [
+          {'code': 'hyderabad', 'name': 'Hyderabad', 'state': 'TS'},
+          {'code': 'visakhapatnam', 'name': 'Visakhapatnam', 'state': 'AP'},
+        ]);
+      case 'GET /v1/me/profile':
+        return _json(200, profile());
+      case 'PUT /v1/me/profile/details':
+        details = {'familyName': body['familyName'], 'city': body['city'], 'languages': body['languages'], 'community': body['community']};
+        return _json(200, profile());
+      case 'PUT /v1/me/profile/chapter-card':
+        lastCardSaved = Map.of(body);
+        card = {
+          'marital_status': body['maritalStatus'], 'children': body['children'], 'children_live_with': body['childrenLiveWith'],
+          'living_arrangement': body['livingArrangement'], 'relocation': body['relocation'], 'obligations': body['obligations'],
+          'non_negotiables': body['nonNegotiables'],
+        };
+        return _json(200, profile());
+      case 'PUT /v1/me/profile/one-line':
+        final text = body['text'] as String;
+        final contact = RegExp(r'\d{10}|@').hasMatch(text);
+        oneLine = {'text': text, 'status': contact ? 'rejected' : 'approved', 'reasonCode': contact ? 'contact_details' : null};
+        return _json(200, profile());
+      case 'POST /v1/me/profile/one-line/appeal':
+        oneLine['status'] = 'appealed';
+        return _json(200, profile());
+      case 'PUT /v1/me/profile/visibility':
+        body.forEach((k, v) => rungs[k] = v as int);
+        return _json(200, profile());
       case 'GET /v1/verification':
         return _json(200, verification());
       case 'POST /v1/verification/start':

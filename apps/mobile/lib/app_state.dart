@@ -34,6 +34,29 @@ class Me {
   final bool hasVerificationConsent;
 }
 
+/// The member's own profile (M4), as the API reports it. Kept close to the JSON on purpose.
+class MyProfile {
+  MyProfile(this.json);
+
+  final Map<String, dynamic> json;
+
+  String? get familyName => json['familyName'] as String?;
+  String? get city => json['city'] as String?;
+  List<String> get languages => (json['languages'] as List<dynamic>).cast<String>();
+  String? get community => json['community'] as String?;
+  List<String> get missing => (json['missing'] as List<dynamic>).cast<String>();
+  bool get complete => json['complete'] as bool;
+  Map<String, int> get rungs => (json['rungs'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as int));
+  Map<String, dynamic> get oneLine => json['oneLine'] as Map<String, dynamic>;
+  List<Map<String, dynamic>> get photos => (json['photos'] as List<dynamic>).cast<Map<String, dynamic>>();
+
+  /// The full card's fields as field → value (or list of values).
+  Map<String, Object?> get fields => {
+        for (final f in ((json['fullCard'] as Map<String, dynamic>)['fields'] as List<dynamic>).cast<Map<String, dynamic>>())
+          f['field'] as String: f['value'] ?? f['values'],
+      };
+}
+
 /// The member's Clear-to-Match verification, as the API reports it (see VerificationView on the server).
 class Verification {
   Verification.fromJson(Map<String, dynamic> j)
@@ -109,6 +132,8 @@ class AppState extends ChangeNotifier {
   final AppConfig config;
   final DocumentPicker picker;
   Verification? verification;
+  MyProfile? profile;
+  List<Map<String, dynamic>> cities = [];
 
   Stage stage = Stage.loading;
   Locale? locale;
@@ -250,6 +275,43 @@ class AppState extends ChangeNotifier {
 
   void backToStart() => _go(Stage.signedOut);
 
+  // ---- Profile and Chapter Card (M4) ----
+
+  Future<MyProfile> loadProfile() async {
+    if (cities.isEmpty) {
+      final list = await api.getList('/v1/cities', auth: false);
+      cities = list.cast<Map<String, dynamic>>();
+    }
+    return _profile(api.get('/v1/me/profile'));
+  }
+
+  Future<MyProfile> saveDetails({String? familyName, required String city, required List<String> languages, String? community}) =>
+      _profile(api.put('/v1/me/profile/details', {'familyName': familyName, 'city': city, 'languages': languages, 'community': community}));
+
+  Future<MyProfile> saveChapterCard(Map<String, Object?> card) => _profile(api.put('/v1/me/profile/chapter-card', card));
+
+  Future<MyProfile> saveOneLine(String text) => _profile(api.put('/v1/me/profile/one-line', {'text': text}));
+
+  Future<MyProfile> appealOneLine(String note) => _profile(api.post('/v1/me/profile/one-line/appeal', {'note': note}));
+
+  Future<MyProfile> saveVisibility(Map<String, int> rungs) => _profile(api.put('/v1/me/profile/visibility', rungs));
+
+  Future<MyProfile> uploadPhoto(PickedFile file) => _profile(api.upload('/v1/me/profile/photos', const {}, file.bytes, file.contentType));
+
+  Future<MyProfile> deletePhoto(String id) => _profile(api.delete('/v1/me/profile/photos/$id'));
+
+  Future<MyProfile> appealPhoto(String id, String note) => _profile(api.post('/v1/me/profile/photos/$id/appeal', {'note': note}));
+
+  /// URL and headers for one of the member's own photos (Image.network).
+  (String, Map<String, String>) ownPhoto(String id) =>
+      ('${api.baseUrl}/v1/me/profile/photos/$id', {if (api.accessToken != null) 'Authorization': 'Bearer ${api.accessToken}'});
+
+  Future<MyProfile> _profile(Future<Map<String, dynamic>> call) async {
+    profile = MyProfile(await call);
+    notifyListeners();
+    return profile!;
+  }
+
   // ---- Clear-to-Match verification (M3) ----
 
   Future<Verification> loadVerification() => _verification(api.get('/v1/verification'));
@@ -345,4 +407,7 @@ class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
 
   static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// For initState and callbacks: reads the state without subscribing to its changes.
+  static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
