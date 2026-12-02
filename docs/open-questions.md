@@ -68,12 +68,7 @@ the date and decision.
       (KMS or Vault).
 - [ ] M3: object storage in India for documents (DigitalOcean Spaces BLR1 or AWS S3 ap-south-2) and its
       lifecycle-rule support.
-- [ ] M5: does rung 3 of the Reveal Ladder (last name and phone) replace the FR-51
-      "number request", or are they separate?
-- [ ] M5: what discovery shows before rung 1 opens, if rung 1 (blurred photo) also
-      needs mutual consent.
-- [ ] M5: likes appear both as a Match state and as a Request kind; confirm one
-      source of truth.
+- [ ] M6: confirm docs/milestones/M6.md (written from the spec backlog because the file was empty).
 - [ ] M6: push notifications (FCM) and analytics (PostHog?) are in the brief only;
       confirm and add to the stack.
 - [ ] M7: one paid plan (release plan) vs one paid plan plus a one-week plan (FR-80).
@@ -84,6 +79,14 @@ the date and decision.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-02 — Rung 3 (last name and phone) and the FR-51 "number request" are the same thing: a number
+  request asks to open rung 3 and shows in the request tracker.
+- 2026-12-02 — Discovery shows a text card (first name, age, city, verified badge, status, children,
+  one line, last active, reply rate), no photo. A mutual like opens rung 1 (blurred photo) automatically.
+- 2026-12-02 — Requests are the source of truth for likes, message requests and number requests; a Match
+  is created when a like is accepted and drives chat and the Reveal Ladder.
+- 2026-12-02 — M6 scope taken from the spec backlog (chat, notifications, safety and reporting, support).
 
 - 2026-12-02 — Staff audit records store the client IP, only for staff sign-ins and admin actions (never
   members), in a separate maskable table; masked after a retention period (counsel to confirm); never in
