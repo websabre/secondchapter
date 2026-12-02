@@ -68,6 +68,38 @@ class FakeApi {
         'complete': missing.isEmpty,
       };
 
+  // Matching (M5)
+  final todayCards = <Map<String, dynamic>>[];
+  final liked = <String>[];
+  final passed = <String>[];
+  bool likeMatches = false;
+  Map<String, dynamic> filter = {'city': 'hyderabad', 'radiusKm': 50, 'ageMin': 30, 'ageMax': 50, 'languages': <String>[], 'children': 'any', 'community': null, 'citiesInRange': ['hyderabad']};
+  final receivedRequests = <Map<String, dynamic>>[];
+  final sentRequests = <Map<String, dynamic>>[];
+  final answered = <String, bool>{};
+  final ladder = <int, Map<String, bool>>{1: {'open': true, 'iAgreed': true, 'theyAgreed': true}, 2: {'open': false, 'iAgreed': false, 'theyAgreed': false}, 3: {'open': false, 'iAgreed': false, 'theyAgreed': false}, 4: {'open': false, 'iAgreed': false, 'theyAgreed': false}};
+  final blocked = <String>[];
+
+  static Map<String, dynamic> profileCard(String id, String name, {int rung = 0, String? phone}) => {
+        'memberId': id, 'firstName': name, 'age': 44, 'city': 'Hyderabad', 'state': 'TS', 'languages': ['te'], 'verified': true, 'openRung': rung,
+        'fields': [
+          {'field': 'marital_status', 'value': 'widowed', 'values': null},
+          {'field': 'children', 'value': '2', 'values': null},
+          {'field': 'one_line', 'value': 'Loves music.', 'values': null},
+        ],
+        'photos': rung >= 1 ? [{'id': 'ph1', 'variant': rung >= 2 ? 'clear' : 'blurred'}] : [],
+        'familyName': rung >= 3 ? 'Varma' : null, 'phone': rung >= 3 ? phone ?? '+91 98765 43210' : null, 'community': null,
+        'lastActiveAt': DateTime.now().toUtc().subtract(const Duration(days: 3)).toIso8601String(), 'replyRatePercent': 80,
+      };
+
+  int get openRung => ladder.entries.where((e) => e.value['open']!).map((e) => e.key).fold(0, (a, b) => a > b ? a : b);
+
+  Map<String, dynamic> matchDetail() => {
+        'id': 'm1', 'state': 'mutual', 'openRung': openRung,
+        'ladder': [for (final e in ladder.entries) {'rung': e.key, ...e.value}],
+        'other': profileCard('u2', 'Ravi', rung: openRung),
+      };
+
   String get requiredDocument => vClaim == 'widowed' ? 'death_certificate' : 'decree';
 
   Map<String, dynamic> verification() => {
@@ -111,6 +143,41 @@ class FakeApi {
   late final client = MockClient((request) async {
     final route = '${request.method} ${request.url.path}';
     requests.add(route);
+    final seg = request.url.pathSegments;
+    if (request.method == 'POST' && seg.length == 4 && seg[1] == 'discovery' && seg[3] == 'like') {
+      liked.add(seg[2]);
+      return _json(200, {'status': likeMatches ? 'matched' : 'sent', 'matchId': likeMatches ? 'm1' : null});
+    }
+    if (request.method == 'POST' && seg.length == 4 && seg[1] == 'discovery' && seg[3] == 'pass') {
+      passed.add(seg[2]);
+      return http.Response('', 204);
+    }
+    if (request.method == 'POST' && seg.length == 4 && seg[1] == 'requests') {
+      answered[seg[2]] = seg[3] == 'accept';
+      final r = receivedRequests.firstWhere((x) => x['id'] == seg[2]);
+      r['status'] = seg[3] == 'accept' ? 'accepted' : 'declined';
+      r['respondedAt'] = DateTime.now().toUtc().toIso8601String();
+      return _json(200, r);
+    }
+    if (seg.length == 5 && seg[1] == 'matches' && seg[3] == 'reveal') {
+      final rung = int.parse(seg[4]);
+      if (request.method == 'POST') {
+        ladder[rung]!['iAgreed'] = true;
+        if (ladder[rung]!['theyAgreed']!) ladder[rung]!['open'] = true;
+      } else {
+        for (final r in ladder.keys.where((r) => r >= rung)) {
+          ladder[r] = {'open': false, 'iAgreed': false, 'theyAgreed': ladder[r]!['theyAgreed']!};
+        }
+      }
+      return _json(200, matchDetail());
+    }
+    if (request.method == 'POST' && seg.length == 4 && seg[1] == 'members' && seg[3] == 'block') {
+      blocked.add(seg[2]);
+      return http.Response('', 204);
+    }
+    if (route == 'GET /v1/requests') {
+      return _json(200, {'items': request.url.queryParameters['direction'] == 'sent' ? sentRequests : receivedRequests, 'page': 1, 'pageSize': 25, 'total': 1});
+    }
     if (route == 'POST /v1/me/profile/photos') {
       photos.add({'id': 'p${photos.length + 1}', 'position': photos.length, 'status': 'pending', 'reasonCode': null});
       return _json(200, profile());
@@ -170,6 +237,18 @@ class FakeApi {
         return _json(200, me());
       case 'GET /v1/consents/verification':
         return _json(200, {'purpose': 'verification', 'version': 1, 'text': {'en': 'Your document is deleted after review.', 'te': 'పరిశీలన తర్వాత పత్రం తొలగించబడుతుంది.'}});
+      case 'GET /v1/discovery/today':
+        if (vStatus != 'approved') return _problem(403, 'verification_required');
+        return _json(200, todayCards);
+      case 'GET /v1/discovery/filters':
+        return _json(200, filter);
+      case 'PUT /v1/discovery/filters':
+        filter = {...filter, ...body};
+        return _json(200, filter);
+      case 'GET /v1/matches':
+        return _json(200, {'items': [{'id': 'm1', 'state': 'mutual', 'openRung': openRung, 'createdAt': '2026-12-02T00:00:00Z', 'other': profileCard('u2', 'Ravi', rung: openRung), 'theyAskedFor': [for (final e in ladder.entries) if (e.value['theyAgreed']! && !e.value['open']!) e.key]}], 'page': 1, 'pageSize': 25, 'total': 1});
+      case 'GET /v1/matches/m1':
+        return _json(200, matchDetail());
       case 'GET /v1/cities':
         return _json(200, [
           {'code': 'hyderabad', 'name': 'Hyderabad', 'state': 'TS'},

@@ -3,7 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWid
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
-import 'features/home/home_screen.dart';
+import 'features/home/home_shell.dart';
 import 'features/onboarding/profile_flow.dart';
 import 'features/onboarding/sign_in_flow.dart';
 import 'l10n/gen/app_localizations.dart';
@@ -67,7 +67,7 @@ class _Root extends StatelessWidget {
       Stage.locked => const UnlockScreen(key: ValueKey('unlock')),
       Stage.consent => const ConsentScreen(key: ValueKey('consent')),
       Stage.identity => const IdentityFlow(key: ValueKey('identity')),
-      Stage.home => const HomeScreen(key: ValueKey('home')),
+      Stage.home => const HomeShell(key: ValueKey('home')),
       Stage.underage => MessageScreen(key: const ValueKey('underage'), title: l10n.underageTitle, body: l10n.underageBody),
       Stage.deleted => MessageScreen(
           key: const ValueKey('deleted'),

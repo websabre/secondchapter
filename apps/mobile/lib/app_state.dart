@@ -312,6 +312,40 @@ class AppState extends ChangeNotifier {
     return profile!;
   }
 
+  // ---- Matching (M5) ----
+
+  Future<List<Map<String, dynamic>>> today() async => (await api.getList('/v1/discovery/today')).cast<Map<String, dynamic>>();
+
+  Future<Map<String, dynamic>> filters() => api.get('/v1/discovery/filters');
+
+  Future<Map<String, dynamic>> saveFilters(Map<String, Object?> f) => api.put('/v1/discovery/filters', f);
+
+  /// Returns "sent" or "matched".
+  Future<String> like(String memberId) async => (await api.post('/v1/discovery/$memberId/like', null))['status'] as String;
+
+  Future<void> pass(String memberId) => api.post('/v1/discovery/$memberId/pass', null);
+
+  Future<List<Map<String, dynamic>>> requests(String direction) async =>
+      ((await api.get('/v1/requests?direction=$direction'))['items'] as List<dynamic>).cast<Map<String, dynamic>>();
+
+  Future<void> answerRequest(String id, bool accept) => api.post('/v1/requests/$id/${accept ? 'accept' : 'decline'}', null);
+
+  Future<List<Map<String, dynamic>>> matches() async =>
+      ((await api.get('/v1/matches'))['items'] as List<dynamic>).cast<Map<String, dynamic>>();
+
+  Future<Map<String, dynamic>> match(String id) => api.get('/v1/matches/$id');
+
+  Future<Map<String, dynamic>> agreeRung(String matchId, int rung) => api.post('/v1/matches/$matchId/reveal/$rung', null);
+
+  Future<Map<String, dynamic>> withdrawRung(String matchId, int rung) => api.delete('/v1/matches/$matchId/reveal/$rung');
+
+  Future<void> closeMatch(String matchId) => api.post('/v1/matches/$matchId/close', null);
+
+  Future<void> block(String memberId) => api.post('/v1/members/$memberId/block', null);
+
+  (String, Map<String, String>) memberPhoto(String memberId, String photoId, String variant) =>
+      ('${api.baseUrl}/v1/members/$memberId/photos/$photoId?variant=$variant', {if (api.accessToken != null) 'Authorization': 'Bearer ${api.accessToken}'});
+
   // ---- Clear-to-Match verification (M3) ----
 
   Future<Verification> loadVerification() => _verification(api.get('/v1/verification'));

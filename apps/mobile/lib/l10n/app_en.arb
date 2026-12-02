@@ -292,5 +292,127 @@
   "reason_inappropriate": "It is not suitable for Second Chapter.",
   "appealPhotoButton": "I think this is a mistake: appeal",
   "oneLineHint": "Up to 140 characters. No phone numbers or links.",
-  "previewButton": "See how others see you"
+  "previewButton": "See how others see you",
+  "tabToday": "Today",
+  "tabRequests": "Requests",
+  "tabMatches": "Matches",
+  "tabMe": "Me",
+  "todayTitle": "Today's suggestions",
+  "todayEmpty": "No new suggestions today. Try widening your filters, or come back tomorrow.",
+  "todayNeedsVerification": "Get your Clear-to-Match badge to see suggestions.",
+  "likeButton": "Interested",
+  "passButton": "Not for me",
+  "likeSent": "We let them know you are interested.",
+  "matchedMessage": "You both said yes. Their blurred photo is now visible.",
+  "filtersButton": "Filters",
+  "filtersTitle": "Who you are looking for",
+  "radiusLabel": "How far",
+  "radiusKm": "{km} km",
+  "@radiusKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "ageBandLabel": "Age from {min} to {max}",
+  "@ageBandLabel": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "childrenFilterLabel": "Children",
+  "children_any": "Doesn't matter",
+  "children_no_children": "No children",
+  "children_has_children": "Has children",
+  "filtersStateNote": "Results always stay in your city's state.",
+  "ageYears": "{age} years",
+  "@ageYears": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "activeToday": "Active today",
+  "activeDaysAgo": "Active {days} days ago",
+  "@activeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "replyRate": "Replies to {percent}%",
+  "@replyRate": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "replyRateNew": "New member",
+  "requestsTitle": "Requests",
+  "receivedTab": "Received",
+  "sentTab": "Sent",
+  "requestsEmpty": "Nothing here yet.",
+  "kind_like": "Interest",
+  "kind_number_request": "Number request",
+  "kind_message": "Message",
+  "rstatus_sent": "Sent",
+  "rstatus_seen": "Seen",
+  "rstatus_accepted": "Accepted",
+  "rstatus_declined": "Declined",
+  "rstatus_expired": "Expired",
+  "rstatus_withdrawn": "Withdrawn",
+  "acceptButton": "Accept",
+  "declineButton": "Decline",
+  "historySent": "Sent {when}",
+  "@historySent": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "historySeen": "Seen {when}",
+  "@historySeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "historyAnswered": "Answered {when}",
+  "@historyAnswered": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "matchesTitle": "Your matches",
+  "matchesEmpty": "When you both say yes, they appear here.",
+  "asksToShare": "Asks to share more",
+  "ladderTitle": "What you share with each other",
+  "rungName_1": "Blurred photo",
+  "rungName_2": "Clear photo",
+  "rungName_3": "Family name and phone number",
+  "rungName_4": "Full Chapter Card",
+  "rungOpen": "Shared by both of you",
+  "rungWaitingThem": "You agreed. Waiting for them.",
+  "rungTheyAsked": "They would like to share this.",
+  "rungClosed": "Not shared",
+  "shareButton": "Share",
+  "agreeButton": "Agree",
+  "stopSharingButton": "Stop sharing",
+  "closeMatchButton": "End this match",
+  "blockButton": "Block",
+  "blockConfirm": "Block this person? Neither of you will see the other again.",
+  "phoneLabelShort": "Phone"
 }
