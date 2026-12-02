@@ -1,5 +1,23 @@
 # Changelog
 
+## M2 — Auth (2026-12-02)
+
+- Phone OTP sign-in, WhatsApp first with SMS fallback (behind `IOtpSender`):
+  - the code is hashed, expires in 5 minutes and allows 5 attempts before a lock;
+  - limits per phone, device and IP, a resend cooldown, +91 numbers only, and a daily cap against SMS
+    pumping;
+  - app attestation is required.
+- JWT access tokens and rotating refresh tokens with reuse detection, plus logout.
+- Members:
+  - consent with the exact text stored;
+  - name, gender and date of birth set only by the member, with edits audited by field name;
+  - 18+ gate: an under-18 sign-up is deleted, and only the fact that it was blocked is recorded;
+  - language switch.
+- Account deletion: immediate sign-out, then a job deletes everything within 24 hours.
+- App: the whole sign-in and onboarding flow in Telugu and English, opt-in biometric unlock, sign-out and
+  delete. This replaces the M0 hello screen.
+- Staging: an admin-only "Test codes" page while the fake sender is used.
+
 ## M1 — Promo site and concierge tools (2026-12-02)
 
 - The promo site has every section, in Telugu and English: hero, problem, how verification works,

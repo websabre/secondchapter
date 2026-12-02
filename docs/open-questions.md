@@ -18,6 +18,19 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in M2
+
+- [ ] SMS fallback provider with DLT registration (sender id and templates). Needed for real SMS and for
+      SMS Retriever autofill.
+- [ ] Meta: WhatsApp business verification and an approved AUTHENTICATION template in English and Telugu;
+      Graph API version to pin.
+- [ ] Google Play Integrity: a Google Cloud project and service account. Production refuses to send codes
+      until this is done.
+- [ ] Gender options beyond "woman" and "man"? Matchmaking rules depend on this (FR-02 says only "set by
+      the user").
+- [ ] Truecaller one-tap: wanted for the pilot, or later?
+- [ ] Refresh-token lifetime (30 days) and access-token lifetime (15 minutes): fine for the pilot?
+
 ## Raised in M1
 
 - [ ] Contact address for the site footer and for deletion requests (`PUBLIC_CONTACT_EMAIL`).
