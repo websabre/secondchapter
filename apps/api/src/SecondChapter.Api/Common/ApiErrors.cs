@@ -15,6 +15,21 @@ public static class ApiErrors
     public const string CaptchaFailed = "captcha_failed";
     public const string RateLimited = "rate_limited";
     public const string StaffForbidden = "staff_forbidden";
+    public const string InvalidDevice = "invalid_device";
+    public const string AttestationFailed = "attestation_failed";
+    public const string PhoneLocked = "phone_locked";
+    public const string ChannelUnavailable = "channel_unavailable";
+    public const string SendFailed = "send_failed";
+    public const string CodeInvalid = "code_invalid";
+    public const string CodeExpired = "code_expired";
+    public const string TokenInvalid = "token_invalid";
+    public const string TokenReused = "token_reused";
+    public const string AccountInactive = "account_inactive";
+    public const string Underage = "underage";
+    public const string InvalidGender = "invalid_gender";
+    public const string InvalidDateOfBirth = "invalid_date_of_birth";
+    public const string InvalidLanguage = "invalid_language";
+    public const string UnknownConsent = "unknown_consent";
 
     public static IResult Problem(int status, string code, string title, IDictionary<string, object?>? extra = null)
     {

@@ -12,6 +12,9 @@
             <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.ReviewerOrAdmin" Context="reviewer">
                 <a href="/verification">Verification queue</a>
             </AuthorizeView>
+            <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.AdminOnly" Context="admin">
+                <a href="/test-codes">Test codes</a>
+            </AuthorizeView>
         </nav>
         <span class="who">@context.User.Identity?.Name</span>
         <a href="/account/logout">Sign out</a>

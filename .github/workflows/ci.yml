@@ -100,7 +100,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f infra/docker-compose.yml --env-file infra/env/local.env.example config -q
-      - run: GHCR_OWNER=ci POSTGRES_PASSWORD=ci INTERNAL_API_KEY=ci docker compose -f infra/coolify/docker-compose.staging.yml config -q
+      - run: GHCR_OWNER=ci POSTGRES_PASSWORD=ci INTERNAL_API_KEY=ci OTP_PEPPER=ci JWT_SIGNING_KEY=ci docker compose -f infra/coolify/docker-compose.staging.yml config -q
       - run: bash -n infra/scripts/smoke.sh
 
   images:

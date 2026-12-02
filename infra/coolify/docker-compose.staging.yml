@@ -44,6 +44,10 @@ services:
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-secondchapter};Username=${POSTGRES_USER:-secondchapter};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__Redis: valkey:6379
       Sentry__Dsn: ${SENTRY_DSN_API:-}
+      Otp__Pepper: ${OTP_PEPPER:?set OTP_PEPPER}
+      Auth__JwtSigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
+      Attestation__Mode: ${ATTESTATION_MODE:-play-integrity}
+      Jobs__Enabled: "false"
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
@@ -61,6 +65,14 @@ services:
       Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
       Cors__SiteOrigins__0: ${SITE_ORIGIN:-}
       StaffAudit__IpRetentionDays: ${STAFF_IP_RETENTION_DAYS:-365}
+      Otp__Pepper: ${OTP_PEPPER:?set OTP_PEPPER}
+      Otp__UseFakeSender: ${OTP_USE_FAKE_SENDER:-false}
+      Auth__JwtSigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
+      Attestation__Mode: ${ATTESTATION_MODE:-play-integrity}
+      WhatsApp__ApiVersion: ${WHATSAPP_API_VERSION:-}
+      WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN:-}
+      WhatsApp__TemplateName: ${WHATSAPP_TEMPLATE_NAME:-}
     expose:
       - "8080"
     depends_on:

@@ -35,9 +35,10 @@ public static class ServiceDefaultsExtensions
         var sentryDsn = config["Sentry:Dsn"] ?? string.Empty;
         var sentryEnabled = sentryDsn.Length > 0;
 
-        builder.Services.AddSerilog((_, logger) =>
+        builder.Services.AddSerilog((services, logger) =>
         {
             logger.ReadFrom.Configuration(config)
+                .ReadFrom.Services(services) // extra sinks registered in DI (tests capture logs this way)
                 .Enrich.FromLogContext()
                 .Enrich.WithProperty("service", serviceName)
                 .Enrich.WithProperty("environment", environment)

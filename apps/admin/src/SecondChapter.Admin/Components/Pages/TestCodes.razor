@@ -1,0 +1,40 @@
+@page "/test-codes"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.AdminOnly)]
+@inject AdminApiClient Api
+
+@* Staging only. Shows the code the fake OTP sender "sent" so testers can sign in before WhatsApp/SMS are live.
+   The API offers this only when the fake sender is on, which Production refuses. Every lookup is audited. *@
+
+<PageTitle>Test sign-in codes · Second Chapter</PageTitle>
+
+<h1>Test sign-in codes</h1>
+<p class="hint">Staging only. Look up the code sent to a tester's phone. Every lookup is recorded.</p>
+
+<form method="get" action="/test-codes">
+    <label for="phone">Tester's mobile number</label>
+    <input id="phone" name="phone" type="tel" value="@Phone" autocomplete="off" />
+    <button type="submit">Show code</button>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Phone))
+{
+    @if (_otp is null)
+    {
+        <p class="error" role="alert">No code found (none sent in the last few minutes, or this environment uses real WhatsApp/SMS).</p>
+    }
+    else
+    {
+        <p>Code: <strong data-testid="test-code" style="font-size:2rem;letter-spacing:.2em">@_otp.Code</strong> (sent by @_otp.Channel)</p>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "phone")] private string? Phone { get; set; }
+
+    private TestOtp? _otp;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _otp = string.IsNullOrWhiteSpace(Phone) ? null : await Api.GetTestOtpAsync(Phone);
+    }
+}

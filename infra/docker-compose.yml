@@ -10,6 +10,7 @@ x-dotnet-env: &dotnet-env
   ConnectionStrings__Redis: valkey:6379
   Sentry__Dsn: ""
   Logging__Json: "true"
+  Jobs__Enabled: "true"
 
 services:
   postgres:

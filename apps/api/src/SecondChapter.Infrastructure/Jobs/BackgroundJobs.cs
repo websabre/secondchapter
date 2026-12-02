@@ -16,11 +16,16 @@ public static class BackgroundJobs
     {
         services.Configure<StaffAuditOptions>(configuration.GetSection(StaffAuditOptions.SectionName));
         services.AddScoped<StaffIpRetentionJob>();
+        services.AddScoped<MemberDeletionJob>();
 
         if (!configuration.GetValue("Jobs:Enabled", true))
         {
+            services.AddSingleton<RecordingJobScheduler>();
+            services.AddSingleton<IJobScheduler>(sp => sp.GetRequiredService<RecordingJobScheduler>());
             return services;
         }
+
+        services.AddSingleton<IJobScheduler, HangfireJobScheduler>();
 
         var connectionString = configuration.GetConnectionString(DependencyInjection.PostgresConnectionName)!;
         services.AddHangfire(c => c
@@ -41,6 +46,7 @@ internal sealed class RecurringJobsRegistration(IRecurringJobManager jobs) : Mic
     public Task StartAsync(CancellationToken cancellationToken)
     {
         jobs.AddOrUpdate<StaffIpRetentionJob>("staff-ip-retention", j => j.RunAsync(CancellationToken.None), Cron.Daily(2, 30));
+        jobs.AddOrUpdate<MemberDeletionJob>("member-deletion-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Hourly(15));
         return Task.CompletedTask;
     }
 

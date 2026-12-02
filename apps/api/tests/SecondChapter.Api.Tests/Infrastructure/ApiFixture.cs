@@ -25,6 +25,9 @@ public sealed class ApiFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
+    /// <summary>Every log event written by any factory from this fixture (rendered text and properties).</summary>
+    public CapturingSink Logs { get; } = new();
+
     public string PostgresConnectionString => _postgres.GetConnectionString();
     public string RedisConnectionString => _redis.GetConnectionString();
 
@@ -60,6 +63,11 @@ public sealed class ApiFixture : IAsyncLifetime
             b.UseSetting("App:Version", "test");
             b.UseSetting("Jobs:Enabled", "false"); // tests call jobs directly
             b.UseSetting("Cors:SiteOrigins:0", "https://site.example");
+            b.UseSetting("Otp:Pepper", "test-pepper-0123456789abcdef0123456789abcdef");
+            b.UseSetting("Otp:UseFakeSender", "true");
+            b.UseSetting("Otp:MaxPerIpPerHour", "100000"); // the test server has no client IP: all tests share one bucket
+            b.UseSetting("Auth:JwtSigningKey", "test-jwt-signing-key-0123456789abcdef0123456789");
+            b.UseSetting("Attestation:Mode", "fake");
             foreach (var (k, v) in settings ?? new Dictionary<string, string>())
             {
                 b.UseSetting(k, v);
@@ -68,6 +76,7 @@ public sealed class ApiFixture : IAsyncLifetime
             b.ConfigureTestServices(s =>
             {
                 s.AddSingleton<ICaptchaVerifier>(new FakeCaptcha());
+                s.AddSingleton<Serilog.Core.ILogEventSink>(Logs);
                 services?.Invoke(s);
             });
         });
@@ -87,6 +96,13 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     /// <summary>Creates a staff account with the given role directly in the database (the API has no Identity UI).</summary>
+    /// <summary>Empties Valkey/Redis (OTP limits are shared across tests because the test server has no client IP).</summary>
+    public async Task FlushRedisAsync()
+    {
+        await using var admin = await StackExchange.Redis.ConnectionMultiplexer.ConnectAsync(RedisConnectionString + ",allowAdmin=true");
+        await admin.GetServers().Single().FlushDatabaseAsync();
+    }
+
     public async Task<Guid> CreateStaffAsync(string role, bool lockedOut = false)
     {
         await using var factory = CreateFactory();
@@ -121,6 +137,20 @@ public sealed class ApiFixture : IAsyncLifetime
         var ids = rows.Select(r => r.Id).ToList();
         var ips = await db.AuditLogIps.AsNoTracking().Where(i => ids.Contains(i.AuditId)).ToDictionaryAsync(i => i.AuditId, i => i.Ip);
         return rows.Select(r => (r, ips.GetValueOrDefault(r.Id))).ToList();
+    }
+
+    public sealed class CapturingSink : Serilog.Core.ILogEventSink
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> _events = new();
+
+        public void Emit(Serilog.Events.LogEvent logEvent)
+        {
+            using var writer = new StringWriter(CultureInfo.InvariantCulture);
+            new Serilog.Formatting.Compact.RenderedCompactJsonFormatter().Format(logEvent, writer);
+            _events.Enqueue(writer.ToString() + logEvent.Exception);
+        }
+
+        public string All => string.Join('\n', _events);
     }
 
     private sealed class FakeCaptcha : ICaptchaVerifier

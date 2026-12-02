@@ -25,6 +25,13 @@ public sealed class AdminApiClient(HttpClient http, ILogger<AdminApiClient> logg
     public Task<ApiResult<PagedList<WaitlistItem>>> GetWaitlistAsync(int page, int pageSize, CancellationToken ct = default) =>
         GetJsonAsync<PagedList<WaitlistItem>>($"admin/v1/waitlist?page={page}&pageSize={pageSize}", ct);
 
+    /// <summary>Staging only: the fake OTP sender's last code for a phone. Null if none or not available.</summary>
+    public async Task<TestOtp?> GetTestOtpAsync(string phone, CancellationToken ct = default)
+    {
+        var result = await GetJsonAsync<TestOtp>($"admin/v1/test-otp?phone={Uri.EscapeDataString(phone)}", ct);
+        return result.Value;
+    }
+
     /// <summary>Streams the CSV straight through; the caller disposes the response.</summary>
     public Task<HttpResponseMessage> ExportWaitlistAsync(CancellationToken ct = default) =>
         http.GetAsync("admin/v1/waitlist/export", HttpCompletionOption.ResponseHeadersRead, ct);
@@ -37,6 +44,11 @@ public sealed class AdminApiClient(HttpClient http, ILogger<AdminApiClient> logg
             if (response.StatusCode == HttpStatusCode.Forbidden)
             {
                 return ApiResult<T>.Forbidden();
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return ApiResult<T>.Unavailable();
             }
 
             response.EnsureSuccessStatusCode();
@@ -66,3 +78,5 @@ public sealed record PagedList<T>(IReadOnlyList<T> Items, int Page, int PageSize
 
 public sealed record WaitlistItem(
     Guid Id, string Name, string Phone, string City, string Language, int ConsentVersion, string ConsentText, DateTimeOffset CreatedAt);
+
+public sealed record TestOtp(string Code, string Channel);
