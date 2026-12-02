@@ -3,6 +3,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props ./
+COPY packages/contracts/consent/ packages/contracts/consent/
 COPY apps/api/src/ apps/api/src/
 COPY apps/admin/src/ apps/admin/src/
 RUN dotnet restore apps/admin/src/SecondChapter.Admin/SecondChapter.Admin.csproj

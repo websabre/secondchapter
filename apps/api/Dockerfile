@@ -3,6 +3,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props ./
+COPY packages/contracts/consent/ packages/contracts/consent/
 COPY apps/api/src/ apps/api/src/
 RUN dotnet restore apps/api/src/SecondChapter.Api/SecondChapter.Api.csproj
 RUN dotnet publish apps/api/src/SecondChapter.Api/SecondChapter.Api.csproj -c Release -o /out --no-restore /p:UseAppHost=false

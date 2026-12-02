@@ -10,4 +10,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Consent wording is shared with the promo site and app; packages/contracts is the single source. -->
+    <EmbeddedResource Include="..\..\..\..\packages\contracts\consent\*.json" LogicalName="consent.%(Filename).json" />
+  </ItemGroup>
+
 </Project>

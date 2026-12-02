@@ -1,0 +1,9 @@
+{
+  "purpose": "waitlist",
+  "version": 1,
+  "note": "Shown next to the waitlist form and stored verbatim with each entry. Changing the wording means a new version file. TODO(counsel): review wording; TODO(content): native-speaker review of Telugu.",
+  "text": {
+    "en": "I agree that Second Chapter may keep my name, phone number and city to contact me about joining, and for no other purpose. I can ask for these details to be deleted at any time.",
+    "te": "నేను చేరడం గురించి నన్ను సంప్రదించడానికి మాత్రమే, మరే ఇతర ప్రయోజనం కోసం కాకుండా, Second Chapter నా పేరు, ఫోన్ నంబర్ మరియు నగరాన్ని ఉంచుకోవడానికి అంగీకరిస్తున్నాను. ఈ వివరాలను ఎప్పుడైనా తొలగించమని నేను కోరవచ్చు."
+  }
+}

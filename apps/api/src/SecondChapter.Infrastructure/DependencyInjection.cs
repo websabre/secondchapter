@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SecondChapter.Application.Abstractions;
 using SecondChapter.Infrastructure.Auditing;
+using SecondChapter.Infrastructure.Captcha;
 using SecondChapter.Infrastructure.Persistence;
 using StackExchange.Redis;
 
@@ -25,6 +26,18 @@ public static class DependencyInjection
 
         services.AddScoped<IAuditWriter, EfAuditWriter>();
         services.AddSingleton(TimeProvider.System);
+        return services;
+    }
+
+    /// <summary>Cloudflare Turnstile verification for public forms.</summary>
+    public static IServiceCollection AddCaptcha(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<TurnstileOptions>(configuration.GetSection(TurnstileOptions.SectionName));
+        services.AddHttpClient<ICaptchaVerifier, TurnstileVerifier>(c =>
+        {
+            c.BaseAddress = new Uri("https://challenges.cloudflare.com/");
+            c.Timeout = TimeSpan.FromSeconds(5);
+        });
         return services;
     }
 

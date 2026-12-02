@@ -1,8 +1,16 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SecondChapter.Api.Admin;
+using SecondChapter.Api.Internal;
+using SecondChapter.Application.Abstractions;
+using SecondChapter.Domain.Auditing;
 using SecondChapter.Infrastructure.Persistence;
+using SecondChapter.Infrastructure.Staff;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
 
@@ -12,6 +20,7 @@ namespace SecondChapter.Api.Tests.Infrastructure;
 public sealed class ApiFixture : IAsyncLifetime
 {
     public const string InternalKey = "test-internal-key";
+    public const string GoodCaptcha = "captcha-ok";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
@@ -38,17 +47,87 @@ public sealed class ApiFixture : IAsyncLifetime
     /// The test server reports local port 0, so passing 0 makes requests look like they arrived on
     /// the internal admin port. The default (8081) makes them look like public traffic.
     /// </param>
-    public WebApplicationFactory<Program> CreateFactory(int internalPort = 8081, string redis = "") =>
+    public WebApplicationFactory<Program> CreateFactory(
+        int internalPort = 8081, string redis = "", IDictionary<string, string>? settings = null,
+        Action<IServiceCollection>? services = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
             b.UseSetting("ConnectionStrings:Postgres", PostgresConnectionString);
             b.UseSetting("ConnectionStrings:Redis", redis.Length > 0 ? redis : RedisConnectionString);
-            b.UseSetting("InternalApi:Port", internalPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            b.UseSetting("InternalApi:Port", internalPort.ToString(CultureInfo.InvariantCulture));
             b.UseSetting("InternalApi:Key", InternalKey);
             b.UseSetting("App:Version", "test");
             b.UseSetting("Jobs:Enabled", "false"); // tests call jobs directly
+            b.UseSetting("Cors:SiteOrigins:0", "https://site.example");
+            foreach (var (k, v) in settings ?? new Dictionary<string, string>())
+            {
+                b.UseSetting(k, v);
+            }
+
+            b.ConfigureTestServices(s =>
+            {
+                s.AddSingleton<ICaptchaVerifier>(new FakeCaptcha());
+                services?.Invoke(s);
+            });
         });
+
+    /// <summary>An HTTP client that looks like the admin console on the internal port, acting as this staff member.</summary>
+    public static HttpClient AdminClient(WebApplicationFactory<Program> internalFactory, Guid? staffId, string ip = "203.0.113.5")
+    {
+        var client = internalFactory.CreateClient();
+        client.DefaultRequestHeaders.Add(InternalApiOptions.KeyHeader, InternalKey);
+        if (staffId is not null)
+        {
+            client.DefaultRequestHeaders.Add(StaffActor.IdHeader, staffId.ToString());
+        }
+
+        client.DefaultRequestHeaders.Add(StaffActor.IpHeader, ip);
+        return client;
+    }
+
+    /// <summary>Creates a staff account with the given role directly in the database (the API has no Identity UI).</summary>
+    public async Task<Guid> CreateStaffAsync(string role, bool lockedOut = false)
+    {
+        await using var factory = CreateFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var roleRow = await db.Roles.SingleOrDefaultAsync(r => r.Name == role);
+        if (roleRow is null)
+        {
+            roleRow = new StaffRole(role) { Id = Guid.NewGuid(), NormalizedName = role.ToUpperInvariant() };
+            db.Roles.Add(roleRow);
+        }
+
+        var email = $"api-staff-{Guid.NewGuid():N}@example.test";
+        var user = new StaffUser
+        {
+            Id = Guid.CreateVersion7(), UserName = email, Email = email, NormalizedEmail = email.ToUpperInvariant(),
+            NormalizedUserName = email.ToUpperInvariant(), SecurityStamp = Guid.NewGuid().ToString(),
+            LockoutEnabled = true, LockoutEnd = lockedOut ? DateTimeOffset.UtcNow.AddHours(1) : null,
+        };
+        db.Users.Add(user);
+        db.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = roleRow.Id });
+        await db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    public async Task<List<(AuditLogEntry Entry, string? Ip)>> AuditAsync(string action)
+    {
+        await using var factory = CreateFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var rows = await db.AuditLog.AsNoTracking().Where(a => a.Action == action).OrderBy(a => a.Id).ToListAsync();
+        var ids = rows.Select(r => r.Id).ToList();
+        var ips = await db.AuditLogIps.AsNoTracking().Where(i => ids.Contains(i.AuditId)).ToDictionaryAsync(i => i.AuditId, i => i.Ip);
+        return rows.Select(r => (r, ips.GetValueOrDefault(r.Id))).ToList();
+    }
+
+    private sealed class FakeCaptcha : ICaptchaVerifier
+    {
+        public Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken cancellationToken = default) =>
+            Task.FromResult(token == GoodCaptcha);
+    }
 }
 
 [CollectionDefinition(Name)]
