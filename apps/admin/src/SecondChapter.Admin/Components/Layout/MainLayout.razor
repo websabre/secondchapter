@@ -8,6 +8,7 @@
             <a href="/">Home</a>
             <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin" Context="support">
                 <a href="/waitlist">Waitlist</a>
+                <a href="/moderation">Moderation</a>
             </AuthorizeView>
             <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.ReviewerOrAdmin" Context="reviewer">
                 <a href="/verification">Verification queue</a>

@@ -42,3 +42,5 @@ select, textarea { font-size: 1rem; padding: .5rem; border: 1px solid #767676; b
 button.danger { background: var(--error); }
 .ok { color: #1b5e20; font-weight: 600; }
 .pager a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+.mod-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; }
+img.mod-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: .375rem; }

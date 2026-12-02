@@ -76,6 +76,19 @@ app.MapGet("/verification/{id:guid}/documents/{documentId:guid}", async (Guid id
     return Results.File(bytes, upstream.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
 }).RequireAuthorization(StaffPolicies.ReviewerOrAdmin);
 
+// Photos awaiting moderation (support/admin). Never cached; the API audits each view.
+app.MapGet("/moderation/photos/{id:guid}", async (Guid id, AdminApiClient api, HttpContext http, CancellationToken ct) =>
+{
+    using var upstream = await api.GetModerationPhotoAsync(id, ct);
+    if (!upstream.IsSuccessStatusCode)
+    {
+        return Results.StatusCode((int)upstream.StatusCode);
+    }
+
+    http.Response.Headers.CacheControl = "no-store";
+    return Results.File(await upstream.Content.ReadAsByteArrayAsync(ct), "image/jpeg");
+}).RequireAuthorization(StaffPolicies.SupportOrAdmin);
+
 // CSV download (Blazor pages cannot stream a file). Proxies the API export; the API audits it.
 app.MapGet("/waitlist/export.csv", async (AdminApiClient api, HttpContext http, CancellationToken ct) =>
 {

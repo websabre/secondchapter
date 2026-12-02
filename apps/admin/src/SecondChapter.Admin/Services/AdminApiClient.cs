@@ -66,6 +66,42 @@ public sealed class AdminApiClient(HttpClient http, ILogger<AdminApiClient> logg
     public Task<HttpResponseMessage> GetDocumentAsync(Guid id, Guid documentId, CancellationToken ct = default) =>
         http.GetAsync($"admin/v1/verifications/{id}/documents/{documentId}", HttpCompletionOption.ResponseHeadersRead, ct);
 
+    public Task<ApiResult<PagedList<PhotoQueueItem>>> GetPhotoQueueAsync(CancellationToken ct = default) =>
+        GetJsonAsync<PagedList<PhotoQueueItem>>("admin/v1/moderation/photos", ct);
+
+    public Task<ApiResult<List<TextQueueItem>>> GetTextQueueAsync(CancellationToken ct = default) =>
+        GetJsonAsync<List<TextQueueItem>>("admin/v1/moderation/texts", ct);
+
+    public Task<HttpResponseMessage> GetModerationPhotoAsync(Guid id, CancellationToken ct = default) =>
+        http.GetAsync($"admin/v1/moderation/photos/{id}/image", HttpCompletionOption.ResponseHeadersRead, ct);
+
+    /// <summary>Null on success, else the API's error code.</summary>
+    public Task<string?> ModeratePhotoAsync(Guid id, bool approve, string? reason, CancellationToken ct = default) =>
+        PostAsync($"admin/v1/moderation/photos/{id}/decide", new { approve, reason }, ct);
+
+    public Task<string?> ModerateTextAsync(Guid memberId, bool approve, string? reason, CancellationToken ct = default) =>
+        PostAsync($"admin/v1/moderation/texts/{memberId}/decide", new { approve, reason }, ct);
+
+    internal async Task<string?> PostAsync(string url, object body, CancellationToken ct)
+    {
+        try
+        {
+            using var response = await http.PostAsJsonAsync(url, body, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(ct);
+            return problem.TryGetProperty("code", out var code) ? code.GetString() : $"http_{(int)response.StatusCode}";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            logger.LogWarning(ex, "Admin API call failed");
+            return "unavailable";
+        }
+    }
+
     /// <summary>Streams the CSV straight through; the caller disposes the response.</summary>
     public Task<HttpResponseMessage> ExportWaitlistAsync(CancellationToken ct = default) =>
         http.GetAsync("admin/v1/waitlist/export", HttpCompletionOption.ResponseHeadersRead, ct);
@@ -127,3 +163,7 @@ public sealed record DocumentItem(Guid Id, string Kind, string ContentType, long
     bool Available, DateTimeOffset? DeletionVerifiedAt);
 
 public sealed record OcrHint(string Label, string Value);
+
+public sealed record PhotoQueueItem(Guid Id, Guid MemberId, string MemberName, string Status, string? ReasonCode, string? AppealNote, DateTimeOffset CreatedAt);
+
+public sealed record TextQueueItem(Guid MemberId, string MemberName, string Text, string? ReasonCode, string? AppealNote);

@@ -1,0 +1,106 @@
+@page "/moderation"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin)]
+@inject AdminApiClient Api
+@inject NavigationManager Nav
+
+@* FR-61. Server-rendered forms: each decision is one staff request with its own IP for the audit record. *@
+
+<PageTitle>Moderation · Second Chapter</PageTitle>
+<h1>Moderation</h1>
+<p class="hint">Photos are shown to other members only after you approve them. A rejection tells the member the reason and lets them fix it or appeal.</p>
+
+@if (Done is not null) { <p class="ok" role="status">@Done</p> }
+@if (_error is not null) { <p class="error" role="alert">@_error</p> }
+
+<h2>Photos (@(_photos?.Value?.Total ?? 0))</h2>
+@if (_photos?.Value is { Items.Count: > 0 } photos)
+{
+    <ul class="mod-grid">
+        @foreach (var p in photos.Items)
+        {
+            <li class="card">
+                <img class="mod-photo" src="/moderation/photos/@p.Id" alt="Photo from @p.MemberName awaiting review" />
+                <p><strong>@p.MemberName</strong> · @(p.Status == "appealed" ? "Appeal" : "New")</p>
+                @if (p.AppealNote is not null) { <p>Member says: "@p.AppealNote"</p> }
+                <form method="post" @onsubmit="() => DecidePhoto(true)" @formname="@($"approve-{p.Id}")">
+                    <AntiforgeryToken /><input type="hidden" name="PhotoId" value="@p.Id" />
+                    <button type="submit" data-testid="approve-photo">Approve</button>
+                </form>
+                <form method="post" @onsubmit="() => DecidePhoto(false)" @formname="@($"reject-{p.Id}")" class="stack">
+                    <AntiforgeryToken /><input type="hidden" name="PhotoId" value="@p.Id" />
+                    <label for="reason-@p.Id">Reason</label>
+                    <select id="reason-@p.Id" name="Reason" required>
+                        <option value="">Choose a reason</option>
+                        @foreach (var r in PhotoReasons) { <option value="@r">@Labels.Reason(r)</option> }
+                    </select>
+                    <button type="submit" class="danger" data-testid="reject-photo">Reject</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <p>No photos waiting.</p>
+}
+
+<h2>Profile lines under appeal</h2>
+@if (_texts?.Value is { Count: > 0 } texts)
+{
+    <ul>
+        @foreach (var t in texts)
+        {
+            <li class="card">
+                <p><strong>@t.MemberName</strong>: "@t.Text"</p>
+                <p class="hint">Auto-check: @Labels.Reason(t.ReasonCode ?? "") @(t.AppealNote is null ? "" : $"· Member says: \"{t.AppealNote}\"")</p>
+                <form method="post" @onsubmit="() => DecideText(true)" @formname="@($"text-ok-{t.MemberId}")">
+                    <AntiforgeryToken /><input type="hidden" name="MemberId" value="@t.MemberId" />
+                    <button type="submit">Approve</button>
+                </form>
+                <form method="post" @onsubmit="() => DecideText(false)" @formname="@($"text-no-{t.MemberId}")">
+                    <AntiforgeryToken /><input type="hidden" name="MemberId" value="@t.MemberId" />
+                    <input type="hidden" name="Reason" value="contact_details" />
+                    <button type="submit" class="danger">Keep rejected</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <p>No appeals waiting.</p>
+}
+
+@code {
+    private static readonly string[] PhotoReasons = ["no_clear_face", "not_you", "group_photo", "low_quality", "contact_details", "inappropriate"];
+
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [SupplyParameterFromForm] private Guid? PhotoId { get; set; }
+    [SupplyParameterFromForm] private Guid? MemberId { get; set; }
+    [SupplyParameterFromForm] private string? Reason { get; set; }
+
+    private ApiResult<PagedList<PhotoQueueItem>>? _photos;
+    private ApiResult<List<TextQueueItem>>? _texts;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _photos = await Api.GetPhotoQueueAsync();
+        _texts = await Api.GetTextQueueAsync();
+    }
+
+    private async Task DecidePhoto(bool approve) => Finish(await Api.ModeratePhotoAsync(PhotoId!.Value, approve, approve ? null : Reason));
+
+    private async Task DecideText(bool approve) => Finish(await Api.ModerateTextAsync(MemberId!.Value, approve, approve ? null : Reason));
+
+    private void Finish(string? error)
+    {
+        if (error is null)
+        {
+            Nav.NavigateTo("/moderation?done=Saved.");
+            return;
+        }
+
+        _error = Labels.Error(error);
+    }
+}

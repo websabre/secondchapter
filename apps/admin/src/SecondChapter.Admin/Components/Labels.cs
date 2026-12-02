@@ -53,6 +53,12 @@ public static class Labels
         "expired" => "Verification expired",
         "identity_changed" => "Member changed name, gender or date of birth",
         "admin_decision" => "Admin decision",
+        "no_clear_face" => "Face not clearly visible",
+        "not_you" => "Doesn't look like the member",
+        "group_photo" => "Group photo",
+        "low_quality" => "Too dark, blurred or small",
+        "contact_details" => "Shows contact or payment details",
+        "inappropriate" => "Not appropriate",
         _ => code,
     };
 
