@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SecondChapter.Api.Admin;
 using SecondChapter.Api.Common;
 using SecondChapter.Api.Features.Auth;
@@ -97,10 +98,16 @@ public static class OpsEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<IResult> TestAlertAsync(HttpContext http, AlertService alerts, IAuditWriter audit, TimeProvider clock, CancellationToken ct)
+    private static async Task<IResult> TestAlertAsync(HttpContext http, AlertService alerts, IAlertSink sink, IOptions<AlertOptions> options,
+        IAuditWriter audit, TimeProvider clock, CancellationToken ct)
     {
         var staff = StaffActor.From(http);
         var now = clock.GetUtcNow();
+        if (sink is not RecordingAlertSink && string.IsNullOrEmpty(options.Value.WebhookUrl))
+        {
+            return ApiErrors.Problem(StatusCodes.Status502BadGateway, "alert_failed", "No alert channel is configured (Alerts:WebhookUrl).");
+        }
+
         try
         {
             await alerts.RaiseAsync(new Alert("test-" + now.ToUnixTimeSeconds(), "info", "Test alert",

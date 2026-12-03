@@ -76,7 +76,18 @@ output `dist`), or set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (secrets)
 
 ## Mobile builds
 
-CI builds a debug APK against `STAGING_API_URL`. Release signing and Play Console are M9.
+CI builds a debug APK against `STAGING_API_URL` on every push.
+
+**Store builds (M9).** Run the `release` workflow (Actions, then release, then Run workflow) with target
+`android` and a build number higher than the last one uploaded.
+- The workflow signs with the upload key from the `android-release` environment secrets and builds with
+  R8, obfuscation and `-PrequireReleaseSigning=true`, so a missing key fails the build.
+- It keeps the `.aab`, the R8 mapping and the Dart symbols for 30 days. Keep the mapping and symbols
+  privately to read crash stack traces; never ship them.
+- Upload the bundle to Play Console internal testing first.
+- Store texts and the Data safety draft are in `docs/store/`.
+- Locally, `android/key.properties` (copy `key.properties.example`) does the same. Without a key,
+  `flutter build` falls back to the debug key with a warning; Play refuses those bundles.
 
 ## Verification documents (M3)
 
@@ -109,18 +120,41 @@ CI builds a debug APK against `STAGING_API_URL`. Release signing and Play Consol
 Every image is also tagged `sha-<commit>`. In Coolify, set `IMAGE_TAG=sha-<good commit>` and redeploy.
 Migrations only ever go forward. A release that needs a schema rollback ships a new forward migration.
 
-## Production (M1)
+## Production (M1, release flow M9)
 
 Use the same compose file and a separate Coolify environment on a separate server. Production differs from
 staging in these ways:
 
 - `ASPNETCORE_ENVIRONMENT=Production`;
-- `IMAGE_TAG` is an immutable `sha-...` tag already verified on staging;
+- `IMAGE_TAG=production`, a tag that only the release workflow moves;
 - all secrets are different from staging's;
-- backups are on from day one: nightly encrypted dump to a second India-region bucket, plus WAL archiving and
-  a monthly restore test.
+- backups are on from day one: a nightly encrypted dump to a second India-region bucket, plus a monthly
+  restore drill (`docs/ops/backup-restore.md`). WAL archiving is an open question.
 
-Full hardening is in M8.
+**Releasing.**
+1. Check the change on staging. The staging smoke test prints the version (`sha-xxxxxxx`).
+2. Run the `release` workflow with target `production` and that version. The `production` GitHub
+   environment should have required reviewers, so a second person approves.
+3. The workflow moves the `production` tag of the api, admin and backup images to that sha, then triggers
+   the Coolify production webhook. It then runs `infra/scripts/smoke.sh` until `/v1/status` reports exactly
+   that version.
+4. Run `infra/scripts/release-check.sh` before any release that touches sign-in, chat, photos, payments or
+   backups (CLAUDE.md release checklist).
+
+**Rollback:** run the workflow again with the previous good sha. Migrations only go forward.
+
+**Alerts (M9).**
+- Set `ALERT_WEBHOOK_URL` (an incoming webhook of the team's chat channel) and `ALERT_ENVIRONMENT=production`.
+- After the first deploy, use "Send test alert" on the admin Operations page. The same check is in the
+  release checklist below.
+- Production refuses nothing if the URL is empty; alerts then go only to the logs and Sentry, and the test
+  button fails with `alert_failed`.
+
+**Uptime (M9).** The API cannot report that it is down itself. Run Uptime Kuma on a separate small machine,
+or use any external uptime service. TODO(owner): choose one; Uptime Kuma is MIT-licensed and free.
+- Check `https://<api-domain>/health/ready` every minute, and alert the same channel after 2 failures.
+- Check the promo site every 5 minutes.
+- Do not monitor the admin: it is reachable only over Tailscale.
 
 ## Rotating secrets
 

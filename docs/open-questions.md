@@ -18,6 +18,39 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in M9 (pilot)
+
+- [ ] Alert channel: which tool (Slack, Google Chat or Discord incoming webhook), and who is on it? A
+      separate channel for production?
+- [ ] Uptime monitor: Uptime Kuma on a second small machine, or a hosted free tier? It must run outside the
+      production server.
+- [ ] Play Console: the developer account, the final app name, `applicationId` (it can never change), the
+      category (Dating or Lifestyle), and the support email.
+- [ ] Upload key custody: who creates and holds the Play upload key, and where the offline copies live?
+      Play App Signing on (recommended)?
+- [ ] Play's web account-deletion requirement. Options:
+      (a) a page on the promo site that explains in-app deletion, plus a support route (WhatsApp or email
+          from the registered number) for people without the app;
+      (b) a web sign-in by OTP with a delete button.
+      Recommend (a) for the pilot. It needs a support contact.
+- [ ] Play review access: reviewers need to sign in without an Indian SIM. A demo account with a fixed
+      code that works only for one reviewer number in production? This is a security trade-off, so the
+      owner decides.
+- [ ] Razorpay as the payment method in a Play-distributed app: confirm with Play's payments policy for
+      this category before turning on paid plans in production (counsel or owner).
+- [ ] Play's current requirements for dating apps: check before the first submission.
+- [ ] Final icon and store artwork (a designer?). Store screenshots come from demo accounts only.
+- [ ] Telugu store text and in-app feedback strings: a native-speaker review. The Telugu short description
+      is over Play's 80 characters.
+- [ ] Data safety answers (`docs/store/data-safety.md`) for counsel. In particular, the Play category for
+      the optional "community" field.
+- [ ] Sentry for Flutter (the M6 TODO): add it before the public launch? It changes the Data safety answer.
+- [ ] Feedback prompt timing: 3 days after joining, then at most every 30 days. Confirm.
+- [ ] Pilot testers: who are the ten, and five sample documents clearly marked SAMPLE.
+- [ ] Health-report thresholds in the runbook (for example, more than 50 photos waiting means a second
+      moderator): confirm staffing.
+- [ ] Escalation contacts (admin on duty, engineer on call, owner). Keep them out of Git.
+
 ## Raised in M8 (hardening)
 
 - [ ] Counsel: the six items at the end of `docs/security/checklist.md`. They cover retention periods

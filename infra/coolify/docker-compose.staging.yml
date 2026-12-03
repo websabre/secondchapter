@@ -96,6 +96,8 @@ services:
       Features__PaidPlans: ${FEATURE_PAID_PLANS:-false}
       Features__ExtraSuggestions: ${FEATURE_EXTRA_SUGGESTIONS:-true}
       Features__ReplyGuarantee: ${FEATURE_REPLY_GUARANTEE:-true}
+      Alerts__WebhookUrl: ${ALERT_WEBHOOK_URL:-}
+      Alerts__Environment: ${ALERT_ENVIRONMENT:-staging}
     expose:
       - "8080"
     depends_on:

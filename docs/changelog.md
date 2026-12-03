@@ -1,5 +1,29 @@
 # Changelog
 
+## M9 — Pilot (2026-12-03)
+
+- **Analytics funnel:** waitlist, then sign-up, verification sent, verified, first match, first message,
+  first payment. It stores only daily counts, never a person.
+- **Alerts** to one chat webhook:
+  - OTP and payment failures;
+  - rejected webhooks;
+  - job backlog;
+  - disk;
+  - verification waiting over 48 hours;
+  - overdue reports.
+  Each is de-duplicated hourly, and the admin console can send a test alert.
+- **Daily health report** at 08:00 IST, posted to the channel and kept in the console.
+- **In-app feedback:** asked 3 days after joining, then at most monthly. Anonymous unless the member opts
+  in. Also under Me, then "Send feedback". In Telugu and English.
+- **Admin:** Operations page (funnel, reports, test alert) and Feedback page.
+- **Android release:** signing from a key file or CI secrets, so a store build without a key fails. R8 with
+  Razorpay rules, and an obfuscated build.
+- **Manual `release` workflow:** promote a staging-verified version to production and smoke-test it; build
+  the signed Play bundle.
+- **Docs:** operations runbook for reviewers and support, the 10-person pilot dry-run checklist, store
+  listing texts (English and Telugu), the Data safety draft, and placeholder store graphics.
+- **The 10-member journey from sign-up to payment and deletion** runs as an automated test.
+
 ## M8 — Hardening (2026-12-03)
 
 - **Deletion proven end to end.** A test scans every table, the object store and Valkey after deleting a

@@ -1,4 +1,4 @@
-# Architecture (as of M0)
+# Architecture (as of M9)
 
 ## Runtime view
 
@@ -134,6 +134,28 @@ staff account exists.
   members.
 - **Backups:** the `backup` service image is in `infra/backup`; see `docs/ops/backup-restore.md`.
 - **Load tooling:** the `seed-load` command (Development only) and `apps/api/tools/SecondChapter.LoadTest`.
+
+## Pilot operations (M9)
+
+- **Funnel:** `funnel_daily (day, event, count)`, written through `IFunnel` (`PostgresFunnel`, an upsert
+  that never fails the request) from the waitlist, auth, verification, matching, chat and billing code.
+  Each event fires only on the member's first occurrence, which is checked against existing rows.
+- **Counters:** `IOpsCounters` (`RedisOpsCounters`, 5-minute buckets, 3-hour TTL) for OTP sends and
+  failures, payments and webhook rejections.
+- **Alerts:**
+  - `AlertsJob` runs every 5 minutes and checks the counters, Hangfire monitoring, disk usage and the
+    database.
+  - `AlertService` de-duplicates through a Valkey `SET NX` with a TTL.
+  - Alerts go to `IAlertSink`: `WebhookAlertSink` in deployed environments, `RecordingAlertSink` in
+    Development and tests.
+- **Health report:** `HealthReportJob` runs daily at 02:30 UTC. It stores `health_reports (day, json)` and
+  posts a summary.
+- **Feedback:**
+  - `feedback` holds a rating, text, context and a member id, the id only when the member opted in;
+  - `feedback_prompt_state` records when each member was last asked;
+  - both cascade on member deletion.
+- **Release:** `.github/workflows/release.yml`. Production runs the `production` image tag, which only that
+  workflow moves.
 
 ## Ports and environments
 

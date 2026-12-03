@@ -1,0 +1,7 @@
+# Copy to android/key.properties (gitignored) for a local store build. Never commit the real file or the keystore.
+# Create the upload key once (the owner keeps it; Play App Signing holds the app signing key):
+#   keytool -genkeypair -v -keystore ~/secondchapter-upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload
+storeFile=/absolute/path/to/secondchapter-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

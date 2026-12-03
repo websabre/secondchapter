@@ -1,0 +1,150 @@
+# Manual releases (M9). Nothing here runs on push.
+#
+#  production: promotes images that are already on staging (tag sha-<commit>) to the `production` tag,
+#              triggers the Coolify production deploy, then smoke-tests that exact version.
+#              Rollback = run again with the previous sha.
+#  android:    builds the signed Play Store bundle (.aab) for the given API URL and keeps it, with the R8
+#              mapping file, as a workflow artifact for upload to Play Console (internal testing first).
+#
+# Repository settings needed (owner actions, docs/deploy.md):
+#   Environment "production" (add required reviewers so a second person approves each release):
+#     secrets: COOLIFY_PRODUCTION_DEPLOY_WEBHOOK, COOLIFY_API_TOKEN
+#     vars:    PRODUCTION_API_URL
+#   Environment "android-release":
+#     secrets: ANDROID_UPLOAD_KEYSTORE_BASE64 (base64 of the upload .jks), ANDROID_KEYSTORE_PASSWORD,
+#              ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#     vars:    PRODUCTION_API_URL
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to release
+        type: choice
+        options: [production, android]
+        required: true
+      version:
+        description: "production: the staging-verified image tag, e.g. sha-1a2b3c4"
+        required: false
+      build_number:
+        description: "android: Play versionCode (must increase every upload)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    name: Promote to production and smoke test
+    if: inputs.target == 'production'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_API_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^sha-[0-9a-f]{7}$ ]]; then
+            echo "::error::version must look like sha-1a2b3c4 (an image already deployed to staging)"; exit 1
+          fi
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Move the production tag to this version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          for app in api admin backup; do
+            image="ghcr.io/${owner}/second-chapter-${app}"
+            docker buildx imagetools inspect "${image}:${VERSION}" >/dev/null \
+              || { echo "::error::${image}:${VERSION} does not exist"; exit 1; }
+            docker buildx imagetools create -t "${image}:production" "${image}:${VERSION}"
+          done
+      - name: Trigger Coolify production deploy
+        env:
+          WEBHOOK: ${{ secrets.COOLIFY_PRODUCTION_DEPLOY_WEBHOOK }}
+          TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+        run: |
+          if [ -z "$WEBHOOK" ] || [ -z "$TOKEN" ]; then
+            echo "::error::COOLIFY_PRODUCTION_DEPLOY_WEBHOOK / COOLIFY_API_TOKEN are not set on the production environment."; exit 1
+          fi
+          curl -fsS --max-time 60 -H "Authorization: Bearer $TOKEN" "$WEBHOOK"
+          echo
+      - name: Smoke test the deployed version
+        env:
+          API_URL: ${{ vars.PRODUCTION_API_URL }}
+          ADMIN_URL: ""   # the production admin is reachable only over Tailscale
+          RETRIES: "60"
+          EXPECT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "::error::PRODUCTION_API_URL is not set"; exit 1; fi
+          infra/scripts/smoke.sh
+
+  android:
+    name: Signed Play Store bundle
+    if: inputs.target == 'android'
+    runs-on: ubuntu-latest
+    environment: android-release
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the build number
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          if ! [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then echo "::error::build_number must be a positive whole number"; exit 1; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - name: Restore the upload key (runner temp only, deleted with the runner)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::ANDROID_UPLOAD_KEYSTORE_BASE64 is not set"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Build the bundle
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          API_URL: ${{ vars.PRODUCTION_API_URL }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "::error::PRODUCTION_API_URL is not set"; exit 1; fi
+          flutter build appbundle --release -PrequireReleaseSigning=true \
+            --build-number="$BUILD_NUMBER" \
+            --obfuscate --split-debug-info=build/symbols \
+            --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$API_URL"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-${{ inputs.build_number }}
+          path: |
+            apps/mobile/build/app/outputs/bundle/release/app-release.aab
+            apps/mobile/build/app/outputs/mapping/release/mapping.txt
+            apps/mobile/build/symbols
+          retention-days: 30

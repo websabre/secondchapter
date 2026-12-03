@@ -102,11 +102,14 @@ internal sealed class WebhookAlertSink(HttpClient http, IOptions<AlertOptions> o
     public async Task SendAsync(Alert alert, CancellationToken cancellationToken)
     {
         var text = $"[{options.Value.Environment}] {alert.Severity.ToUpperInvariant()}: {alert.Title}\n{alert.Text}";
-        logger.LogWarning("Alert {Key}: {Title}", alert.Key, alert.Title);
         if (string.IsNullOrEmpty(options.Value.WebhookUrl))
         {
+            // No channel configured: log as an error so it still reaches Sentry and the logs.
+            logger.LogError("Alert {Key} not delivered (Alerts:WebhookUrl is empty): {Title}", alert.Key, alert.Title);
             return;
         }
+
+        logger.LogWarning("Alert {Key}: {Title}", alert.Key, alert.Title);
 
         using var r = await http.PostAsJsonAsync(options.Value.WebhookUrl, new { text, content = text }, cancellationToken);
         if (!r.IsSuccessStatusCode)
