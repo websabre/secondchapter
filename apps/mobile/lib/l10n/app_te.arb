@@ -356,5 +356,21 @@
   "pf_chat_with_matches": "మీ మ్యాచ్‌లతో చాట్",
   "pf_likes": "లైక్‌లు",
   "pf_requests_tracker": "మీరు పంపే ప్రతి అభ్యర్థన స్థితి",
-  "pf_reveal_ladder": "ఫోటోలు, పేరు, ఫోన్ దశలవారీగా పంచుకోవడం"
+  "pf_reveal_ladder": "ఫోటోలు, పేరు, ఫోన్ దశలవారీగా పంచుకోవడం",
+  "privacyButton": "గోప్యత మరియు మీ డేటా",
+  "privacyTitle": "గోప్యత మరియు మీ డేటా",
+  "pauseSwitch": "నా ఖాతాను ఆపివేయండి",
+  "pauseHelp": "ఆపివేసినప్పుడు, కొత్తగా ఎవరూ మిమ్మల్ని చూడరు, మీకు సూచనలు రావు. మీ మ్యాచ్‌లు, చాట్‌లు అలాగే ఉంటాయి. ఎప్పుడైనా దీన్ని ఆఫ్ చేయవచ్చు.",
+  "consentsTitle": "మీరు అంగీకరించినవి",
+  "consentGiven": "{date}న అంగీకరించారు",
+  "consentWithdrawn": "{date}న ఉపసంహరించారు",
+  "consentWithdraw": "ఉపసంహరించండి",
+  "consentAccountNote": "దీన్ని ఉపసంహరించడానికి, కింద మీ ఖాతాను తొలగించండి.",
+  "consentWithdrawVerificationTitle": "ధృవీకరణ అంగీకారాన్ని ఉపసంహరించాలా?",
+  "consentWithdrawVerificationBody": "మీ ధృవీకరణ, ఏవైనా పత్రాలు తొలగించబడతాయి. మీరు మళ్ళీ ధృవీకరించే వరకు మీ ప్రొఫైల్ దాచబడుతుంది.",
+  "exportButton": "నా డేటా కాపీ పొందండి",
+  "exportReady": "ఈ రోజు మా దగ్గర ఉన్న మీ డేటా",
+  "consent_account": "Second Chapter ఉపయోగించడం",
+  "consent_verification": "మీ వైవాహిక స్థితి తనిఖీ",
+  "consent_waitlist": "వెయిట్‌లిస్ట్"
 }

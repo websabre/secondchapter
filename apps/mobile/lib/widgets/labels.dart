@@ -126,5 +126,8 @@ String label(AppLocalizations l10n, String key) => switch (key) {
       'pf_likes' => l10n.pf_likes,
       'pf_requests_tracker' => l10n.pf_requests_tracker,
       'pf_reveal_ladder' => l10n.pf_reveal_ladder,
+      'consent_account' => l10n.consent_account,
+      'consent_verification' => l10n.consent_verification,
+      'consent_waitlist' => l10n.consent_waitlist,
       _ => key,
     };

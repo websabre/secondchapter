@@ -17,6 +17,7 @@ class Me {
       : id = j['id'] as String,
         phone = j['phone'] as String,
         language = j['language'] as String,
+        status = j['status'] as String? ?? 'active',
         name = (j['identity'] as Map<String, dynamic>)['name'] as String?,
         needsConsent = (j['onboarding'] as Map<String, dynamic>)['needsConsent'] as bool,
         needsIdentity = (j['onboarding'] as Map<String, dynamic>)['needsIdentity'] as bool,
@@ -28,6 +29,7 @@ class Me {
   final String id;
   final String phone;
   final String language;
+  final String status;
   final String? name;
   final bool needsConsent;
   final bool needsIdentity;
@@ -329,6 +331,24 @@ class AppState extends ChangeNotifier {
     return profile!;
   }
 
+  // ---- Privacy (M8) ----
+
+  Future<String> pause(bool on) async {
+    final r = await api.post(on ? '/v1/me/pause' : '/v1/me/resume', null);
+    await refreshMe();
+    return r['status'] as String;
+  }
+
+  Future<List<Map<String, dynamic>>> consents() async => (await api.getList('/v1/me/consents')).cast<Map<String, dynamic>>();
+
+  Future<List<Map<String, dynamic>>> withdrawConsent(String purpose) async {
+    final r = (await api.post('/v1/me/consents/$purpose/withdraw', null))['items'] as List<dynamic>;
+    await refreshMe();
+    return r.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> exportData() => api.get('/v1/me/export');
+
   // ---- Plans and payments (M7) ----
 
   Future<Map<String, dynamic>> plans() => api.get('/v1/billing/plans');
@@ -479,6 +499,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _loadMe() async => _applyMe(await api.get('/v1/me'));
+
+  Future<void> refreshMe() async {
+    await _loadMe();
+    notifyListeners();
+  }
 
   void _applyMe(Map<String, dynamic> body) {
     me = Me.fromJson(body);

@@ -70,6 +70,14 @@ class FakeApi {
         'complete': missing.isEmpty,
       };
 
+  // Privacy (M8)
+  String memberStatus = 'active';
+  final consentRecords = <Map<String, dynamic>>[
+    {'purpose': 'account', 'version': 1, 'language': 'en', 'text': 'I agree to the terms.', 'grantedAt': '2026-12-01T10:00:00Z', 'withdrawnAt': null},
+    {'purpose': 'verification', 'version': 1, 'language': 'en', 'text': 'Check my marital status.', 'grantedAt': '2026-12-01T10:05:00Z', 'withdrawnAt': null},
+  ];
+  int exports = 0;
+
   // Billing (M7)
   bool plansAvailable = true;
   int liveMatching = 12;
@@ -150,7 +158,7 @@ class FakeApi {
         'id': 'm-1',
         'phone': '••••3210',
         'language': language,
-        'status': 'active',
+        'status': memberStatus,
         'createdAt': '2026-12-02T00:00:00Z',
         'identity': {'name': name, 'gender': null, 'dateOfBirth': null},
         'onboarding': {'needsConsent': needsConsent, 'needsIdentity': needsIdentity, 'accountConsentVersion': 1},
@@ -174,6 +182,21 @@ class FakeApi {
     requests.add(route);
     final seg = request.url.pathSegments;
     switch (route) {
+      case 'POST /v1/me/pause':
+        memberStatus = 'paused';
+        return _json(200, {'status': memberStatus});
+      case 'POST /v1/me/resume':
+        memberStatus = 'active';
+        return _json(200, {'status': memberStatus});
+      case 'GET /v1/me/consents':
+        return _json(200, consentRecords);
+      case 'POST /v1/me/consents/verification/withdraw':
+        consentRecords[1] = {...consentRecords[1], 'withdrawnAt': '2026-12-03T09:00:00Z'};
+        vStatus = 'not_started';
+        return _json(200, consentRecords);
+      case 'GET /v1/me/export':
+        exports++;
+        return _json(200, {'memberId': 'me', 'identity': {'name': name}, 'note': 'This is your data as we hold it today.'});
       case 'GET /v1/billing/plans':
         return _json(200, planScreen());
       case 'POST /v1/billing/checkout':

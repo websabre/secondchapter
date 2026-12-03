@@ -86,13 +86,6 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(title: Text(widget.name), actions: const [LanguageButton()]),
       body: SafeArea(
         child: Column(children: [
-          if (widget.earlyChat)
-            Container(
-              width: double.infinity,
-              color: theme.colorScheme.secondaryContainer,
-              padding: const EdgeInsets.all(12),
-              child: Text(l10n.chatSafetyTip, key: const Key('safety-tip')),
-            ),
           Expanded(
             child: ListView(
               reverse: true,
@@ -116,6 +109,16 @@ class _ChatScreenState extends State<ChatScreen> {
                         if (m['mine'] == true) Text(m['status'] == 'seen' ? l10n.msgSeen : l10n.msgSent, style: theme.textTheme.bodySmall),
                       ]),
                     ),
+                  ),
+                // At the far (oldest) end of the reversed list, so at 200% text it scrolls away instead of
+                // squeezing the conversation.
+                if (widget.earlyChat)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    color: theme.colorScheme.secondaryContainer,
+                    padding: const EdgeInsets.all(12),
+                    child: Text(l10n.chatSafetyTip, key: const Key('safety-tip')),
                   ),
               ],
             ),
@@ -365,6 +368,7 @@ class _SupportScreenState extends State<SupportScreen> {
         Text(l10n.supportNew, style: Theme.of(context).textTheme.titleLarge),
         DropdownButtonFormField<String>(
           key: const Key('ticket-topic'),
+          isExpanded: true,
           initialValue: _category,
           decoration: InputDecoration(labelText: l10n.supportTopic),
           items: [for (final c in ['account', 'verification', 'matches', 'safety', 'payments', 'other']) DropdownMenuItem(value: c, child: Text(label(l10n, 'tc_$c')))],

@@ -535,5 +535,21 @@
         "type": "int"
       }
     }
-  }
+  },
+  "privacyButton": "Privacy and your data",
+  "privacyTitle": "Privacy and your data",
+  "pauseSwitch": "Pause my account",
+  "pauseHelp": "While paused, no one new sees you and you get no suggestions. Your matches and chats stay. Turn this off any time.",
+  "consentsTitle": "What you agreed to",
+  "consentGiven": "Agreed on {date}",
+  "consentWithdrawn": "Withdrawn on {date}",
+  "consentWithdraw": "Withdraw",
+  "consentAccountNote": "To withdraw this, delete your account below.",
+  "consentWithdrawVerificationTitle": "Withdraw verification consent?",
+  "consentWithdrawVerificationBody": "Your verification and any documents are deleted, and your profile is hidden until you verify again.",
+  "exportButton": "Get a copy of my data",
+  "exportReady": "Your data, as we hold it today",
+  "consent_account": "Using Second Chapter",
+  "consent_verification": "Checking your marital status",
+  "consent_waitlist": "Waitlist"
 }
