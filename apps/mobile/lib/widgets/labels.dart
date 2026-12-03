@@ -119,5 +119,12 @@ String label(AppLocalizations l10n, String key) => switch (key) {
       'tc_safety' => l10n.tc_safety,
       'tc_payments' => l10n.tc_payments,
       'tc_other' => l10n.tc_other,
+      'plan_plus_month' => l10n.plan_plus_month,
+      'plan_plus_week' => l10n.plan_plus_week,
+      'pf_reply_guarantee' => l10n.pf_reply_guarantee,
+      'pf_chat_with_matches' => l10n.pf_chat_with_matches,
+      'pf_likes' => l10n.pf_likes,
+      'pf_requests_tracker' => l10n.pf_requests_tracker,
+      'pf_reveal_ladder' => l10n.pf_reveal_ladder,
       _ => key,
     };

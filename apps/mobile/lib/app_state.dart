@@ -1,9 +1,11 @@
+import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'config/app_config.dart';
 import 'services/api_client.dart';
 import 'services/biometric.dart';
 import 'services/document_picker.dart';
+import 'services/payments.dart';
 import 'services/realtime.dart';
 import 'services/stores.dart';
 
@@ -123,7 +125,9 @@ class AppState extends ChangeNotifier {
     required this.config,
     DocumentPicker? picker,
     Realtime? realtime,
+    PaymentLauncher? payments,
   })  : picker = picker ?? DeviceDocumentPicker(),
+        payments = payments ?? RazorpayLauncher(),
         realtime = realtime ?? SignalRRealtime() {
     this.realtime.events.listen((e) {
       if (e.name == 'notification') {
@@ -141,7 +145,9 @@ class AppState extends ChangeNotifier {
   final AppConfig config;
   final DocumentPicker picker;
   final Realtime realtime;
+  final PaymentLauncher payments;
   int unreadNotifications = 0;
+  static final _random = Random.secure();
   Verification? verification;
   MyProfile? profile;
   List<Map<String, dynamic>> cities = [];
@@ -322,6 +328,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     return profile!;
   }
+
+  // ---- Plans and payments (M7) ----
+
+  Future<Map<String, dynamic>> plans() => api.get('/v1/billing/plans');
+
+  /// Pays for a plan. Returns the new plan screen, or null if the member cancelled the sheet.
+  /// Throws ApiException('payment_failed') if the gateway reported a failure.
+  Future<Map<String, dynamic>?> buy(String plan, String description) async {
+    final key = List.generate(16, (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    final checkout = await api.post('/v1/billing/checkout', {'plan': plan}, headers: {'Idempotency-Key': key});
+    final result = await payments.open(checkout, description: description);
+    if (result.cancelled) return null;
+    if (result.failed) throw ApiException(402, 'payment_failed');
+    return api.post('/v1/billing/confirm',
+        {'paymentId': checkout['paymentId'], 'gatewayPaymentId': result.gatewayPaymentId, 'signature': result.signature});
+  }
+
+  Future<Map<String, dynamic>> cancelPlan() => api.post('/v1/billing/cancel', null);
 
   // ---- Chat, notifications, safety and support (M6) ----
 

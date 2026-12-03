@@ -4,6 +4,7 @@ import '../../app_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
 import '../../widgets/common.dart';
+import '../billing/plan_screen.dart';
 import '../messaging/messaging_screens.dart';
 import '../profile/profile_screens.dart';
 import '../verification/verification_flow.dart';
@@ -79,6 +80,12 @@ class HomeScreen extends StatelessWidget {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
           },
           child: Text(l10n.profileButton),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          key: const Key('open-plans'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlanScreen())),
+          child: Text(l10n.plansButton),
         ),
         const SizedBox(height: 12),
         OutlinedButton(

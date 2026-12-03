@@ -125,6 +125,9 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'attestation_failed' => l10n.errorAttestation,
     'invalid_name' => l10n.errorInvalidName,
     'invalid_date_of_birth' => l10n.errorInvalidDob,
+    'payment_failed' => l10n.errorPaymentFailed,
+    'payment_unverified' => l10n.errorPaymentUnverified,
+    'plans_unavailable' => l10n.errorPlansUnavailable,
     _ => l10n.errorGeneric,
   };
 }

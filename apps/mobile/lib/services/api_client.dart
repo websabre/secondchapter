@@ -36,7 +36,8 @@ class ApiClient {
 
   /// GET for endpoints that return a JSON array.
   Future<List<dynamic>> getList(String path, {bool auth = true}) async => (await _send('GET', path, null, auth))['items'] as List<dynamic>;
-  Future<Map<String, dynamic>> post(String path, Object? body, {bool auth = true}) => _send('POST', path, body, auth);
+  Future<Map<String, dynamic>> post(String path, Object? body, {bool auth = true, Map<String, String>? headers}) =>
+      _send('POST', path, body, auth, headers: headers);
   Future<Map<String, dynamic>> put(String path, Object? body, {bool auth = true}) => _send('PUT', path, body, auth);
   Future<Map<String, dynamic>> delete(String path, {bool auth = true}) => _send('DELETE', path, null, auth);
 
@@ -68,9 +69,11 @@ class ApiClient {
     return MediaType(parts[0], parts[1]);
   }
 
-  Future<Map<String, dynamic>> _send(String method, String path, Object? body, bool auth, {bool retried = false}) async {
+  Future<Map<String, dynamic>> _send(String method, String path, Object? body, bool auth,
+      {bool retried = false, Map<String, String>? headers}) async {
     final request = http.Request(method, Uri.parse('$baseUrl$path'))
       ..headers['Accept'] = 'application/json';
+    if (headers != null) request.headers.addAll(headers);
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
@@ -87,7 +90,7 @@ class ApiClient {
     }
 
     if (response.statusCode == 401 && auth && !retried && onUnauthorized != null && await onUnauthorized!()) {
-      return _send(method, path, body, auth, retried: true);
+      return _send(method, path, body, auth, retried: true, headers: headers);
     }
 
     final decoded = response.body.isEmpty ? <String, dynamic>{} : _tryJson(response.body);

@@ -491,5 +491,49 @@
   "tc_matches": "Matches",
   "tc_safety": "Safety",
   "tc_payments": "Payments",
-  "tc_other": "Something else"
+  "tc_other": "Something else",
+  "plansButton": "Plans and payment",
+  "planTitle": "Plans",
+  "planLiveCount": "{count, plural, =0{No verified, active profiles match your filters right now. Change your filters before you pay.} =1{1 verified, active profile matches your filters right now.} other{{count} verified, active profiles match your filters right now.}}",
+  "planNotAvailable": "Plans aren't on sale yet. Everything below stays free.",
+  "planAlwaysFree": "Always free",
+  "planUnlocks": "What you get",
+  "planRecurring": "{price} a month. Renews until you stop it; stopping takes one tap.",
+  "planOneOff": "{price} for {days} days. Does not renew.",
+  "planBuy": "Pay {price}",
+  "planCurrent": "Your plan: {plan}",
+  "planRenews": "Renews on {date}",
+  "planEnds": "Active until {date}",
+  "planCancel": "Stop renewal",
+  "planCancelled": "Renewal stopped. You keep Plus until {date}.",
+  "planPaid": "Payment received. Plus is on.",
+  "planPaymentCancelled": "Payment not completed. You were not charged.",
+  "planDailySuggestions": "{count} suggestions a day",
+  "errorPaymentFailed": "The payment didn't go through and you were not charged. Try again or use another way to pay.",
+  "errorPaymentUnverified": "We couldn't confirm this payment. If money left your account, contact Help and support with the time you paid.",
+  "errorPlansUnavailable": "Plans aren't on sale right now.",
+  "plan_plus_month": "Plus · monthly",
+  "plan_plus_week": "Plus · one week",
+  "pf_reply_guarantee": "Reply guarantee: if no verified member replies in 14 days, we extend your plan or refund you",
+  "pf_chat_with_matches": "Chat with your matches",
+  "pf_likes": "Likes",
+  "pf_requests_tracker": "The status of every request you send",
+  "pf_reveal_ladder": "Sharing photos, name and phone step by step",
+  "@planOneOff": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@planDailySuggestions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

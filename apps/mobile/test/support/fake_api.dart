@@ -8,6 +8,7 @@ import 'package:second_chapter/config/app_config.dart';
 import 'package:second_chapter/services/api_client.dart';
 import 'package:second_chapter/services/biometric.dart';
 import 'package:second_chapter/services/document_picker.dart';
+import 'package:second_chapter/services/payments.dart';
 import 'package:second_chapter/services/realtime.dart';
 import 'package:second_chapter/services/stores.dart';
 
@@ -67,6 +68,25 @@ class FakeApi {
         'photos': photos,
         'missing': missing,
         'complete': missing.isEmpty,
+      };
+
+  // Billing (M7)
+  bool plansAvailable = true;
+  int liveMatching = 12;
+  Map<String, dynamic>? currentPlan;
+  final idempotencyKeys = <String>[];
+  Map<String, dynamic>? lastConfirm;
+  bool confirmRejects = false;
+
+  Map<String, dynamic> planScreen() => {
+        'available': plansAvailable,
+        'liveMatchingProfiles': liveMatching,
+        'plans': [
+          {'code': 'plus_month', 'days': 30, 'recurring': true, 'pricePaise': 49900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
+          {'code': 'plus_week', 'days': 7, 'recurring': false, 'pricePaise': 14900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
+        ],
+        'alwaysFree': ['chat_with_matches', 'likes', 'requests_tracker', 'reveal_ladder', 'daily_suggestions_10'],
+        'current': currentPlan,
       };
 
   // Matching (M5)
@@ -153,6 +173,26 @@ class FakeApi {
     final route = '${request.method} ${request.url.path}';
     requests.add(route);
     final seg = request.url.pathSegments;
+    switch (route) {
+      case 'GET /v1/billing/plans':
+        return _json(200, planScreen());
+      case 'POST /v1/billing/checkout':
+        final key = request.headers['Idempotency-Key'];
+        if (key == null) return _problem(400, 'idempotency_key_required');
+        if (!plansAvailable) return _problem(503, 'plans_unavailable');
+        idempotencyKeys.add(key);
+        final plan = (jsonDecode(request.body) as Map<String, dynamic>)['plan'] as String;
+        return _json(200, {'paymentId': 'p-${idempotencyKeys.length}', 'keyId': 'rzp_test_fake', 'orderId': plan == 'plus_week' ? 'order_1' : null,
+            'subscriptionId': plan == 'plus_month' ? 'sub_1' : null, 'amountPaise': plan == 'plus_week' ? 14900 : 49900, 'currency': 'INR', 'planCode': plan});
+      case 'POST /v1/billing/confirm':
+        lastConfirm = jsonDecode(request.body) as Map<String, dynamic>;
+        if (confirmRejects) return _problem(400, 'payment_unverified');
+        currentPlan = {'id': 's1', 'planCode': 'plus_month', 'status': 'active', 'autoRenew': true, 'startedAt': '2026-12-03T00:00:00Z', 'endsAt': '2027-01-02T00:00:00Z'};
+        return _json(200, planScreen());
+      case 'POST /v1/billing/cancel':
+        currentPlan = {...?currentPlan, 'status': 'cancelled', 'autoRenew': false};
+        return _json(200, planScreen());
+    }
     if (request.method == 'POST' && seg.length == 4 && seg[1] == 'discovery' && seg[3] == 'like') {
       liked.add(seg[2]);
       return _json(200, {'status': likeMatches ? 'matched' : 'sent', 'matchId': likeMatches ? 'm1' : null});
@@ -376,6 +416,7 @@ class Harness {
   final FakeBiometricUnlock bio;
   final picker = FakeDocumentPicker();
   final realtime = FakeRealtime();
+  final payments = FakePaymentLauncher();
 
   late final state = AppState(
     api: ApiClient(baseUrl: 'http://api.test', client: api.client),
@@ -385,6 +426,7 @@ class Harness {
     config: const AppConfig(apiBaseUrl: 'http://api.test', environment: 'test', attestationToken: 'fake-ok'),
     picker: picker,
     realtime: realtime,
+    payments: payments,
   );
 
   /// A signed-in, onboarded member landing on Home.
@@ -394,4 +436,16 @@ class Harness {
     ..api.name = 'Lakshmi';
 
   SecondChapterApp get app => SecondChapterApp(state: state);
+}
+
+/// Stands in for the Razorpay sheet: returns whatever the test sets.
+class FakePaymentLauncher implements PaymentLauncher {
+  PaymentResult next = const PaymentResult.success('pay_1', 'sig_1');
+  final opened = <Map<String, dynamic>>[];
+
+  @override
+  Future<PaymentResult> open(Map<String, dynamic> checkout, {required String description}) async {
+    opened.add(checkout);
+    return next;
+  }
 }
