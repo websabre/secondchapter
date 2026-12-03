@@ -77,6 +77,8 @@ public static class Labels
         _ => code,
     };
 
+    public static string Rupees(long paise) => $"₹{paise / 100m:0.00}";
+
     public static string Error(string code) => code switch
     {
         "invalid_state" => "That step isn't possible now (someone may have changed the case). Reload and check.",
@@ -84,6 +86,7 @@ public static class Labels
         "invalid_reason" => "Choose a reason.",
         "validation_failed" => "Write a message for the member.",
         "staff_forbidden" => "Your role can't do this.",
+        "refund_failed" => "Razorpay refused the refund. Nothing was recorded; check the Razorpay dashboard.",
         _ => "That didn't work. Try again.",
     };
 }

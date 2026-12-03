@@ -102,6 +102,18 @@ public sealed class AdminApiClient(HttpClient http, ILogger<AdminApiClient> logg
         }
     }
 
+    public Task<ApiResult<PagedList<PaymentItem>>> GetPaymentsAsync(Guid? memberId, int page, CancellationToken ct = default) =>
+        GetJsonAsync<PagedList<PaymentItem>>($"admin/v1/billing/payments?page={page}{(memberId is { } m ? $"&memberId={m}" : "")}", ct);
+
+    public Task<ApiResult<List<GuaranteeItem>>> GetReplyGuaranteeAsync(CancellationToken ct = default) =>
+        GetJsonAsync<List<GuaranteeItem>>("admin/v1/billing/reply-guarantee", ct);
+
+    public Task<string?> RefundAsync(Guid paymentId, long? amountPaise, string reason, CancellationToken ct = default) =>
+        PostAsync($"admin/v1/billing/payments/{paymentId}/refund", new { amountPaise, reason }, ct);
+
+    public Task<string?> ExtendAsync(Guid subscriptionId, int days, string reason, CancellationToken ct = default) =>
+        PostAsync($"admin/v1/billing/subscriptions/{subscriptionId}/extend", new { days, reason }, ct);
+
     public Task<ApiResult<List<ReportItem>>> GetReportsAsync(string status, CancellationToken ct = default) =>
         GetJsonAsync<List<ReportItem>>($"admin/v1/reports?status={status}", ct);
 
@@ -193,3 +205,9 @@ public sealed record TicketMessageItem(bool FromStaff, string Body, DateTimeOffs
 
 public sealed record TicketItem(Guid Id, string Number, string Category, string Status, DateTimeOffset CreatedAt, DateTimeOffset ResponseDueAt,
     int ResponseHours, bool Escalated, Guid? EscalatedTo, List<TicketMessageItem> Messages);
+
+public sealed record PaymentItem(Guid Id, Guid MemberId, string PlanCode, long AmountPaise, long RefundedPaise, string Status,
+    string? GatewayPaymentId, DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid? SubscriptionId);
+
+public sealed record GuaranteeItem(Guid MemberId, string MemberName, Guid SubscriptionId, string PlanCode, DateTimeOffset StartedAt,
+    int ContactsMade, int Replies, Guid? LastPaymentId);

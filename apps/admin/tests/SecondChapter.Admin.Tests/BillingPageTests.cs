@@ -1,0 +1,70 @@
+using System.Net;
+using System.Text.Json;
+using SecondChapter.Application.Staff;
+
+namespace SecondChapter.Admin.Tests;
+
+[Collection(AdminCollection.Name)]
+public class BillingPageTests(AdminFixture fx)
+{
+    private (Guid Payment, Guid Sub) Arrange()
+    {
+        var payment = Guid.NewGuid();
+        var sub = Guid.NewGuid();
+        fx.Api.Json("GET admin/v1/billing/payments", new
+        {
+            items = new[] { new { id = payment, memberId = Guid.NewGuid(), planCode = "plus_week", amountPaise = 14900L, refundedPaise = 0L, status = "paid",
+                gatewayPaymentId = "pay_1", createdAt = DateTimeOffset.UtcNow, paidAt = DateTimeOffset.UtcNow, subscriptionId = sub } },
+            page = 1, pageSize = 50, total = 1,
+        });
+        fx.Api.Json("GET admin/v1/billing/reply-guarantee", new[]
+        {
+            new { memberId = Guid.NewGuid(), memberName = "Ravi", subscriptionId = sub, planCode = "plus_week", startedAt = DateTimeOffset.UtcNow.AddDays(-15),
+                  contactsMade = 3, replies = 0, lastPaymentId = payment },
+        });
+        fx.Api.Json($"POST admin/v1/billing/payments/{payment}/refund", new { status = "partially_refunded", refundedPaise = 5000 });
+        fx.Api.Json($"POST admin/v1/billing/subscriptions/{sub}/extend", new { });
+        return (payment, sub);
+    }
+
+    [Fact]
+    public async Task Admin_sees_payments_and_the_guarantee_report_and_can_refund_in_rupees()
+    {
+        var (payment, _) = Arrange();
+        var (client, _) = await fx.SignedInAsync(StaffRoles.Admin);
+        var html = WebUtility.HtmlDecode(await (await client.GetAsync("/billing")).Content.ReadAsStringAsync());
+        Assert.Contains("₹149.00", html);
+        Assert.Contains("Ravi", html);
+        Assert.Contains("data-testid=\"refund\"", html);
+
+        var post = await AdminFixture.PostBlazorFormAsync(client, "/billing", $"refund-{payment}",
+            new() { ["PaymentId"] = payment.ToString(), ["Rupees"] = "50", ["Reason"] = "goodwill" });
+        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+        using var body = JsonDocument.Parse(fx.Api.Requests.Last(r => r.Path == $"admin/v1/billing/payments/{payment}/refund").Body!);
+        Assert.Equal(5000, body.RootElement.GetProperty("amountPaise").GetInt64());
+    }
+
+    [Fact]
+    public async Task Support_can_extend_but_sees_no_refund_button()
+    {
+        var (_, sub) = Arrange();
+        var (client, _) = await fx.SignedInAsync(StaffRoles.Support);
+        var html = await (await client.GetAsync("/billing")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("data-testid=\"refund\"", html);
+
+        var post = await AdminFixture.PostBlazorFormAsync(client, "/billing", $"extend-{sub}",
+            new() { ["SubscriptionId"] = sub.ToString(), ["Days"] = "7", ["Reason"] = "reply guarantee" });
+        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+        using var body = JsonDocument.Parse(fx.Api.Requests.Last(r => r.Path == $"admin/v1/billing/subscriptions/{sub}/extend").Body!);
+        Assert.Equal(7, body.RootElement.GetProperty("days").GetInt32());
+    }
+
+    [Fact]
+    public async Task Reviewers_cannot_open_billing()
+    {
+        var (client, _) = await fx.SignedInAsync(StaffRoles.Reviewer);
+        var res = await client.GetAsync("/billing");
+        Assert.True(res.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Forbidden);
+        Assert.DoesNotContain("Reply guarantee", await res.Content.ReadAsStringAsync());
+    }
+}

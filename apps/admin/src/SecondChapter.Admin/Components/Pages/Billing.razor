@@ -1,0 +1,145 @@
+@page "/billing"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin)]
+@inject AdminApiClient Api
+@inject NavigationManager Nav
+
+@* FR-80/81: payments, refunds (admin only), free extensions and the reply-guarantee report. Every action is audited by the API. *@
+
+<PageTitle>Billing · Second Chapter</PageTitle>
+<h1>Billing</h1>
+@if (Done is not null) { <p class="ok" role="status">@Done</p> }
+@if (_error is not null) { <p class="error" role="alert">@_error</p> }
+
+<h2>Reply guarantee</h2>
+<p class="hint">Paying members who contacted someone but got no reply in their first 14 days. Extend their plan, or ask an admin to refund.</p>
+@if (_guarantee?.Value is { Count: > 0 } rows)
+{
+    <table>
+        <thead><tr><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Started</th><th scope="col">Contacts</th><th scope="col">Replies</th><th scope="col">Extend</th></tr></thead>
+        <tbody>
+            @foreach (var g in rows)
+            {
+                <tr data-testid="guarantee-@g.MemberId">
+                    <td>@g.MemberName</td>
+                    <td>@g.PlanCode</td>
+                    <td>@g.StartedAt.UtcDateTime.ToString("yyyy-MM-dd")</td>
+                    <td>@g.ContactsMade</td>
+                    <td>@g.Replies</td>
+                    <td>
+                        <form method="post" @onsubmit="Extend" @formname="@($"extend-{g.SubscriptionId}")" class="inline">
+                            <AntiforgeryToken /><input type="hidden" name="SubscriptionId" value="@g.SubscriptionId" />
+                            <label for="days-@g.SubscriptionId">Days</label>
+                            <input id="days-@g.SubscriptionId" name="Days" type="number" min="1" max="60" value="7" required />
+                            <input type="hidden" name="Reason" value="reply guarantee" />
+                            <button type="submit">Extend</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No one is waiting on the reply guarantee.</p>
+}
+
+<h2>Payments</h2>
+<form method="get" class="inline">
+    <label for="member">Member id</label>
+    <input id="member" name="memberId" value="@MemberId" />
+    <button type="submit">Filter</button>
+</form>
+@if (_payments?.Value is { Items.Count: > 0 } list)
+{
+    <table>
+        <thead><tr><th scope="col">Created</th><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Amount</th><th scope="col">Refunded</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+            @foreach (var p in list.Items)
+            {
+                <tr data-testid="payment-@p.Id">
+                    <td>@p.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td><a href="/billing?memberId=@p.MemberId">@p.MemberId.ToString()[..8]</a></td>
+                    <td>@p.PlanCode</td>
+                    <td>@Labels.Rupees(p.AmountPaise)</td>
+                    <td>@Labels.Rupees(p.RefundedPaise)</td>
+                    <td>@p.Status</td>
+                    <td>
+                        @if (p.Status is "paid" or "partially_refunded")
+                        {
+                            <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.AdminOnly">
+                                <form method="post" @onsubmit="Refund" @formname="@($"refund-{p.Id}")" class="stack">
+                                    <AntiforgeryToken /><input type="hidden" name="PaymentId" value="@p.Id" />
+                                    <label for="amount-@p.Id">Rupees (empty = all that is left)</label>
+                                    <input id="amount-@p.Id" name="Rupees" type="number" min="0.01" step="0.01" />
+                                    <label for="reason-@p.Id">Reason</label>
+                                    <input id="reason-@p.Id" name="Reason" required maxlength="200" />
+                                    <button type="submit" data-testid="refund">Refund</button>
+                                </form>
+                            </AuthorizeView>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <nav aria-label="Pages">
+        @if (Page > 1) { <a href="@($"/billing?page={Page - 1}{MemberQuery}")">Previous</a> }
+        <span>Page @list.Page · @list.Total payments</span>
+        @if (Page * list.PageSize < list.Total) { <a href="@($"/billing?page={Page + 1}{MemberQuery}")">Next</a> }
+    </nav>
+}
+else
+{
+    <p>No payments.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "memberId")] private string? MemberId { get; set; }
+    [SupplyParameterFromForm] private Guid? PaymentId { get; set; }
+    [SupplyParameterFromForm] private decimal? Rupees { get; set; }
+    [SupplyParameterFromForm] private Guid? SubscriptionId { get; set; }
+    [SupplyParameterFromForm] private int? Days { get; set; }
+    [SupplyParameterFromForm] private string? Reason { get; set; }
+
+    private ApiResult<PagedList<PaymentItem>>? _payments;
+    private ApiResult<List<GuaranteeItem>>? _guarantee;
+    private string? _error;
+
+    private int Page => Math.Max(PageQuery ?? 1, 1);
+    private Guid? Member => Guid.TryParse(MemberId, out var g) ? g : null;
+    private string MemberQuery => Member is { } m ? $"&memberId={m}" : string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _payments = await Api.GetPaymentsAsync(Member, Page);
+        _guarantee = await Api.GetReplyGuaranteeAsync();
+    }
+
+    private async Task Refund()
+    {
+        long? paise = Rupees is { } r ? (long)Math.Round(r * 100) : null;
+        var error = await Api.RefundAsync(PaymentId!.Value, paise, Reason ?? string.Empty);
+        if (error is null)
+        {
+            Nav.NavigateTo("/billing?done=Refund sent to Razorpay and recorded.");
+            return;
+        }
+
+        _error = error == "validation_failed" ? "Refund between ₹0.01 and the amount not yet refunded, with a reason." : Labels.Error(error);
+    }
+
+    private async Task Extend()
+    {
+        var error = await Api.ExtendAsync(SubscriptionId!.Value, Days ?? 0, Reason ?? "reply guarantee");
+        if (error is null)
+        {
+            Nav.NavigateTo("/billing?done=Plan extended. The member keeps Plus for the extra days.");
+            return;
+        }
+
+        _error = error == "validation_failed" ? "Extend by 1 to 60 days." : Labels.Error(error);
+    }
+}
