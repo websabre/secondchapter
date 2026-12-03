@@ -18,6 +18,22 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in M7 (payments)
+
+- [ ] Prices for Plus (monthly, recurring) and Plus week (one-off). Placeholders ₹499 and ₹149 are in config
+      only and must not ship. GST shown inclusive or extra?
+- [ ] What Plus unlocks. Built: 25 daily suggestions instead of 10, and the reply guarantee. Chat with
+      matches, likes, requests and the Reveal Ladder stay free. Anything else?
+- [ ] Free Plus for women (or for everyone) during the pilot?
+- [ ] Monthly plan auto-renews through a Razorpay subscription (UPI AutoPay or card mandate). Confirm, or
+      sell only one-off periods.
+- [ ] Reply guarantee wording and remedy: extend by how many days, or refund? (Staff do it by hand in the
+      pilot.)
+- [ ] Refund policy text and who may refund (today: admin role only; support may extend).
+- [ ] Payment records after account deletion: today they are deleted with the member. Tax law may require
+      keeping invoices (counsel).
+- [ ] Razorpay account, KYC, test and live keys, webhook secret and the monthly plan id.
+
 ## Raised in M4–M6
 
 - [ ] Automatic photo and text moderation provider (vision/LLM): data-processing terms first. Today every

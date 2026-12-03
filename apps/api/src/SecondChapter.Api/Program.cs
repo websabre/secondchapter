@@ -104,6 +104,8 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddScoped<SecondChapter.Api.Features.Matching.DiscoveryService>();
 builder.Services.AddScoped<SecondChapter.Api.Features.Messaging.NotificationService>();
+builder.Services.AddScoped<SecondChapter.Api.Features.Billing.BillingService>();
+SecondChapter.Infrastructure.Billing.BillingRegistration.AddBilling(builder.Services, builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<SecondChapter.Api.Features.Messaging.IPushSender, SecondChapter.Api.Features.Messaging.NoPushSender>();
 
 // Chat bodies are encrypted at rest with their own keys (Messages:Keys), separate from document keys.
@@ -164,6 +166,7 @@ SecondChapter.Api.Features.Matching.MatchingEndpoints.MapMatchingEndpoints(app);
 SecondChapter.Api.Features.Messaging.ChatEndpoints.MapChatEndpoints(app);
 SecondChapter.Api.Features.Messaging.NotificationEndpoints.MapNotificationEndpoints(app);
 SecondChapter.Api.Features.Messaging.SafetyEndpoints.MapSafetyEndpoints(app);
+SecondChapter.Api.Features.Billing.BillingEndpoints.MapBillingEndpoints(app);
 app.MapHub<SecondChapter.Api.Features.Messaging.ChatHub>("/v1/hubs/chat");
 
 // Staging testers (no real WhatsApp/SMS yet): an admin can read the fake sender's last code in the console.

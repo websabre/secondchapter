@@ -1978,6 +1978,110 @@
           }
         }
       }
+    },
+    "/v1/billing/plans": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Price, what each plan unlocks, and how many live profiles match your filters now: before you pay.",
+        "operationId": "ListPlans",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/checkout": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Creates a Razorpay order (week) or subscription (month). Requires an Idempotency-Key header.",
+        "operationId": "Checkout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/confirm": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Checkout callback; the signature is checked on the server.",
+        "operationId": "ConfirmPayment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/cancel": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "One tap: stops renewal; paid days stay.",
+        "operationId": "CancelPlan",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanScreen"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2130,6 +2234,67 @@
           }
         }
       },
+      "CheckoutRequest": {
+        "required": [
+          "plan"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CheckoutView": {
+        "required": [
+          "paymentId",
+          "keyId",
+          "orderId",
+          "subscriptionId",
+          "amountPaise",
+          "currency",
+          "planCode"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "keyId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amountPaise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          }
+        }
+      },
       "CompleteIdentityRequest": {
         "required": [
           "sessionId",
@@ -2144,6 +2309,32 @@
             ]
           },
           "fakeOutcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConfirmRequest": {
+        "required": [
+          "paymentId",
+          "gatewayPaymentId",
+          "signature"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gatewayPaymentId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signature": {
             "type": [
               "null",
               "string"
@@ -2205,6 +2396,40 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CurrentPlan": {
+        "required": [
+          "id",
+          "planCode",
+          "status",
+          "autoRenew",
+          "startedAt",
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "autoRenew": {
+            "type": "boolean"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -3233,6 +3458,95 @@
           }
         }
       },
+      "PlanScreen": {
+        "required": [
+          "available",
+          "plans",
+          "liveMatchingProfiles",
+          "alwaysFree",
+          "current"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanView"
+            }
+          },
+          "liveMatchingProfiles": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alwaysFree": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CurrentPlan"
+              }
+            ]
+          }
+        }
+      },
+      "PlanView": {
+        "required": [
+          "code",
+          "days",
+          "recurring",
+          "pricePaise",
+          "currency",
+          "unlocks"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "recurring": {
+            "type": "boolean"
+          },
+          "pricePaise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "unlocks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -4004,6 +4318,9 @@
     },
     {
       "name": "Support"
+    },
+    {
+      "name": "Billing"
     }
   ]
 }

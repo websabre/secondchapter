@@ -14,7 +14,8 @@ namespace SecondChapter.Api.Features.Matching;
 /// matched and passed people never come back. Every list re-checks this at read time, so a profile that goes
 /// dormant or loses its badge vanishes at once.
 /// </summary>
-public sealed class DiscoveryService(AppDbContext db, TimeProvider clock)
+public sealed class DiscoveryService(AppDbContext db, TimeProvider clock,
+    Microsoft.Extensions.Options.IOptions<SecondChapter.Infrastructure.Billing.FeatureFlags> flags)
 {
     public static readonly TimeSpan ActiveWindow = TimeSpan.FromDays(14);
 
@@ -81,7 +82,37 @@ public sealed class DiscoveryService(AppDbContext db, TimeProvider clock)
         return stored.Where(id => visible.Contains(id) && inArea.Contains(id) && !excluded.Contains(id)).ToList();
     }
 
+    /// <summary>Plus (paid, behind a feature flag) gets more daily suggestions; everyone else gets the free number.</summary>
+    public async Task<int> DailyLimitAsync(Guid memberId, CancellationToken ct)
+    {
+        var f = flags.Value;
+        if (!f.PaidPlans || !f.ExtraSuggestions)
+        {
+            return f.FreeDailySuggestions;
+        }
+
+        var now = Now;
+        var plus = await db.Subscriptions.AnyAsync(s => s.MemberId == memberId && s.EndsAt > now
+            && (s.Status == Domain.Billing.SubscriptionStatus.Active || s.Status == Domain.Billing.SubscriptionStatus.Cancelled), ct);
+        return plus ? f.PlusDailySuggestions : f.FreeDailySuggestions;
+    }
+
+    /// <summary>FR-80: how many live profiles match the member's filters right now (shown before payment).</summary>
+    public async Task<int> LiveMatchingCountAsync(Member me, CancellationToken ct) => (await CandidatesAsync(me, Today, ct)).Count;
+
     private async Task<List<Guid>> ComputeAsync(Member me, DateOnly today, CancellationToken ct)
+    {
+        var picked = (await CandidatesAsync(me, today, ct)).Take(await DailyLimitAsync(me.Id, ct)).ToList();
+        for (var i = 0; i < picked.Count; i++)
+        {
+            db.DailyMatches.Add(DailyMatch.Create(me.Id, today, picked[i], i));
+        }
+
+        await db.SaveChangesAsync(ct);
+        return picked;
+    }
+
+    private async Task<List<Guid>> CandidatesAsync(Member me, DateOnly today, CancellationToken ct)
     {
         var filter = await FilterForAsync(me, ct);
         await db.SaveChangesAsync(ct);
@@ -118,16 +149,8 @@ public sealed class DiscoveryService(AppDbContext db, TimeProvider clock)
             .ThenByDescending(m => rates.GetValueOrDefault(m.Id) ?? 50)
             .ThenByDescending(m => m.LastActiveAt)
             .ThenBy(m => HashCode.Combine(m.Id, today.DayNumber, me.Id))
-            .Take(DailyMatch.PerDay)
             .Select(m => m.Id)
             .ToList();
-
-        for (var i = 0; i < picked.Count; i++)
-        {
-            db.DailyMatches.Add(DailyMatch.Create(me.Id, today, picked[i], i));
-        }
-
-        await db.SaveChangesAsync(ct);
         return picked;
     }
 

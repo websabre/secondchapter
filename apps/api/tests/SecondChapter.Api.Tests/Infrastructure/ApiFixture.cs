@@ -21,6 +21,8 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     public const string InternalKey = "test-internal-key";
     public const string GoodCaptcha = "captcha-ok";
+    public const string RazorpayKeySecret = "test-razorpay-key-secret";
+    public const string RazorpayWebhookSecret = "test-razorpay-webhook-secret";
     public static readonly Guid EscalationOwner = Guid.Parse("0e5ca1a7-0000-4000-8000-000000000001");
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
@@ -90,6 +92,9 @@ public sealed class ApiFixture : IAsyncLifetime
             b.UseSetting("Verification:IdentityProvider", "fake");
             b.UseSetting("Messages:Keys:m1", Convert.ToBase64String("test-message-master-key-32bytes!"u8.ToArray()));
             b.UseSetting("Support:EscalationOwnerStaffId", EscalationOwner.ToString());
+            b.UseSetting("Billing:Gateway", "fake");
+            b.UseSetting("Billing:KeySecret", RazorpayKeySecret);
+            b.UseSetting("Billing:WebhookSecret", RazorpayWebhookSecret);
             foreach (var (k, v) in settings ?? new Dictionary<string, string>())
             {
                 b.UseSetting(k, v);

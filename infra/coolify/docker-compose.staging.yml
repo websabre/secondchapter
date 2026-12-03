@@ -86,6 +86,16 @@ services:
       Messages__Keys__m1: ${MESSAGES_KEY_M1:?set MESSAGES_KEY_M1}
       Support__ResponseHours: ${SUPPORT_RESPONSE_HOURS:-24}
       Support__EscalationOwnerStaffId: ${SUPPORT_ESCALATION_OWNER_STAFF_ID:-}
+      Billing__Gateway: ${BILLING_GATEWAY:-razorpay}
+      Billing__KeyId: ${RAZORPAY_KEY_ID:-}
+      Billing__KeySecret: ${RAZORPAY_KEY_SECRET:-}
+      Billing__WebhookSecret: ${RAZORPAY_WEBHOOK_SECRET:-}
+      Billing__MonthlyGatewayPlanId: ${RAZORPAY_MONTHLY_PLAN_ID:-}
+      Billing__PlusMonthPricePaise: ${PLUS_MONTH_PRICE_PAISE:-49900}
+      Billing__PlusWeekPricePaise: ${PLUS_WEEK_PRICE_PAISE:-14900}
+      Features__PaidPlans: ${FEATURE_PAID_PLANS:-false}
+      Features__ExtraSuggestions: ${FEATURE_EXTRA_SUGGESTIONS:-true}
+      Features__ReplyGuarantee: ${FEATURE_REPLY_GUARANTEE:-true}
     expose:
       - "8080"
     depends_on:
