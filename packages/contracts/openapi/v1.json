@@ -2219,6 +2219,73 @@
           }
         }
       }
+    },
+    "/v1/feedback/prompt": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Whether to ask for feedback now (at most once a month, never in the first 3 days).",
+        "operationId": "FeedbackPrompt",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feedback": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "SendFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feedback/dismiss": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "DismissFeedbackPrompt",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2885,6 +2952,40 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "FeedbackRequest": {
+        "required": [
+          "rating",
+          "text",
+          "context",
+          "contactMe"
+        ],
+        "type": "object",
+        "properties": {
+          "rating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "context": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactMe": {
+            "type": "boolean"
           }
         }
       },
@@ -4117,6 +4218,21 @@
           }
         }
       },
+      "PromptView": {
+        "required": [
+          "show",
+          "context"
+        ],
+        "type": "object",
+        "properties": {
+          "show": {
+            "type": "boolean"
+          },
+          "context": {
+            "type": "string"
+          }
+        }
+      },
       "RefreshRequest": {
         "required": [
           "refreshToken",
@@ -4715,6 +4831,9 @@
     },
     {
       "name": "Billing"
+    },
+    {
+      "name": "Feedback"
     }
   ]
 }

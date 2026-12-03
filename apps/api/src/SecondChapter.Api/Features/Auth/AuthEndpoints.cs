@@ -1,3 +1,4 @@
+using SecondChapter.Domain.Ops;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Common;
 using SecondChapter.Application.Abstractions;
@@ -84,7 +85,7 @@ public static class AuthEndpoints
     }
 
     private static async Task<IResult> VerifyOtpAsync(
-        OtpVerifyRequest request, OtpService otp, TokenService tokens, AppDbContext db, IAuditWriter audit, TimeProvider clock, CancellationToken ct)
+        OtpVerifyRequest request, OtpService otp, TokenService tokens, AppDbContext db, IAuditWriter audit, TimeProvider clock, IFunnel funnel, CancellationToken ct)
     {
         if (!PhoneNumber.TryParse(request.Phone, out var phone))
         {
@@ -123,6 +124,7 @@ public static class AuthEndpoints
             db.Members.Add(member);
             await db.SaveChangesAsync(ct);
             await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{member.Id}", "member.created", now, $"member:{member.Id}"), cancellationToken: ct);
+            await funnel.RecordAsync(FunnelEvents.SignedUp, ct);
         }
 
         var pair = await tokens.IssueAsync(member, request.DeviceId!, ct);

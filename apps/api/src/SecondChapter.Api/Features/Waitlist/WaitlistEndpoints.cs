@@ -1,3 +1,4 @@
+using SecondChapter.Domain.Ops;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Admin;
@@ -50,7 +51,7 @@ public static class WaitlistEndpoints
 
     private static async Task<IResult> JoinAsync(
         JoinWaitlistRequest request, HttpContext http, AppDbContext db, ICaptchaVerifier captcha,
-        IAuditWriter audit, TimeProvider clock, ILoggerFactory loggers, CancellationToken ct)
+        IAuditWriter audit, TimeProvider clock, ILoggerFactory loggers, IFunnel funnel, CancellationToken ct)
     {
         if (WaitlistEntry.NormalizeName(request.Name) is null)
         {
@@ -98,6 +99,7 @@ public static class WaitlistEndpoints
                 await db.SaveChangesAsync(ct);
                 await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Anonymous, "anonymous", "waitlist.joined",
                     clock.GetUtcNow(), $"waitlist:{entry.Id}", $"city={city};consent=v{consent.Version}"), cancellationToken: ct);
+                await funnel.RecordAsync(FunnelEvents.WaitlistJoined, ct);
             }
             catch (DbUpdateException)
             {

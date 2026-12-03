@@ -47,6 +47,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<ProcessedWebhook> ProcessedWebhooks => Set<ProcessedWebhook>();
+    public DbSet<SecondChapter.Domain.Ops.FunnelDay> FunnelDays => Set<SecondChapter.Domain.Ops.FunnelDay>();
+    public DbSet<SecondChapter.Domain.Ops.HealthReport> HealthReports => Set<SecondChapter.Domain.Ops.HealthReport>();
+    public DbSet<SecondChapter.Domain.Ops.Feedback> Feedback => Set<SecondChapter.Domain.Ops.Feedback>();
+    public DbSet<SecondChapter.Domain.Ops.FeedbackPromptState> FeedbackPromptStates => Set<SecondChapter.Domain.Ops.FeedbackPromptState>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

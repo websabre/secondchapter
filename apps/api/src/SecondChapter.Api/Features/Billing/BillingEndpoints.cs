@@ -156,13 +156,14 @@ public static class BillingEndpoints
     }
 
     private static async Task<IResult> WebhookAsync(HttpContext http, AppDbContext db, IPaymentGateway gateway, BillingService billingService,
-        TimeProvider clock, ILoggerFactory loggers, CancellationToken ct)
+        TimeProvider clock, ILoggerFactory loggers, IOpsCounters counters, CancellationToken ct)
     {
         using var reader = new StreamReader(http.Request.Body, Encoding.UTF8);
         var raw = await reader.ReadToEndAsync(ct);
         var hook = gateway.ParseWebhook(raw, http.Request.Headers["X-Razorpay-Signature"], http.Request.Headers["X-Razorpay-Event-Id"]);
         if (hook is null)
         {
+            await counters.IncrementAsync(OpsCounterNames.WebhookRejected);
             return Results.StatusCode(StatusCodes.Status400BadRequest); // bad signature: ignore, never act
         }
 
@@ -199,6 +200,7 @@ public static class BillingEndpoints
                 var failed = await db.Payments.SingleOrDefaultAsync(x => x.GatewayOrderId == hook.OrderId, ct);
                 failed?.MarkFailed(hook.FailureReason);
                 await db.SaveChangesAsync(ct);
+                await counters.IncrementAsync(OpsCounterNames.PaymentFailed);
                 loggers.CreateLogger("Billing").LogWarning("Payment failed for order {OrderId}", hook.OrderId);
                 break;
             case "subscription.cancelled" or "subscription.halted" when hook.SubscriptionId is not null:

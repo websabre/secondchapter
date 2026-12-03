@@ -1,3 +1,4 @@
+using SecondChapter.Domain.Ops;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SecondChapter.Application.Abstractions;
@@ -12,7 +13,7 @@ namespace SecondChapter.Api.Features.Billing;
 /// Turns a confirmed payment into paid days, exactly once. Used by the app's checkout callback and by the
 /// gateway webhook; whichever arrives first wins, and any repeat (including a replayed webhook) changes nothing.
 /// </summary>
-public sealed class BillingService(AppDbContext db, IOptions<BillingOptions> options, IAuditWriter audit, TimeProvider clock)
+public sealed class BillingService(AppDbContext db, IOptions<BillingOptions> options, IAuditWriter audit, TimeProvider clock, IFunnel funnel, IOpsCounters counters)
 {
     public async Task<bool> ActivateAsync(Payment payment, string gatewayPaymentId, CancellationToken ct)
     {
@@ -37,6 +38,12 @@ public sealed class BillingService(AppDbContext db, IOptions<BillingOptions> opt
         await db.SaveChangesAsync(ct);
         await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{payment.MemberId}", "billing.paid", now, $"payment:{payment.Id}",
             $"plan={plan.Code};paise={payment.AmountPaise}"), cancellationToken: ct);
+        await counters.IncrementAsync(OpsCounterNames.PaymentPaid);
+        if (await db.Payments.CountAsync(p => p.MemberId == payment.MemberId && p.PaidAt != null, ct) == 1)
+        {
+            await funnel.RecordAsync(FunnelEvents.FirstPayment, ct);
+        }
+
         return true;
     }
 

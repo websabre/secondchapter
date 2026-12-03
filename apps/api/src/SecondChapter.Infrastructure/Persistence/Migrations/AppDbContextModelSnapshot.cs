@@ -945,6 +945,106 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                     b.ToTable("notifications", (string)null);
                 });
 
+            modelBuilder.Entity("SecondChapter.Domain.Ops.Feedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("context");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_feedback");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_feedback_created_at");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_feedback_member_id");
+
+                    b.ToTable("feedback", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Ops.FeedbackPromptState", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTimeOffset>("LastAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_at");
+
+                    b.HasKey("MemberId")
+                        .HasName("pk_feedback_prompt_state");
+
+                    b.ToTable("feedback_prompt_state", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Ops.FunnelDay", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("Event")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("event");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.HasKey("Day", "Event")
+                        .HasName("pk_funnel_daily");
+
+                    b.ToTable("funnel_daily", (string)null);
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Ops.HealthReport", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("json");
+
+                    b.HasKey("Day")
+                        .HasName("pk_health_reports");
+
+                    b.ToTable("health_reports", (string)null);
+                });
+
             modelBuilder.Entity("SecondChapter.Domain.Profiles.ChapterCard", b =>
                 {
                     b.Property<Guid>("MemberId")
@@ -1843,6 +1943,25 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_notifications_members_member_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Ops.Feedback", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_feedback_members_member_id");
+                });
+
+            modelBuilder.Entity("SecondChapter.Domain.Ops.FeedbackPromptState", b =>
+                {
+                    b.HasOne("SecondChapter.Domain.Members.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_feedback_prompt_state_members_member_id");
                 });
 
             modelBuilder.Entity("SecondChapter.Domain.Profiles.ChapterCard", b =>

@@ -1,3 +1,4 @@
+using SecondChapter.Domain.Ops;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Common;
 using SecondChapter.Api.Features.Auth;
@@ -127,7 +128,7 @@ public static class MatchingEndpoints
     }
 
     private static async Task<IResult> LikeAsync(Guid memberId, HttpContext http, DiscoveryService svc, AppDbContext db, IAuditWriter audit,
-        NotificationService notify, TimeProvider clock, CancellationToken ct)
+        NotificationService notify, TimeProvider clock, IFunnel funnel, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         if (await RequireVerified(me, svc, ct) is { } denied)
@@ -158,7 +159,7 @@ public static class MatchingEndpoints
             && r.ToMemberId == me.Id && (r.Status == RequestStatus.Sent || r.Status == RequestStatus.Seen), ct);
         if (theirLike is not null)
         {
-            return TypedResults.Ok(await MatchUpAsync(theirLike, me.Id, db, audit, notify, now, ct));
+            return TypedResults.Ok(await MatchUpAsync(theirLike, me.Id, db, audit, notify, funnel, now, ct));
         }
 
         var mine = await db.Requests.AnyAsync(r => r.Kind == RequestKind.Like && r.FromMemberId == me.Id && r.ToMemberId == memberId
@@ -176,7 +177,7 @@ public static class MatchingEndpoints
 
     /// <summary>Both said yes: accept the open like, record the reply, create the match (rung 1 opens).</summary>
     private static async Task<LikeResult> MatchUpAsync(Request theirLike, Guid me, AppDbContext db, IAuditWriter audit, NotificationService notify,
-        DateTimeOffset now, CancellationToken ct)
+        IFunnel funnel, DateTimeOffset now, CancellationToken ct)
     {
         var old = await db.Matches.SingleOrDefaultAsync(x =>
             (x.MemberA == me && x.MemberB == theirLike.FromMemberId) || (x.MemberA == theirLike.FromMemberId && x.MemberB == me), ct);
@@ -196,6 +197,14 @@ public static class MatchingEndpoints
         await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{me}", "match.created", now, $"match:{match.Id}"), cancellationToken: ct);
         await notify.NotifyAsync(theirLike.FromMemberId, Notification.Types.MatchCreated, me, Notification.Targets.Match, match.Id, ct);
         await notify.NotifyAsync(me, Notification.Types.MatchCreated, theirLike.FromMemberId, Notification.Targets.Match, match.Id, ct);
+        foreach (var who in new[] { me, theirLike.FromMemberId })
+        {
+            if (await db.Matches.CountAsync(x => x.MemberA == who || x.MemberB == who, ct) == 1)
+            {
+                await funnel.RecordAsync(FunnelEvents.FirstMatch, ct);
+            }
+        }
+
         return new LikeResult("matched", match.Id);
     }
 
@@ -257,7 +266,7 @@ public static class MatchingEndpoints
     }
 
     private static async Task<IResult> AcceptAsync(Guid id, HttpContext http, AppDbContext db, DiscoveryService svc, IAuditWriter audit,
-        NotificationService notify, TimeProvider clock, CancellationToken ct)
+        NotificationService notify, TimeProvider clock, IFunnel funnel, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var r = await db.Requests.SingleOrDefaultAsync(x => x.Id == id && x.ToMemberId == me.Id, ct);
@@ -279,7 +288,7 @@ public static class MatchingEndpoints
                 return denied;
             }
 
-            await MatchUpAsync(r, me.Id, db, audit, notify, now, ct);
+            await MatchUpAsync(r, me.Id, db, audit, notify, funnel, now, ct);
         }
         else
         {

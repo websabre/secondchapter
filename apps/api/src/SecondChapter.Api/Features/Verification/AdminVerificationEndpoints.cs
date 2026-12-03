@@ -1,3 +1,4 @@
+using SecondChapter.Domain.Ops;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Admin;
@@ -98,16 +99,26 @@ public static class AdminVerificationEndpoints
     private static Task<IResult> ClaimAsync(Guid id, HttpContext http, AppDbContext db, IAuditWriter audit, TimeProvider clock, CancellationToken ct) =>
         Decide(id, http, db, audit, clock, "verification.claimed", null, (c, staff, now) => c.StartReview(staff.Id, now), ct);
 
-    private static Task<IResult> ApproveAsync(Guid id, HttpContext http, AppDbContext db, IAuditWriter audit, TimeProvider clock,
-        IJobScheduler jobs, CancellationToken ct) =>
-        Decide(id, http, db, audit, clock, "verification.approved", null, (c, staff, now) => c.Approve(staff.Id, now), ct,
+    private static async Task<IResult> ApproveAsync(Guid id, HttpContext http, AppDbContext db, IAuditWriter audit, TimeProvider clock,
+        IJobScheduler jobs, IFunnel funnel, CancellationToken ct)
+    {
+        var approved = false;
+        var result = await Decide(id, http, db, audit, clock, "verification.approved", null, (c, staff, now) => c.Approve(staff.Id, now), ct,
             after: c =>
             {
+                approved = true;
                 foreach (var d in c.Documents.Where(d => d.PendingDeletion))
                 {
                     jobs.EnqueueDocumentDeletion(d.Id); // delete straight away after approval
                 }
             });
+        if (approved)
+        {
+            await funnel.RecordAsync(FunnelEvents.Verified, ct);
+        }
+
+        return result;
+    }
 
     private static Task<IResult> RejectAsync(Guid id, DecisionRequest request, HttpContext http, AppDbContext db, IAuditWriter audit,
         TimeProvider clock, CancellationToken ct) =>

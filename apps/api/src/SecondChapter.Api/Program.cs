@@ -22,6 +22,7 @@ builder.AddServiceDefaults("second-chapter-api");
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddRedis(builder.Configuration);
 builder.Services.AddBackgroundJobs(builder.Configuration);
+SecondChapter.Infrastructure.Ops.OpsRegistration.AddOps(builder.Services, builder.Configuration, builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"));
 builder.Services.AddCaptcha(builder.Configuration);
 builder.Services.AddMemberAuth(builder.Configuration, builder.Environment);
 SecondChapter.Infrastructure.Verification.VerificationServices.AddVerification(builder.Services, builder.Configuration, builder.Environment);
@@ -209,6 +210,7 @@ SecondChapter.Api.Features.Messaging.ChatEndpoints.MapChatEndpoints(app);
 SecondChapter.Api.Features.Messaging.NotificationEndpoints.MapNotificationEndpoints(app);
 SecondChapter.Api.Features.Messaging.SafetyEndpoints.MapSafetyEndpoints(app);
 SecondChapter.Api.Features.Billing.BillingEndpoints.MapBillingEndpoints(app);
+SecondChapter.Api.Features.Ops.OpsEndpoints.MapOpsEndpoints(app);
 app.MapHub<SecondChapter.Api.Features.Messaging.ChatHub>("/v1/hubs/chat");
 
 // Staging testers (no real WhatsApp/SMS yet): an admin can read the fake sender's last code in the console.

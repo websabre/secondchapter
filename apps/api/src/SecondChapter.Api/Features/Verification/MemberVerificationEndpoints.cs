@@ -1,3 +1,4 @@
+using SecondChapter.Domain.Ops;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Common;
 using SecondChapter.Api.Features.Auth;
@@ -253,7 +254,7 @@ public static class MemberVerificationEndpoints
     }
 
     private static async Task<IResult> SubmitAsync(HttpContext http, AppDbContext db, VerificationAvailability availability,
-        IAuditWriter audit, TimeProvider clock, CancellationToken ct)
+        IAuditWriter audit, TimeProvider clock, IFunnel funnel, CancellationToken ct)
     {
         if (!availability.Enabled)
         {
@@ -267,6 +268,7 @@ public static class MemberVerificationEndpoints
             return NotStarted();
         }
 
+        var firstSubmission = c.SubmittedAt is null;
         try
         {
             c.Submit(clock.GetUtcNow());
@@ -278,6 +280,10 @@ public static class MemberVerificationEndpoints
 
         await db.SaveChangesAsync(ct);
         await Audit(audit, member, "verification.submitted", c, clock, $"identity={VerificationView.Name(c.IdentityCheck)}", ct);
+        if (firstSubmission)
+        {
+            await funnel.RecordAsync(FunnelEvents.VerificationSubmitted, ct);
+        }
         return TypedResults.Ok(VerificationView.From(c, true));
     }
 

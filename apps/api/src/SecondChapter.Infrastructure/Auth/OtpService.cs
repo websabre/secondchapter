@@ -57,6 +57,7 @@ public sealed record OtpVerifyResult(OtpError Error, int AttemptsLeft, int Retry
 /// </summary>
 public sealed class OtpService(
     IConnectionMultiplexer redis,
+    IOpsCounters counters,
     IEnumerable<IOtpSender> senders,
     IOptions<OtpOptions> options,
     TimeProvider clock,
@@ -133,10 +134,12 @@ public sealed class OtpService(
         {
             await Db.KeyDeleteAsync([$"otp:ch:{p}", $"otp:cooldown:{p}"]);
             logger.LogWarning("OTP send failed on {Channel}", channel);
+            await counters.IncrementAsync(OpsCounterNames.OtpFailed);
             return new(OtpError.SendFailed, 0, channel, fallback, 0);
         }
 
         logger.LogInformation("OTP sent on {Channel}", channel);
+        await counters.IncrementAsync(OpsCounterNames.OtpSent);
         return new(OtpError.None, O.ResendCooldownSeconds, channel, fallback, O.CodeLifetimeSeconds);
     }
 

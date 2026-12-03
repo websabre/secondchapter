@@ -1,3 +1,4 @@
+using SecondChapter.Domain.Ops;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SecondChapter.Api.Common;
@@ -73,7 +74,7 @@ public static class ChatEndpoints
     }
 
     private static async Task<IResult> SendAsync(Guid matchId, SendRequest r, HttpContext http, AppDbContext db, MessageCipher cipher,
-        IHubContext<ChatHub> hub, NotificationService notify, DiscoveryService discovery, IAuditWriter audit, TimeProvider clock, CancellationToken ct)
+        IHubContext<ChatHub> hub, NotificationService notify, DiscoveryService discovery, IAuditWriter audit, TimeProvider clock, IFunnel funnel, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var text = r.Text?.Trim();
@@ -124,6 +125,10 @@ public static class ChatEndpoints
         try
         {
             await db.SaveChangesAsync(ct);
+            if (await db.Messages.CountAsync(x => x.SenderId == me.Id, ct) == 1)
+            {
+                await funnel.RecordAsync(FunnelEvents.FirstMessage, ct);
+            }
         }
         catch (DbUpdateException)
         {

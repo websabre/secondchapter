@@ -58,6 +58,8 @@ internal sealed class RecurringJobsRegistration(
         jobs.AddOrUpdate<MemberDeletionJob>("member-deletion-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Hourly(15));
         jobs.AddOrUpdate<RequestExpiryJob>("request-expiry", j => j.RunAsync(CancellationToken.None), Cron.Daily(1, 0));
         jobs.AddOrUpdate<SupportEscalationJob>("support-escalation", j => j.RunAsync(CancellationToken.None), "*/15 * * * *");
+        jobs.AddOrUpdate<Ops.AlertsJob>("alerts", j => j.RunAsync(CancellationToken.None), "*/5 * * * *");
+        jobs.AddOrUpdate<Ops.HealthReportJob>("daily-health-report", j => j.RunAsync(CancellationToken.None), Cron.Daily(2, 30)); // 08:00 IST
         jobs.AddOrUpdate<DataRetentionJob>("data-retention", j => j.RunAsync(CancellationToken.None), Cron.Daily(3, 15));
         jobs.AddOrUpdate<SubscriptionExpiryJob>("subscription-expiry", j => j.RunAsync(CancellationToken.None), Cron.Hourly(5));
         if (verification.Enabled || storageRegistered)
