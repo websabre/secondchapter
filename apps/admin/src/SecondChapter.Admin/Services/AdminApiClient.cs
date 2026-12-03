@@ -114,6 +114,20 @@ public sealed class AdminApiClient(HttpClient http, ILogger<AdminApiClient> logg
     public Task<string?> ExtendAsync(Guid subscriptionId, int days, string reason, CancellationToken ct = default) =>
         PostAsync($"admin/v1/billing/subscriptions/{subscriptionId}/extend", new { days, reason }, ct);
 
+    // M9 operations: funnel, health reports, alert test, feedback.
+    public Task<ApiResult<FunnelView>> GetFunnelAsync(int days, CancellationToken ct = default) =>
+        GetJsonAsync<FunnelView>($"admin/v1/ops/funnel?days={days}", ct);
+
+    public Task<ApiResult<PagedList<HealthReportItem>>> GetHealthReportsAsync(int page, CancellationToken ct = default) =>
+        GetJsonAsync<PagedList<HealthReportItem>>($"admin/v1/ops/health-reports?page={page}", ct);
+
+    public Task<string?> RunHealthReportAsync(CancellationToken ct = default) => PostAsync("admin/v1/ops/health-reports/run", new { }, ct);
+
+    public Task<string?> SendTestAlertAsync(CancellationToken ct = default) => PostAsync("admin/v1/ops/test-alert", new { }, ct);
+
+    public Task<ApiResult<PagedList<FeedbackItem>>> GetFeedbackAsync(int page, CancellationToken ct = default) =>
+        GetJsonAsync<PagedList<FeedbackItem>>($"admin/v1/ops/feedback?page={page}", ct);
+
     public Task<ApiResult<List<ReportItem>>> GetReportsAsync(string status, CancellationToken ct = default) =>
         GetJsonAsync<List<ReportItem>>($"admin/v1/reports?status={status}", ct);
 
@@ -211,3 +225,11 @@ public sealed record PaymentItem(Guid Id, Guid MemberId, string PlanCode, long A
 
 public sealed record GuaranteeItem(Guid MemberId, string MemberName, Guid SubscriptionId, string PlanCode, DateTimeOffset StartedAt,
     int ContactsMade, int Replies, Guid? LastPaymentId);
+
+public sealed record FunnelStep(string Event, int Count, int? PercentOfPrevious);
+
+public sealed record FunnelView(DateOnly From, DateOnly To, List<FunnelStep> Steps);
+
+public sealed record HealthReportItem(DateOnly Day, DateTimeOffset CreatedAt, System.Text.Json.JsonElement Report);
+
+public sealed record FeedbackItem(Guid Id, int Rating, string? Text, string Context, Guid? MemberId, DateTimeOffset CreatedAt);

@@ -1,0 +1,164 @@
+@page "/operations"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin)]
+@using System.Text.Json
+@inject AdminApiClient Api
+@inject NavigationManager Nav
+
+@* M9: the pilot funnel, the daily health report and the alert-channel test. Counts only; nothing here identifies a member. *@
+
+<PageTitle>Operations · Second Chapter</PageTitle>
+<h1>Operations</h1>
+@if (Done is not null) { <p class="ok" role="status">@Done</p> }
+@if (_error is not null) { <p class="error" role="alert">@_error</p> }
+
+<AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.AdminOnly">
+    <h2>Alerts</h2>
+    <p class="hint">Sends one message to the alert channel so you can see that alerts arrive. Recorded in the audit log.</p>
+    <form method="post" @onsubmit="TestAlert" @formname="test-alert" class="inline">
+        <AntiforgeryToken />
+        <button type="submit" data-testid="test-alert">Send test alert</button>
+    </form>
+</AuthorizeView>
+
+<h2>Funnel</h2>
+<form method="get" class="inline">
+    <label for="days">Days</label>
+    <select id="days" name="days">
+        @foreach (var d in new[] { 1, 7, 30, 90 })
+        {
+            <option value="@d" selected="@(d == Days)">@d</option>
+        }
+    </select>
+    <button type="submit">Show</button>
+</form>
+@if (_funnel?.Value is { } f)
+{
+    <table>
+        <caption>@f.From.ToString("yyyy-MM-dd") to @f.To.ToString("yyyy-MM-dd") (India dates)</caption>
+        <thead><tr><th scope="col">Step</th><th scope="col">People</th><th scope="col">Of previous step</th></tr></thead>
+        <tbody>
+            @foreach (var s in f.Steps)
+            {
+                <tr data-testid="funnel-@s.Event">
+                    <td>@StepName(s.Event)</td>
+                    <td>@s.Count</td>
+                    <td>@(s.PercentOfPrevious is { } p ? $"{p}%" : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p class="error" role="alert">The funnel could not be loaded. Try again shortly.</p>
+}
+
+<h2>Daily health report</h2>
+<AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.AdminOnly">
+    <form method="post" @onsubmit="RunReport" @formname="run-report" class="inline">
+        <AntiforgeryToken />
+        <button type="submit" data-testid="run-report">Run today's report now</button>
+    </form>
+</AuthorizeView>
+@if (_reports?.Value is { Items.Count: > 0 } list)
+{
+    @foreach (var r in list.Items)
+    {
+        <details open="@(r == list.Items[0])" data-testid="report-@r.Day.ToString("yyyy-MM-dd")">
+            <summary>@r.Day.ToString("yyyy-MM-dd") · made @r.CreatedAt.UtcDateTime.ToString("HH:mm") UTC</summary>
+            <table>
+                <tbody>
+                    @foreach (var (key, value) in Flatten(r.Report))
+                    {
+                        <tr><th scope="row">@key</th><td>@value</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+    <nav aria-label="Pages">
+        @if (Page > 1) { <a href="@($"/operations?page={Page - 1}&days={Days}")">Newer</a> }
+        <span>Page @list.Page · @list.Total reports</span>
+        @if (Page * list.PageSize < list.Total) { <a href="@($"/operations?page={Page + 1}&days={Days}")">Older</a> }
+    </nav>
+}
+else
+{
+    <p>No reports yet. The first one is made at 08:00 IST.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "days")] private int? DaysQuery { get; set; }
+
+    private ApiResult<FunnelView>? _funnel;
+    private ApiResult<PagedList<HealthReportItem>>? _reports;
+    private string? _error;
+
+    private int Page => Math.Max(PageQuery ?? 1, 1);
+    private int Days => DaysQuery is 1 or 7 or 30 or 90 ? DaysQuery.Value : 30;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _funnel = await Api.GetFunnelAsync(Days);
+        _reports = await Api.GetHealthReportsAsync(Page);
+    }
+
+    private static string StepName(string e) => e switch
+    {
+        "waitlist_joined" => "Joined the waitlist",
+        "signed_up" => "Signed up in the app",
+        "verification_submitted" => "Sent verification",
+        "verified" => "Verified (Clear-to-Match)",
+        "first_match" => "First match",
+        "first_message" => "First message sent",
+        "first_payment" => "First payment",
+        _ => e,
+    };
+
+    private static IEnumerable<(string, string)> Flatten(JsonElement e, string prefix = "")
+    {
+        foreach (var p in e.EnumerateObject())
+        {
+            var key = prefix + p.Name;
+            if (p.Value.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var inner in Flatten(p.Value, key + "."))
+                {
+                    yield return inner;
+                }
+            }
+            else
+            {
+                yield return (key, p.Value.ToString());
+            }
+        }
+    }
+
+    private async Task TestAlert()
+    {
+        var error = await Api.SendTestAlertAsync();
+        if (error is null)
+        {
+            Nav.NavigateTo("/operations?done=Test alert sent. Check the alert channel.");
+            return;
+        }
+
+        _error = error == "alert_failed" ? "The alert channel refused the message. Check Alerts__WebhookUrl." : Labels.Error(error);
+        await OnInitializedAsync();
+    }
+
+    private async Task RunReport()
+    {
+        var error = await Api.RunHealthReportAsync();
+        if (error is null)
+        {
+            Nav.NavigateTo("/operations?done=Report made and posted to the alert channel.");
+            return;
+        }
+
+        _error = Labels.Error(error);
+        await OnInitializedAsync();
+    }
+}

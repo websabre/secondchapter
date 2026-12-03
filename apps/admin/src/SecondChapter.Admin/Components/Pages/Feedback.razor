@@ -1,0 +1,55 @@
+@page "/feedback"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.SupportOrAdmin)]
+@inject AdminApiClient Api
+
+@* M9: in-app feedback. Anonymous unless the member ticked "you may contact me", in which case the member id is shown. *@
+
+<PageTitle>Feedback · Second Chapter</PageTitle>
+<h1>Feedback</h1>
+<p class="hint">Feedback is anonymous unless the member asked to be contacted. Reply to those through a support ticket, never outside the app.</p>
+@if (_items?.Value is { Items.Count: > 0 } list)
+{
+    <table>
+        <thead><tr><th scope="col">When</th><th scope="col">Rating</th><th scope="col">Where</th><th scope="col">What they said</th><th scope="col">Contact</th></tr></thead>
+        <tbody>
+            @foreach (var f in list.Items)
+            {
+                <tr data-testid="feedback-@f.Id">
+                    <td>@f.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td aria-label="@($"{f.Rating} out of 5")">@f.Rating / 5</td>
+                    <td>@ContextName(f.Context)</td>
+                    <td>@(f.Text ?? "—")</td>
+                    <td>@(f.MemberId is { } m ? $"Yes: member {m}" : "Anonymous")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <nav aria-label="Pages">
+        @if (Page > 1) { <a href="@($"/feedback?page={Page - 1}")">Newer</a> }
+        <span>Page @list.Page · @list.Total responses</span>
+        @if (Page * list.PageSize < list.Total) { <a href="@($"/feedback?page={Page + 1}")">Older</a> }
+    </nav>
+}
+else if (_items?.Value is not null)
+{
+    <p>No feedback yet.</p>
+}
+else
+{
+    <p class="error" role="alert">Feedback could not be loaded. Try again shortly.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
+    private ApiResult<PagedList<FeedbackItem>>? _items;
+    private int Page => Math.Max(PageQuery ?? 1, 1);
+
+    protected override async Task OnInitializedAsync() => _items = await Api.GetFeedbackAsync(Page);
+
+    private static string ContextName(string c) => c switch
+    {
+        "after_first_match" => "After first match",
+        "after_payment" => "After paying",
+        _ => "General",
+    };
+}
