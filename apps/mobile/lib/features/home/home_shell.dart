@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../../app_state.dart';
+import '../feedback/feedback_screen.dart';
 import '../matching/matching_screens.dart';
 import '../messaging/messaging_screens.dart';
 import 'home_screen.dart';
@@ -21,6 +22,9 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     AppScope.read(context).refreshUnread().catchError((Object _) {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeAskForFeedback(context);
+    });
   }
 
   @override

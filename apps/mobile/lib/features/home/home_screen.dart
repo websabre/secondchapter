@@ -5,6 +5,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
 import '../../widgets/common.dart';
 import '../billing/plan_screen.dart';
+import '../feedback/feedback_screen.dart';
 import '../messaging/messaging_screens.dart';
 import '../privacy/privacy_screen.dart';
 import '../profile/profile_screens.dart';
@@ -105,6 +106,12 @@ class HomeScreen extends StatelessWidget {
           key: const Key('open-privacy'),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
           child: Text(l10n.privacyButton),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          key: const Key('open-feedback'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FeedbackScreen())),
+          child: Text(l10n.feedbackButton),
         ),
         const Divider(height: 32),
         Text(l10n.settingsTitle, style: theme.textTheme.titleLarge),

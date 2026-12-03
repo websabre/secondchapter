@@ -32,6 +32,7 @@ final screens = <String, (bool verified, Open open)>{
   'profile': (true, (t) => tapKey(t, 'open-profile')),
   'plans': (true, (t) => tapKey(t, 'open-plans')),
   'privacy': (true, (t) => tapKey(t, 'open-privacy')),
+  'feedback': (true, (t) => tapKey(t, 'open-feedback')),
   'support': (true, (t) => tapKey(t, 'open-support')),
   'verification': (false, (t) => tapKey(t, 'open-verification')),
 };

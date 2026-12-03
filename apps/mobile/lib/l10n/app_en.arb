@@ -551,5 +551,22 @@
   "exportReady": "Your data, as we hold it today",
   "consent_account": "Using Second Chapter",
   "consent_verification": "Checking your marital status",
-  "consent_waitlist": "Waitlist"
+  "consent_waitlist": "Waitlist",
+  "feedbackButton": "Send feedback",
+  "feedbackTitle": "How is Second Chapter for you?",
+  "feedbackBody": "Your answer helps us improve. It is anonymous unless you ask us to contact you.",
+  "feedbackRating1": "Very hard",
+  "feedbackRating2": "Hard",
+  "feedbackRating3": "Okay",
+  "feedbackRating4": "Good",
+  "feedbackRating5": "Very good",
+  "feedbackTextLabel": "Anything you want to tell us (optional)",
+  "feedbackContactMe": "You may contact me about this in the app",
+  "feedbackSend": "Send",
+  "feedbackPickRating": "Choose one answer first.",
+  "feedbackThanks": "Thank you. We read every answer.",
+  "feedbackPromptTitle": "A quick question",
+  "feedbackPromptBody": "Will you tell us how the app is working for you? It takes one minute.",
+  "feedbackPromptYes": "Yes",
+  "feedbackPromptLater": "Not now"
 }

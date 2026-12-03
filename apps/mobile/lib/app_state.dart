@@ -349,6 +349,19 @@ class AppState extends ChangeNotifier {
 
   Future<Map<String, dynamic>> exportData() => api.get('/v1/me/export');
 
+  // ---- Feedback (M9) ----
+
+  /// Whether to ask for feedback now (the server decides: 3 days after joining, then at most monthly).
+  Future<({bool show, String context})> feedbackPrompt() async {
+    final r = await api.get('/v1/feedback/prompt');
+    return (show: r['show'] == true, context: (r['context'] as String?) ?? 'general');
+  }
+
+  Future<void> sendFeedback({required int rating, String? text, String context = 'general', bool contactMe = false}) =>
+      api.post('/v1/feedback', {'rating': rating, 'text': text, 'context': context, 'contactMe': contactMe});
+
+  Future<void> dismissFeedback() => api.post('/v1/feedback/dismiss', null);
+
   // ---- Plans and payments (M7) ----
 
   Future<Map<String, dynamic>> plans() => api.get('/v1/billing/plans');

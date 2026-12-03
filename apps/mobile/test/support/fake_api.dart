@@ -78,6 +78,12 @@ class FakeApi {
   ];
   int exports = 0;
 
+  // Feedback (M9)
+  bool feedbackShow = false;
+  String feedbackContext = 'general';
+  final feedbackSent = <Map<String, dynamic>>[];
+  int feedbackDismissed = 0;
+
   // Billing (M7)
   bool plansAvailable = true;
   int liveMatching = 12;
@@ -197,6 +203,16 @@ class FakeApi {
       case 'GET /v1/me/export':
         exports++;
         return _json(200, {'memberId': 'me', 'identity': {'name': name}, 'note': 'This is your data as we hold it today.'});
+      case 'GET /v1/feedback/prompt':
+        return _json(200, {'show': feedbackShow, 'context': feedbackContext});
+      case 'POST /v1/feedback':
+        feedbackSent.add(jsonDecode(request.body) as Map<String, dynamic>);
+        feedbackShow = false;
+        return http.Response('', 204);
+      case 'POST /v1/feedback/dismiss':
+        feedbackDismissed++;
+        feedbackShow = false;
+        return http.Response('', 204);
       case 'GET /v1/billing/plans':
         return _json(200, planScreen());
       case 'POST /v1/billing/checkout':

@@ -372,5 +372,22 @@
   "exportReady": "ఈ రోజు మా దగ్గర ఉన్న మీ డేటా",
   "consent_account": "Second Chapter ఉపయోగించడం",
   "consent_verification": "మీ వైవాహిక స్థితి తనిఖీ",
-  "consent_waitlist": "వెయిట్‌లిస్ట్"
+  "consent_waitlist": "వెయిట్‌లిస్ట్",
+  "feedbackButton": "అభిప్రాయం పంపండి",
+  "feedbackTitle": "సెకండ్ చాప్టర్ మీకు ఎలా ఉంది?",
+  "feedbackBody": "మీ సమాధానం మేము మెరుగుపడటానికి సహాయపడుతుంది. మిమ్మల్ని సంప్రదించమని మీరు అడిగితే తప్ప ఇది అజ్ఞాతంగా ఉంటుంది.",
+  "feedbackRating1": "చాలా కష్టం",
+  "feedbackRating2": "కష్టం",
+  "feedbackRating3": "పర్వాలేదు",
+  "feedbackRating4": "బాగుంది",
+  "feedbackRating5": "చాలా బాగుంది",
+  "feedbackTextLabel": "మీరు చెప్పాలనుకునేది ఏదైనా (ఐచ్ఛికం)",
+  "feedbackContactMe": "దీని గురించి యాప్‌లో నన్ను సంప్రదించవచ్చు",
+  "feedbackSend": "పంపండి",
+  "feedbackPickRating": "ముందుగా ఒక సమాధానం ఎంచుకోండి.",
+  "feedbackThanks": "ధన్యవాదాలు. మేము ప్రతి సమాధానం చదువుతాము.",
+  "feedbackPromptTitle": "ఒక చిన్న ప్రశ్న",
+  "feedbackPromptBody": "యాప్ మీకు ఎలా పని చేస్తోందో చెబుతారా? ఒక్క నిమిషం పడుతుంది.",
+  "feedbackPromptYes": "సరే",
+  "feedbackPromptLater": "ఇప్పుడు కాదు"
 }
