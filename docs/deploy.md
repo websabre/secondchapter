@@ -92,6 +92,18 @@ CI builds a debug APK against `STAGING_API_URL`. Release signing and Play Consol
 - Staging runs `VERIFICATION_IDENTITY_PROVIDER=fake` (test mode). Production refuses `fake`, so verification
   says "not available" until a provider is integrated.
 
+## Payments: Razorpay (M7)
+
+1. Create the Razorpay account and complete KYC. Use test-mode keys for staging and live-mode keys for
+   production, and never share keys between them.
+2. Create the monthly plan in the dashboard (Subscriptions → Plans) at the agreed price. Put its id in
+   `RAZORPAY_MONTHLY_PLAN_ID`, and the same price in `PLUS_MONTH_PRICE_PAISE`.
+3. Add a webhook at `https://<api-domain>/v1/billing/webhook` with a new secret (`RAZORPAY_WEBHOOK_SECRET`).
+   Choose these events: `payment.captured`, `payment.failed`, `order.paid`, `subscription.charged`,
+   `subscription.cancelled` and `subscription.halted`.
+4. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` as Coolify secrets. Turn on `FEATURE_PAID_PLANS=true`
+   only after the price is final and a test payment has passed on staging (M7 demo, step 8).
+
 ## Rollback
 
 Every image is also tagged `sha-<commit>`. In Coolify, set `IMAGE_TAG=sha-<good commit>` and redeploy.

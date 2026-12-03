@@ -1,5 +1,18 @@
 # Changelog
 
+## M7 — Payments (2026-12-03)
+
+- Plans (placeholder prices, off by default behind feature flags):
+  - Plus monthly, which renews through a Razorpay subscription;
+  - Plus week, a one-off order.
+- The plan screen shows the price, what unlocks and how many live profiles match, all before payment.
+  Chat with matches is listed as always free. Stopping renewal is one tap, and paid days are kept.
+- Checkout needs an idempotency key. Payments are confirmed by signature, and webhooks are verified and
+  de-duplicated, so a payment activates only once.
+- Admin Billing page: payments, refunds (admin only), free extensions, and the reply-guarantee report of
+  paying members with no reply in 14 days. Every action is audited.
+- Plus raises daily suggestions from 10 to 25.
+
 ## M6 — Chat, notifications, safety and support (2026-12-02)
 
 - Chat:

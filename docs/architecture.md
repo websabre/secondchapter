@@ -106,6 +106,21 @@ staff account exists.
   early chat).
 - **Support:** `support_tickets`, numbered from the `ticket_numbers` sequence, with an escalation job.
 
+## Payments (M7)
+
+- `payments` has one row per checkout. Unique keys are (member, idempotency key), the gateway order id and
+  the gateway payment id. `subscriptions` holds paid periods. `processed_webhooks` stores event ids that
+  were already handled.
+- `IPaymentGateway` has two implementations: `RazorpayGateway` (HttpClient, Basic auth) and a `fake`
+  gateway for Development and tests, which is refused in Production. Checkout and webhook signatures are
+  checked with HMAC-SHA256 in `RazorpaySignatures`.
+- `Payment.MarkPaid` returns false once a payment is paid, so the app's confirmation, a webhook and any
+  replay can arrive in any order and the plan starts once.
+- `FeatureFlags` (`Features:*`) decide what is sold. The plan screen lists only unlocks whose flag is on,
+  and `DiscoveryService.DailyLimitAsync` gives Plus 25 suggestions.
+- The webhook `POST /v1/billing/webhook` is public, anonymous and signature-checked. It is left out of the
+  OpenAPI document.
+
 ## Ports and environments
 
 | | local (compose) | staging | production (M1) |
