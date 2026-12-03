@@ -18,6 +18,17 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in M8 (hardening)
+
+- [ ] Counsel: the six items at the end of `docs/security/checklist.md`. They cover retention periods
+      (including backups), payment records after deletion, breach timelines and contacts, Sentry EU as a
+      cross-border transfer, consent wording and purposes, and the scope of the data export.
+- [ ] Point-in-time restore: accept a recovery point of up to 24 hours (nightly dumps) for the pilot, or add
+      WAL-G archiving before launch?
+- [ ] Pilot scale assumed for the load test: 2,000 members, with 200 active at once. Confirm.
+- [ ] Backup key custody: who holds the offline `age` private key, and where the second copy lives.
+- [ ] Breach-response roles and contacts (`docs/security/breach-response.md`).
+
 ## Raised in M7 (payments)
 
 - [ ] Prices for Plus (monthly, recurring) and Plus week (one-off). Placeholders ₹499 and ₹149 are in config

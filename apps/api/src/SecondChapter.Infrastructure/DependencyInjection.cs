@@ -17,8 +17,7 @@ public static class DependencyInjection
     /// <summary>Registers the database context, audit writer and TimeProvider.</summary>
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString(PostgresConnectionName)
-            ?? throw new InvalidOperationException($"ConnectionStrings:{PostgresConnectionName} is not configured.");
+        var connectionString = PostgresConnectionString(configuration, "Database:MaxPoolSize", 40);
 
         services.AddDbContext<AppDbContext>(options => options
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history"))
@@ -27,6 +26,24 @@ public static class DependencyInjection
         services.AddScoped<IAuditWriter, EfAuditWriter>();
         services.AddSingleton(TimeProvider.System);
         return services;
+    }
+
+    /// <summary>
+    /// The Postgres connection string with a bounded pool (M8 load test: Npgsql's default of 100 per pool, times the
+    /// API, Hangfire and admin pools, exceeded Postgres's max_connections of 100). An explicit "Maximum Pool Size"
+    /// in the connection string wins.
+    /// </summary>
+    public static string PostgresConnectionString(IConfiguration configuration, string poolSetting, int defaultPool)
+    {
+        var raw = configuration.GetConnectionString(PostgresConnectionName)
+            ?? throw new InvalidOperationException($"ConnectionStrings:{PostgresConnectionName} is not configured.");
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(raw);
+        if (!raw.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase) && !raw.Contains("MaxPoolSize", StringComparison.OrdinalIgnoreCase))
+        {
+            builder.MaxPoolSize = configuration.GetValue(poolSetting, defaultPool);
+        }
+
+        return builder.ConnectionString;
     }
 
     /// <summary>Cloudflare Turnstile verification for public forms.</summary>

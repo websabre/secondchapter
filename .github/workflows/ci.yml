@@ -100,8 +100,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f infra/docker-compose.yml --env-file infra/env/local.env.example config -q
-      - run: GHCR_OWNER=ci POSTGRES_PASSWORD=ci INTERNAL_API_KEY=ci OTP_PEPPER=ci JWT_SIGNING_KEY=ci MESSAGES_KEY_M1=ci docker compose -f infra/coolify/docker-compose.staging.yml config -q
+      - run: GHCR_OWNER=ci POSTGRES_PASSWORD=ci INTERNAL_API_KEY=ci OTP_PEPPER=ci JWT_SIGNING_KEY=ci MESSAGES_KEY_M1=ci BACKUP_AGE_RECIPIENT=ci docker compose -f infra/coolify/docker-compose.staging.yml config -q
       - run: bash -n infra/scripts/smoke.sh
+      - run: for f in infra/scripts/*.sh infra/backup/*.sh; do bash -n "$f"; done
 
   images:
     name: Build and push images
@@ -113,7 +114,10 @@ jobs:
       packages: write
     strategy:
       matrix:
-        app: [api, admin]
+        include:
+          - { app: api, context: ., file: apps/api/Dockerfile }
+          - { app: admin, context: ., file: apps/admin/Dockerfile }
+          - { app: backup, context: infra/backup, file: infra/backup/Dockerfile }
     steps:
       - uses: actions/checkout@v4
       - name: Image name
@@ -130,8 +134,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
-          context: .
-          file: apps/${{ matrix.app }}/Dockerfile
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           push: true
           build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           tags: |

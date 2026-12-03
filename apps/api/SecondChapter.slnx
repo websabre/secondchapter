@@ -10,4 +10,7 @@
     <Project Path="tests/SecondChapter.Api.Tests/SecondChapter.Api.Tests.csproj" />
     <Project Path="tests/SecondChapter.UnitTests/SecondChapter.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/SecondChapter.LoadTest/SecondChapter.LoadTest.csproj" />
+  </Folder>
 </Solution>

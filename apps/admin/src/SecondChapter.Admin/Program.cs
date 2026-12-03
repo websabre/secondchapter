@@ -12,7 +12,7 @@ builder.Services.AddStaffIdentity(builder.Environment);
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddHealthChecks().AddNpgSql(
-    builder.Configuration.GetConnectionString(DependencyInjection.PostgresConnectionName)!,
+    DependencyInjection.PostgresConnectionString(builder.Configuration, "Database:MaxPoolSize", 10),
     name: "postgres", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(3));
 
 builder.Services.AddTransient<StaffHeadersHandler>();

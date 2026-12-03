@@ -1,5 +1,24 @@
 # Changelog
 
+## M8 — Hardening (2026-12-03)
+
+- **Deletion proven end to end.** A test scans every table, the object store and Valkey after deleting a
+  fully populated member. This found and fixed notifications left behind with the deleted member as the
+  actor.
+- **Pause and resume.**
+- **Consent records**, with withdrawal. Withdrawing verification consent erases the documents.
+- **Data export stub** (`GET /v1/me/export`, limited to 3 a day).
+- **Daily data-retention job**, with proposed periods.
+- **Rate limits everywhere:** global per member and per IP, plus per-action limits.
+- **Bounded database connection pools.** The load test showed connection exhaustion. Twice pilot scale now
+  runs at a read p95 of 15 ms with no errors.
+- **Nightly encrypted backups** (`pg_dump`, then `age`, then an offsite bucket), with a restore drill and its
+  log.
+- **Accessibility pass** on 12 screens in two languages at 200% text, with fixes to the chat and support
+  layouts.
+- **Automated release check**, security checklist and breach-response runbook.
+- **App:** a "Privacy and your data" screen.
+
 ## M7 — Payments (2026-12-03)
 
 - Plans (placeholder prices, off by default behind feature flags):

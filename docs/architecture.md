@@ -121,6 +121,20 @@ staff account exists.
 - The webhook `POST /v1/billing/webhook` is public, anonymous and signature-checked. It is left out of the
   OpenAPI document.
 
+## Hardening (M8)
+
+- **Rate limiting** (`UseRateLimiter`, after authentication):
+  - a global sliding window per member id, or per IP for anonymous calls;
+  - named per-action policies in `MemberRateLimits`;
+  - kept in memory, which is right for a single API instance. Move it to Valkey if the API scales out.
+- **Connection pools** are bounded by `DependencyInjection.PostgresConnectionString`: the API 40, Hangfire 10,
+  the admin 10. The total stays under Postgres's 100.
+- **Recurring jobs:** `data-retention` runs daily at 03:15 UTC (`RetentionOptions`).
+- **Pause:** `MemberStatus.Paused` is hidden by `DiscoveryService.Visible()`. Today and likes refuse paused
+  members.
+- **Backups:** the `backup` service image is in `infra/backup`; see `docs/ops/backup-restore.md`.
+- **Load tooling:** the `seed-load` command (Development only) and `apps/api/tools/SecondChapter.LoadTest`.
+
 ## Ports and environments
 
 | | local (compose) | staging | production (M1) |

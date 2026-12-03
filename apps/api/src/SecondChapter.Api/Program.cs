@@ -127,7 +127,7 @@ builder.Services.Configure<InternalApiOptions>(builder.Configuration.GetSection(
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(
-        builder.Configuration.GetConnectionString(DependencyInjection.PostgresConnectionName)!,
+        DependencyInjection.PostgresConnectionString(builder.Configuration, "Database:MaxPoolSize", 40),
         name: "postgres", tags: [ServiceDefaultsExtensions.ReadyTag], timeout: TimeSpan.FromSeconds(3))
     .AddRedis(
         sp => sp.GetRequiredService<StackExchange.Redis.IConnectionMultiplexer>(),
@@ -173,6 +173,15 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
     app.Logger.LogInformation("Applying database migrations");
     await db.Database.MigrateAsync();
     app.Logger.LogInformation("Database migrations applied");
+    return;
+}
+
+// `dotnet SecondChapter.Api.dll seed-load <members> <tokens-file>`: load-test data, Development only.
+var seedAt = Array.FindIndex(args, a => a.Equals("seed-load", StringComparison.OrdinalIgnoreCase));
+if (seedAt >= 0)
+{
+    Environment.ExitCode = await SecondChapter.Api.Features.Dev.LoadSeed.RunAsync(app.Services, app.Environment,
+        int.Parse(args[seedAt + 1], System.Globalization.CultureInfo.InvariantCulture), args[seedAt + 2], app.Logger);
     return;
 }
 

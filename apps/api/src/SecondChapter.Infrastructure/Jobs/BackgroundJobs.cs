@@ -33,7 +33,7 @@ public static class BackgroundJobs
 
         services.AddSingleton<IJobScheduler, HangfireJobScheduler>();
 
-        var connectionString = configuration.GetConnectionString(DependencyInjection.PostgresConnectionName)!;
+        var connectionString = DependencyInjection.PostgresConnectionString(configuration, "Database:JobsMaxPoolSize", 10);
         services.AddHangfire(c => c
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
             .UseSimpleAssemblyNameTypeSerializer()
