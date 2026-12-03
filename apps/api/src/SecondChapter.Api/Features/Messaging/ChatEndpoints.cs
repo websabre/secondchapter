@@ -28,7 +28,7 @@ public static class ChatEndpoints
         var g = app.MapGroup("/v1/matches/{matchId:guid}/messages").WithTags("Chat").RequireMember();
         g.MapGet("/", ListAsync).WithName("ListMessages")
             .WithSummary("Newest first, 50 per page; pass `before` (a sentAt) for older messages.").Produces<IReadOnlyList<MessageView>>();
-        g.MapPost("/", SendAsync).WithName("SendMessage")
+        g.MapPost("/", SendAsync).WithName("SendMessage").RequireRateLimiting(MemberRateLimits.ChatSend)
             .WithSummary("Always free. Idempotent on clientKey. Early chat blocks money requests, payment details and handles.")
             .Produces<MessageView>().ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         g.MapPost("/seen", SeenAsync).WithName("MarkMessagesSeen").Produces(StatusCodes.Status204NoContent);

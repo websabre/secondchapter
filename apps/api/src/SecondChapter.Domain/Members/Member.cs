@@ -67,6 +67,30 @@ public sealed class Member
 
     public void Suspend() => Status = MemberStatus.Suspended;
 
+    /// <summary>Pause (FR-70): hidden from everyone's suggestions and sends nothing new; matches and chat stay.</summary>
+    public bool Pause()
+    {
+        if (Status != MemberStatus.Active)
+        {
+            return false;
+        }
+
+        Status = MemberStatus.Paused;
+        return true;
+    }
+
+    public bool Resume(DateTimeOffset now)
+    {
+        if (Status != MemberStatus.Paused)
+        {
+            return false;
+        }
+
+        Status = MemberStatus.Active;
+        LastActiveAt = now;
+        return true;
+    }
+
     public void RequestDeletion(DateTimeOffset now)
     {
         if (Status == MemberStatus.PendingDeletion)

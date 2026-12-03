@@ -30,6 +30,8 @@ public sealed class MemberDeletionJob(
         }
 
         await db.WaitlistEntries.Where(w => w.Phone == member.Phone).ExecuteDeleteAsync(ct);
+        // Other members' notifications about this member (no foreign key: the actor is optional by design).
+        await db.Notifications.Where(n => n.ActorId == memberId).ExecuteDeleteAsync(ct);
         db.Members.Remove(member); // cascades: profile, consents, refresh tokens
         await db.SaveChangesAsync(ct);
 

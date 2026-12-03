@@ -28,7 +28,7 @@ public static class MatchingEndpoints
         d.MapGet("/today", TodayAsync).WithName("TodaysMatches")
             .WithSummary("Up to 10 curated suggestions for today. Only verified members active in the last 14 days.")
             .Produces<IReadOnlyList<ProfileProjection.ProfileCard>>();
-        d.MapPost("/{memberId:guid}/like", LikeAsync).WithName("Like").Produces<LikeResult>();
+        d.MapPost("/{memberId:guid}/like", LikeAsync).WithName("Like").RequireRateLimiting(MemberRateLimits.Likes).Produces<LikeResult>();
         d.MapPost("/{memberId:guid}/pass", PassAsync).WithName("Pass").Produces(StatusCodes.Status204NoContent);
 
         var r = app.MapGroup("/v1/requests").WithTags("Requests").RequireMember();
@@ -109,6 +109,11 @@ public static class MatchingEndpoints
             return denied;
         }
 
+        if (me.Status == MemberStatus.Paused)
+        {
+            return TypedResults.Ok(new List<ProfileProjection.ProfileCard>()); // paused: no suggestions until resumed
+        }
+
         var cards = new List<ProfileProjection.ProfileCard>();
         foreach (var id in await svc.TodayAsync(me, ct))
         {
@@ -128,6 +133,11 @@ public static class MatchingEndpoints
         if (await RequireVerified(me, svc, ct) is { } denied)
         {
             return denied;
+        }
+
+        if (me.Status == MemberStatus.Paused)
+        {
+            return Problem(StatusCodes.Status409Conflict, "account_paused", "Resume your account to like someone.");
         }
 
         if (memberId == me.Id || !await svc.Visible().AnyAsync(m => m.Id == memberId, ct) || await svc.IsBlockedAsync(me.Id, memberId, ct))

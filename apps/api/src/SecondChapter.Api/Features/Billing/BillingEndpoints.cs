@@ -25,7 +25,7 @@ public static class BillingEndpoints
         var member = g.MapGroup("").RequireMember();
         member.MapGet("/plans", PlansAsync).WithName("ListPlans")
             .WithSummary("Price, what each plan unlocks, and how many live profiles match your filters now: before you pay.").Produces<PlanScreen>();
-        member.MapPost("/checkout", CheckoutAsync).WithName("Checkout")
+        member.MapPost("/checkout", CheckoutAsync).WithName("Checkout").RequireRateLimiting(MemberRateLimits.Checkout)
             .WithSummary("Creates a Razorpay order (week) or subscription (month). Requires an Idempotency-Key header.").Produces<CheckoutView>();
         member.MapPost("/confirm", ConfirmAsync).WithName("ConfirmPayment")
             .WithSummary("Checkout callback; the signature is checked on the server.").Produces<PlanScreen>();

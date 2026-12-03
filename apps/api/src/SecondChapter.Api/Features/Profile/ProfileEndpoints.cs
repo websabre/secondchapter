@@ -31,7 +31,7 @@ public static class ProfileEndpoints
             .WithSummary("Choose the reveal rung (0-4) at which each Chapter Card field becomes visible.").Produces<MyProfile>();
         g.MapGet("/preview", PreviewAsync).WithName("PreviewMyProfile")
             .WithSummary("What a match sees at a given open rung.").Produces<ProfileProjection.ProfileCard>();
-        g.MapPost("/photos", UploadPhotoAsync).WithName("UploadPhoto").DisableAntiforgery().Accepts<IFormFile>("multipart/form-data")
+        g.MapPost("/photos", UploadPhotoAsync).WithName("UploadPhoto").RequireRateLimiting(MemberRateLimits.Uploads).DisableAntiforgery().Accepts<IFormFile>("multipart/form-data")
             .WithSummary("JPEG or PNG up to 8 MB. Re-encoded without location data; shown after a person approves it.").Produces<MyProfile>();
         g.MapDelete("/photos/{id:guid}", DeletePhotoAsync).WithName("DeletePhoto").Produces<MyProfile>();
         g.MapPut("/photos/order", ReorderAsync).WithName("ReorderPhotos").Produces<MyProfile>();

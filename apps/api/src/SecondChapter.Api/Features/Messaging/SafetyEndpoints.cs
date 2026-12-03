@@ -24,15 +24,15 @@ public static class SafetyEndpoints
     public static IEndpointRouteBuilder MapSafetyEndpoints(this IEndpointRouteBuilder app)
     {
         var reports = app.MapGroup("/v1/reports").WithTags("Safety").RequireMember();
-        reports.MapPost("/", ReportAsync).WithName("Report")
+        reports.MapPost("/", ReportAsync).WithName("Report").RequireRateLimiting(MemberRateLimits.Reports)
             .WithSummary("Report a member (optionally block at the same time). You see the outcome within 24 hours.").Produces<ReportView>();
         reports.MapGet("/", MyReportsAsync).WithName("MyReports").Produces<IReadOnlyList<ReportView>>();
 
         var support = app.MapGroup("/v1/support/tickets").WithTags("Support").RequireMember();
-        support.MapPost("/", OpenTicketAsync).WithName("OpenTicket").WithSummary("Returns the ticket number and the stated response time.").Produces<TicketView>();
+        support.MapPost("/", OpenTicketAsync).WithName("OpenTicket").RequireRateLimiting(MemberRateLimits.Support).WithSummary("Returns the ticket number and the stated response time.").Produces<TicketView>();
         support.MapGet("/", MyTicketsAsync).WithName("MyTickets").Produces<IReadOnlyList<TicketView>>();
         support.MapGet("/{id:guid}", MyTicketAsync).WithName("GetTicket").Produces<TicketView>();
-        support.MapPost("/{id:guid}/messages", ReplyAsMemberAsync).WithName("ReplyToTicket").Produces<TicketView>();
+        support.MapPost("/{id:guid}/messages", ReplyAsMemberAsync).WithName("ReplyToTicket").RequireRateLimiting(MemberRateLimits.Support).Produces<TicketView>();
 
         var admin = app.MapGroup("/admin/v1").AddEndpointFilter<InternalOnlyFilter>().RequireStaff(StaffRoles.Support, StaffRoles.Admin).ExcludeFromDescription();
         admin.MapGet("/reports", ReportQueueAsync);

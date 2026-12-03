@@ -75,6 +75,37 @@ builder.Services.AddRateLimiter(o =>
             Window = TimeSpan.FromMinutes(10),
             QueueLimit = 0,
         }));
+    // M8: a global limit on every request. Members are limited by their id; anonymous callers by IP (generous,
+    // because carrier NAT puts many people behind one IP). Health probes, the internal admin port and the
+    // signed Razorpay webhook are exempt. In memory, single instance in the pilot.
+    var perMember = builder.Configuration.GetValue("RateLimits:MemberPerMinute", 300);
+    var perIp = builder.Configuration.GetValue("RateLimits:AnonymousPerIpPerMinute", 600);
+    var internalPort = builder.Configuration.GetValue("InternalApi:Port", 8081);
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
+    {
+        var path = http.Request.Path;
+        if (path.StartsWithSegments("/health") || path.StartsWithSegments("/v1/billing/webhook") || http.Connection.LocalPort == internalPort)
+        {
+            return RateLimitPartition.GetNoLimiter("exempt");
+        }
+
+        var member = http.User.FindFirst("sub")?.Value;
+        return member is not null
+            ? RateLimitPartition.GetSlidingWindowLimiter("m:" + member, _ => new SlidingWindowRateLimiterOptions
+                { PermitLimit = perMember, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0 })
+            : RateLimitPartition.GetSlidingWindowLimiter("ip:" + (http.Connection.RemoteIpAddress?.ToString() ?? "unknown"), _ => new SlidingWindowRateLimiterOptions
+                { PermitLimit = perIp, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0 });
+    });
+    o.AddMemberPolicies(builder.Configuration);
+    // Data export is heavy: a few a day per member.
+    o.AddPolicy(SecondChapter.Api.Features.Me.PrivacyEndpoints.ExportRateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirst("sub")?.Value ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("RateLimits:ExportPerDay", 3),
+            Window = TimeSpan.FromDays(1),
+            QueueLimit = 0,
+        }));
     // Sign-in endpoints, per IP, on top of OtpService's per-phone/device/IP limits (stops code guessing
     // across many phones from one place). Generous for shared carrier IPs.
     o.AddPolicy(AuthEndpoints.RateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
@@ -149,8 +180,9 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseServiceDefaults();
 app.UseCors();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter(); // after authentication so member limits partition by member id
+
 app.UseAuthorization();
 
 app.MapOpenApi("/openapi/{documentName}.json");
@@ -158,6 +190,7 @@ app.MapSystemEndpoints();
 app.MapWaitlistEndpoints();
 app.MapAuthEndpoints();
 app.MapMeEndpoints();
+SecondChapter.Api.Features.Me.PrivacyEndpoints.MapPrivacyEndpoints(app);
 SecondChapter.Api.Features.Verification.MemberVerificationEndpoints.MapMemberVerificationEndpoints(app);
 SecondChapter.Api.Features.Verification.AdminVerificationEndpoints.MapAdminVerificationEndpoints(app);
 SecondChapter.Api.Features.Profile.ProfileEndpoints.MapProfileEndpoints(app);

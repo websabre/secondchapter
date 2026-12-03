@@ -28,7 +28,7 @@ public static class MemberVerificationEndpoints
         g.MapPost("/identity/complete", CompleteIdentityAsync).WithName("CompleteIdentityCheck").Produces<VerificationView>();
         g.MapPost("/identity/human-review", HumanReviewAsync).WithName("RequestHumanIdentityReview")
             .WithSummary("After a failed selfie check: a person compares an ID photo and a selfie instead.").Produces<VerificationView>();
-        g.MapPost("/documents", UploadAsync).WithName("UploadVerificationDocument")
+        g.MapPost("/documents", UploadAsync).WithName("UploadVerificationDocument").RequireRateLimiting(MemberRateLimits.Uploads)
             .WithSummary("JPEG, PNG or PDF up to 10 MB. Encrypted before storage; deleted after review.")
             .DisableAntiforgery() // bearer-token API, no cookies: CSRF does not apply
             .Accepts<IFormFile>("multipart/form-data")

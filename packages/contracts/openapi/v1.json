@@ -465,6 +465,27 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "ListConsents",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentRecord"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/me/identity": {
@@ -517,6 +538,122 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/pause": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Hide from suggestions and stop new likes and requests. Matches and chat stay. Resume any time.",
+        "operationId": "PauseAccount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PauseState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/resume": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "ResumeAccount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PauseState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/consents/{purpose}/withdraw": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Withdraw a consent. \u0027verification\u0027 deletes the verification and any documents; \u0027account\u0027 is withdrawn by deleting the account.",
+        "operationId": "WithdrawConsent",
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentRecord"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/export": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "summary": "Your own data as JSON (stub). Limited to a few a day.",
+        "operationId": "ExportMyData",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExport"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -2342,6 +2479,47 @@
           }
         }
       },
+      "ConsentRecord": {
+        "required": [
+          "purpose",
+          "version",
+          "language",
+          "text",
+          "grantedAt",
+          "withdrawnAt"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "language": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawnAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "ConsentRequest": {
         "required": [
           "purpose",
@@ -2433,6 +2611,125 @@
           }
         }
       },
+      "DataExport": {
+        "required": [
+          "generatedAt",
+          "memberId",
+          "phone",
+          "language",
+          "status",
+          "createdAt",
+          "identity",
+          "chapterCard",
+          "filters",
+          "verificationStatus",
+          "consents",
+          "photos",
+          "requestsSent",
+          "requestsReceived",
+          "matches",
+          "messagesSent",
+          "reports",
+          "supportTickets",
+          "payments",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "memberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/ExportIdentity"
+          },
+          "chapterCard": {},
+          "filters": {},
+          "verificationStatus": {
+            "type": "string"
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecord"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportItem"
+            }
+          },
+          "requestsSent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportItem"
+            }
+          },
+          "requestsReceived": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "matches": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "messagesSent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportItem"
+            }
+          },
+          "supportTickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportItem"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportItem"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
       "DeletionScheduled": {
         "required": [
           "status",
@@ -2505,6 +2802,89 @@
           "uploadedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ExportIdentity": {
+        "required": [
+          "name",
+          "gender",
+          "dateOfBirth",
+          "familyName",
+          "city",
+          "languages",
+          "community"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gender": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "familyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "community": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ExportItem": {
+        "required": [
+          "kind",
+          "status",
+          "at",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3410,6 +3790,17 @@
           }
         }
       },
+      "PauseState": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "PhotoItem": {
         "required": [
           "id",
@@ -4291,6 +4682,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "Privacy"
     },
     {
       "name": "Verification"
