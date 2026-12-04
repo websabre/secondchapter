@@ -91,16 +91,25 @@ class FakeApi {
   final idempotencyKeys = <String>[];
   Map<String, dynamic>? lastConfirm;
   bool confirmRejects = false;
+  bool freePlusForAll = false;
+  int termsVersion = 1;
+  final checkoutTermsVersions = <Object?>[];
 
   Map<String, dynamic> planScreen() => {
         'available': plansAvailable,
         'liveMatchingProfiles': liveMatching,
         'plans': [
-          {'code': 'plus_month', 'days': 30, 'recurring': true, 'pricePaise': 49900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
-          {'code': 'plus_week', 'days': 7, 'recurring': false, 'pricePaise': 14900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
+          {'code': 'plus_month', 'days': 30, 'recurring': true, 'pricePaise': 39900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
+          {'code': 'plus_week', 'days': 7, 'recurring': false, 'pricePaise': 9900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
         ],
         'alwaysFree': ['chat_with_matches', 'likes', 'requests_tracker', 'reveal_ladder', 'daily_suggestions_10'],
         'current': currentPlan,
+        'freePlusForAll': freePlusForAll,
+        'pricesIncludeGst': true,
+        'termsVersion': termsVersion,
+        'replyGuaranteeDays': 14,
+        'replyGuaranteeMinContacts': 3,
+        'renewalReminderDays': 3,
       };
 
   // Matching (M5)
@@ -218,18 +227,23 @@ class FakeApi {
       case 'POST /v1/billing/checkout':
         final key = request.headers['Idempotency-Key'];
         if (key == null) return _problem(400, 'idempotency_key_required');
+        if (freePlusForAll) return _problem(409, 'plus_free_now');
         if (!plansAvailable) return _problem(503, 'plans_unavailable');
+        final checkoutBody = jsonDecode(request.body) as Map<String, dynamic>;
+        checkoutTermsVersions.add(checkoutBody['termsVersion']);
+        if (checkoutBody['termsVersion'] != termsVersion) return _problem(409, 'terms_changed');
         idempotencyKeys.add(key);
-        final plan = (jsonDecode(request.body) as Map<String, dynamic>)['plan'] as String;
+        final plan = checkoutBody['plan'] as String;
         return _json(200, {'paymentId': 'p-${idempotencyKeys.length}', 'keyId': 'rzp_test_fake', 'orderId': plan == 'plus_week' ? 'order_1' : null,
-            'subscriptionId': plan == 'plus_month' ? 'sub_1' : null, 'amountPaise': plan == 'plus_week' ? 14900 : 49900, 'currency': 'INR', 'planCode': plan});
+            'subscriptionId': plan == 'plus_month' ? 'sub_1' : null, 'amountPaise': plan == 'plus_week' ? 9900 : 39900, 'currency': 'INR', 'planCode': plan});
       case 'POST /v1/billing/confirm':
         lastConfirm = jsonDecode(request.body) as Map<String, dynamic>;
         if (confirmRejects) return _problem(400, 'payment_unverified');
-        currentPlan = {'id': 's1', 'planCode': 'plus_month', 'status': 'active', 'autoRenew': true, 'startedAt': '2026-12-03T00:00:00Z', 'endsAt': '2027-01-02T00:00:00Z'};
+        currentPlan = {'id': 's1', 'planCode': 'plus_month', 'status': 'active', 'autoRenew': true, 'startedAt': '2026-12-03T00:00:00Z', 'endsAt': '2027-01-02T00:00:00Z',
+          'nextRenewalAt': '2027-01-02T00:00:00Z', 'nextRenewalPaise': 39900};
         return _json(200, planScreen());
       case 'POST /v1/billing/cancel':
-        currentPlan = {...?currentPlan, 'status': 'cancelled', 'autoRenew': false};
+        currentPlan = {...?currentPlan, 'status': 'cancelled', 'autoRenew': false, 'nextRenewalAt': null, 'nextRenewalPaise': null};
         return _json(200, planScreen());
     }
     if (request.method == 'POST' && seg.length == 4 && seg[1] == 'discovery' && seg[3] == 'like') {

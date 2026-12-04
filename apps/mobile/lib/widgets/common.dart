@@ -128,6 +128,8 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'payment_failed' => l10n.errorPaymentFailed,
     'payment_unverified' => l10n.errorPaymentUnverified,
     'plans_unavailable' => l10n.errorPlansUnavailable,
+    'terms_changed' => l10n.errorTermsChanged,
+    'plus_free_now' => l10n.errorPlusFree,
     _ => l10n.errorGeneric,
   };
 }

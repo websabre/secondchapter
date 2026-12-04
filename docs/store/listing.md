@@ -17,7 +17,7 @@ description.
 | Account deletion URL | TODO(owner): Play requires a web link where people can ask for deletion without the app. See open questions. |
 | Target audience | 18+ only. The app blocks under-18 sign-ups. |
 | Ads | None |
-| In-app purchases | Plus (week, month), through Razorpay. Off until `FEATURE_PAID_PLANS=true`. TODO(owner): confirm Razorpay is acceptable under Play's payments policy for this app category. |
+| In-app purchases | Plus monthly ₹399 (auto-renew) and Plus week ₹99, GST included. Free for everyone during the pilot, so the first release sells nothing. **Before charging:** Play requires Google Play Billing for digital subscriptions; in India Razorpay may only be offered alongside it as a user choice (see open questions). |
 | Languages | English (India), Telugu |
 
 ## English (en-IN)

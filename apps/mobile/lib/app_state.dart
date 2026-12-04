@@ -368,9 +368,11 @@ class AppState extends ChangeNotifier {
 
   /// Pays for a plan. Returns the new plan screen, or null if the member cancelled the sheet.
   /// Throws ApiException('payment_failed') if the gateway reported a failure.
-  Future<Map<String, dynamic>?> buy(String plan, String description) async {
+  /// [termsVersion] is the version of the terms the member was shown; the server refuses an outdated one
+  /// (ApiException 'terms_changed'), so nobody pays under terms they did not see.
+  Future<Map<String, dynamic>?> buy(String plan, String description, {required int termsVersion}) async {
     final key = List.generate(16, (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
-    final checkout = await api.post('/v1/billing/checkout', {'plan': plan}, headers: {'Idempotency-Key': key});
+    final checkout = await api.post('/v1/billing/checkout', {'plan': plan, 'termsVersion': termsVersion}, headers: {'Idempotency-Key': key});
     final result = await payments.open(checkout, description: description);
     if (result.cancelled) return null;
     if (result.failed) throw ApiException(402, 'payment_failed');

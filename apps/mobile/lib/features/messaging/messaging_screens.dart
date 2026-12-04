@@ -1,3 +1,4 @@
+import '../billing/plan_screen.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -176,6 +177,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       'photo' => const PhotosScreen(),
       'report' => const MyReportsScreen(),
       'ticket' => TicketScreen(ticketId: id),
+      'plan' => const PlanScreen(),
       _ => const NotificationsScreen(),
     };
     if (n['targetType'] == 'verification') state.verification = null;

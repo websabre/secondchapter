@@ -118,6 +118,14 @@ staff account exists.
   replay can arrive in any order and the plan starts once.
 - `FeatureFlags` (`Features:*`) decide what is sold. The plan screen lists only unlocks whose flag is on,
   and `DiscoveryService.DailyLimitAsync` gives Plus 25 suggestions.
+- **Terms.** `Billing:TermsVersion` is sent on the plan screen, must come back at checkout (otherwise
+  `terms_changed`), and is stored as `payments.terms_version`. The app builds the clause text from the plan
+  screen's values.
+- **Renewal and deletion.**
+  - `renewal-reminder` runs hourly. It writes one `plan_renewing` notification per renewal
+    (`subscriptions.renewal_reminded_for`).
+  - `BillingMemberEraser` is the first step of account deletion. It cancels any active gateway subscription.
+- **Pilot flag.** `Features:FreePlusForAll` gives every member the Plus suggestion limit and closes checkout.
 - The webhook `POST /v1/billing/webhook` is public, anonymous and signature-checked. It is left out of the
   OpenAPI document.
 

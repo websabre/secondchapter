@@ -139,7 +139,7 @@
   "logoutButton": "Sign out",
   "deleteAccountButton": "Delete my account",
   "deleteConfirmTitle": "Delete your account?",
-  "deleteConfirmBody": "Your profile and details will be deleted within 24 hours. This cannot be undone.",
+  "deleteConfirmBody": "Your profile and details will be deleted within 24 hours. This cannot be undone. If you have Plus, renewal stops at once and unused days are not refunded.",
   "deleteConfirmYes": "Yes, delete",
   "cancelButton": "Cancel",
   "deletedTitle": "Your account is being deleted",
@@ -498,8 +498,8 @@
   "planNotAvailable": "Plans aren't on sale yet. Everything below stays free.",
   "planAlwaysFree": "Always free",
   "planUnlocks": "What you get",
-  "planRecurring": "{price} a month. Renews until you stop it; stopping takes one tap.",
-  "planOneOff": "{price} for {days} days. Does not renew.",
+  "planRecurring": "{price} a month, GST included. Renews automatically every month until you stop it.",
+  "planOneOff": "{price} for {days} days, GST included. Does not renew.",
   "planBuy": "Pay {price}",
   "planCurrent": "Your plan: {plan}",
   "planRenews": "Renews on {date}",
@@ -514,16 +514,14 @@
   "errorPlansUnavailable": "Plans aren't on sale right now.",
   "plan_plus_month": "Plus · monthly",
   "plan_plus_week": "Plus · one week",
-  "pf_reply_guarantee": "Reply guarantee: if no verified member replies in 14 days, we extend your plan or refund you",
+  "pf_reply_guarantee": "Reply guarantee: one more period free, or a refund, if no one you contact replies",
   "pf_chat_with_matches": "Chat with your matches",
   "pf_likes": "Likes",
   "pf_requests_tracker": "The status of every request you send",
   "pf_reveal_ladder": "Sharing photos, name and phone step by step",
   "@planOneOff": {
     "placeholders": {
-      "price": {
-        "type": "String"
-      },
+      "price": {},
       "days": {
         "type": "int"
       }
@@ -568,5 +566,65 @@
   "feedbackPromptTitle": "A quick question",
   "feedbackPromptBody": "Will you tell us how the app is working for you? It takes one minute.",
   "feedbackPromptYes": "Yes",
-  "feedbackPromptLater": "Not now"
+  "feedbackPromptLater": "Not now",
+  "planBuyRecurring": "Pay {price} · renews monthly",
+  "planRenewsFor": "Renews on {date} for {price}",
+  "planTermsTitle": "Before you pay",
+  "planTermRenew": "Plus monthly renews automatically every 30 days at {price}, GST included, until you stop it.",
+  "planTermReminder": "We remind you in the app {days} days before each renewal.",
+  "planTermStop": "Stop renewal any time with one tap on this screen. You keep Plus until the end of the period you paid for.",
+  "planTermRenewalRefund": "Charged for a renewal you didn't want? Ask support within 48 hours and we refund that renewal in full.",
+  "planTermNoPartial": "Otherwise we don't refund part of a period. Plus week never renews.",
+  "planTermGuarantee": "Reply guarantee: if you contact at least {count} verified, active members in your first {days} days and none of them replies, you get one more period free, or a full refund if you prefer. Ask support.",
+  "planTermErrors": "Charged twice or by mistake, or paid and Plus didn't start? We refund in full.",
+  "planTermDelete": "If you delete your account, renewal stops at once. Unused days are not refunded.",
+  "planFreeTitle": "Plus is free for everyone during the pilot",
+  "planFreeBody": "You already have everything below. After the pilot, Plus will cost {month} a month or {week} a week, GST included. We will tell you before that, and nothing is ever charged unless you choose a plan.",
+  "errorTermsChanged": "The plan terms have changed. Please read them again before paying.",
+  "errorPlusFree": "Plus is free for everyone right now. There is nothing to pay.",
+  "n_plan_renewing": "Your Plus renews soon. See the date and amount, or stop renewal",
+  "@planRecurring": {
+    "placeholders": {
+      "price": {}
+    }
+  },
+  "@planBuyRecurring": {
+    "placeholders": {
+      "price": {}
+    }
+  },
+  "@planRenewsFor": {
+    "placeholders": {
+      "date": {},
+      "price": {}
+    }
+  },
+  "@planTermRenew": {
+    "placeholders": {
+      "price": {}
+    }
+  },
+  "@planTermReminder": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@planTermGuarantee": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@planFreeBody": {
+    "placeholders": {
+      "month": {},
+      "week": {}
+    }
+  }
 }

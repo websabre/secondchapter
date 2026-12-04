@@ -1,0 +1,99 @@
+# Plus: prices, renewal, cancellation, refunds and the reply guarantee
+
+**Terms version 1.** Owner decisions of 2026-12-04; the reply guarantee and refund policy were proposed by the lead
+engineer. This is a draft for counsel to review. The wording members see is in the app (`planTerm*` strings in
+English and Telugu), filled from the server's values, so the price shown is always the price charged.
+
+**Changing anything below:**
+1. Update this file.
+2. Update the app strings.
+3. Raise `BILLING_TERMS_VERSION`.
+
+Checkout then refuses the old version (`terms_changed`), so the member sees the new terms before paying. Each payment
+records the version that was shown (`payments.terms_version`).
+
+## Prices
+
+| Plan | Price (GST included) | Period | Renews |
+| --- | --- | --- | --- |
+| Plus monthly | ₹399 | 30 days | Yes, automatically, until stopped |
+| Plus week | ₹99 | 7 days | Never |
+
+- Every price we show includes GST. There is nothing added at checkout.
+- Configuration: `PLUS_MONTH_PRICE_PAISE=39900`, `PLUS_WEEK_PRICE_PAISE=9900`.
+- TODO(counsel/CA): the GST invoice. A tax invoice per payment with GSTIN, HSN/SAC and the tax split is not built.
+  Decide whether Razorpay's invoices are enough or the app must issue them.
+
+## What Plus unlocks
+
+- 25 daily suggestions instead of 10.
+- The reply guarantee.
+
+These stay free for everyone, always: chat with matches, likes, the request tracker and the Reveal Ladder.
+
+Later (not built): AI-assisted analysis and suggestions for better matches. When that ships it becomes a new
+unlock behind its own feature flag, and the terms version goes up.
+
+## Pilot: Plus is free for everyone
+
+During the pilot every member gets Plus at no charge, whatever their gender (`FEATURE_FREE_PLUS_FOR_ALL=true`).
+- The plan screen says so, shows the prices that will apply after the pilot, and says nothing is charged unless the
+  member chooses a plan.
+- Checkout is closed (`plus_free_now`).
+- Before the pilot ends, tell every member in the app at least 14 days ahead. TODO(owner): confirm the notice period.
+
+## Renewal (Plus monthly)
+
+1. Renews automatically every 30 days at the current price until the member stops it.
+2. **Reminder:** an in-app notice 3 days before each renewal (`renewal-reminder` job), once per renewal. It opens the
+   plan screen, which shows the date and the amount. Razorpay's own pre-debit notice for the mandate is separate.
+   TODO(owner): confirm in the Razorpay dashboard that it is on.
+3. **Stop at any time:** one tap, "Stop renewal". Plus continues until the end of the period already paid for. Nothing
+   more is charged.
+4. If the price changes, current members keep their price until their next renewal, and the reminder states the new
+   price. TODO(owner): Razorpay subscriptions are fixed to a plan, so a price change means a new plan id and a
+   re-authorised mandate. Decide whether existing members keep the old price (simplest) or re-authorise.
+
+## Refunds
+
+| Situation | What happens | Who |
+| --- | --- | --- |
+| Charged twice, charged by mistake, or paid but Plus did not start | Full refund of that payment (or Plus is activated, if they prefer) | Admin |
+| A renewal they didn't want, raised within 48 hours of the charge | Full refund of that renewal; Plus ends | Admin |
+| Reply guarantee (below) | One more period free, or a full refund of that payment if they prefer | Support (extension) or admin (refund) |
+| Anything else, for example stopping halfway through a period | No refund of part of a period. They keep Plus until it ends. | n/a |
+| Account deleted | Renewal stops at once (cancelled at Razorpay before any data is deleted). Unused days are not refunded. The delete dialog says this. | Automatic |
+
+- Refunds go back through Razorpay to the original UPI or card. How long the bank takes is up to the bank.
+- Every refund is audited with a reason.
+- TODO(counsel): Consumer Protection (E-Commerce) Rules and RBI e-mandate rules. Check this table, and the 48-hour
+  window, before payments go live.
+
+## Reply guarantee
+
+**Promise (app text):** *If you contact at least 3 verified, active members in your first 14 days and none of them
+replies, you get one more period free, or a full refund if you prefer. Ask support.*
+
+**When it applies:**
+- The member paid for the period. Free pilot Plus is not covered.
+- In the first 14 days of that paid period, they contacted at least 3 **different** people who were verified and
+  active. A contact is a like, a number request, or a first message to a match.
+- **None** of them replied within 14 days of being contacted. Accepting, declining or writing back all count as a
+  reply. A "no thank you" is a reply.
+
+**Remedy:**
+- One more period of the same plan, free: 7 days for Plus week, 30 days for Plus monthly.
+- Or, if the member prefers, a full refund of that payment.
+- Once per paid period.
+
+**Why these rules:**
+- One or two unanswered likes are normal. Three different people all silent for two weeks means the member really
+  got nothing for the money.
+- Declines count as replies because the promise is about being answered, not about being accepted.
+- "Different people" stops one person being contacted three times to qualify.
+
+**How it runs in the pilot (manual):**
+1. The admin console, Billing, Reply guarantee, lists qualifying periods with the suggested extension pre-filled.
+2. Support extends. If the member asks for a refund, an admin refunds that payment in full.
+3. Applied periods drop off the list. The `runbook.md` describes the steps.
+4. Automating it is out of scope (spec: "automated reply guarantee" is out).

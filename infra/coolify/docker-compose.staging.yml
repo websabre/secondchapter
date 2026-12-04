@@ -91,9 +91,11 @@ services:
       Billing__KeySecret: ${RAZORPAY_KEY_SECRET:-}
       Billing__WebhookSecret: ${RAZORPAY_WEBHOOK_SECRET:-}
       Billing__MonthlyGatewayPlanId: ${RAZORPAY_MONTHLY_PLAN_ID:-}
-      Billing__PlusMonthPricePaise: ${PLUS_MONTH_PRICE_PAISE:-49900}
-      Billing__PlusWeekPricePaise: ${PLUS_WEEK_PRICE_PAISE:-14900}
+      Billing__PlusMonthPricePaise: ${PLUS_MONTH_PRICE_PAISE:-39900}
+      Billing__PlusWeekPricePaise: ${PLUS_WEEK_PRICE_PAISE:-9900}
+      Billing__TermsVersion: ${BILLING_TERMS_VERSION:-1}
       Features__PaidPlans: ${FEATURE_PAID_PLANS:-false}
+      Features__FreePlusForAll: ${FEATURE_FREE_PLUS_FOR_ALL:-false}
       Features__ExtraSuggestions: ${FEATURE_EXTRA_SUGGESTIONS:-true}
       Features__ReplyGuarantee: ${FEATURE_REPLY_GUARANTEE:-true}
       Alerts__WebhookUrl: ${ALERT_WEBHOOK_URL:-}

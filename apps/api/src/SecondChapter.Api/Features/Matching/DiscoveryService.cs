@@ -86,7 +86,17 @@ public sealed class DiscoveryService(AppDbContext db, TimeProvider clock,
     public async Task<int> DailyLimitAsync(Guid memberId, CancellationToken ct)
     {
         var f = flags.Value;
-        if (!f.PaidPlans || !f.ExtraSuggestions)
+        if (!f.ExtraSuggestions)
+        {
+            return f.FreeDailySuggestions;
+        }
+
+        if (f.FreePlusForAll)
+        {
+            return f.PlusDailySuggestions; // pilot: Plus for everyone
+        }
+
+        if (!f.PaidPlans)
         {
             return f.FreeDailySuggestions;
         }

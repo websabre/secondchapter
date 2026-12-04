@@ -13,14 +13,14 @@ public class BillingPageTests(AdminFixture fx)
         var sub = Guid.NewGuid();
         fx.Api.Json("GET admin/v1/billing/payments", new
         {
-            items = new[] { new { id = payment, memberId = Guid.NewGuid(), planCode = "plus_week", amountPaise = 14900L, refundedPaise = 0L, status = "paid",
+            items = new[] { new { id = payment, memberId = Guid.NewGuid(), planCode = "plus_week", amountPaise = 9900L, refundedPaise = 0L, status = "paid",
                 gatewayPaymentId = "pay_1", createdAt = DateTimeOffset.UtcNow, paidAt = DateTimeOffset.UtcNow, subscriptionId = sub } },
             page = 1, pageSize = 50, total = 1,
         });
         fx.Api.Json("GET admin/v1/billing/reply-guarantee", new[]
         {
             new { memberId = Guid.NewGuid(), memberName = "Ravi", subscriptionId = sub, planCode = "plus_week", startedAt = DateTimeOffset.UtcNow.AddDays(-15),
-                  contactsMade = 3, replies = 0, lastPaymentId = payment },
+                  contactsMade = 3, replies = 0, lastPaymentId = payment, suggestedExtensionDays = 30 },
         });
         fx.Api.Json($"POST admin/v1/billing/payments/{payment}/refund", new { status = "partially_refunded", refundedPaise = 5000 });
         fx.Api.Json($"POST admin/v1/billing/subscriptions/{sub}/extend", new { });
@@ -33,8 +33,9 @@ public class BillingPageTests(AdminFixture fx)
         var (payment, _) = Arrange();
         var (client, _) = await fx.SignedInAsync(StaffRoles.Admin);
         var html = WebUtility.HtmlDecode(await (await client.GetAsync("/billing")).Content.ReadAsStringAsync());
-        Assert.Contains("₹149.00", html);
+        Assert.Contains("₹99.00", html);
         Assert.Contains("Ravi", html);
+        Assert.Contains("value=\"30\"", html); // one more period of the monthly plan is pre-filled
         Assert.Contains("data-testid=\"refund\"", html);
 
         var post = await AdminFixture.PostBlazorFormAsync(client, "/billing", $"refund-{payment}",

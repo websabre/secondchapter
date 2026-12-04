@@ -26,6 +26,7 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.HasIndex(x => x.GatewayPaymentId).IsUnique();
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.FailureReason).HasMaxLength(100);
+        b.Property(x => x.TermsVersion).HasDefaultValue(1);
     }
 }
 
@@ -41,6 +42,7 @@ internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subsc
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.GatewaySubscriptionId).HasMaxLength(64);
         b.HasIndex(x => new { x.MemberId, x.Status });
+        b.HasIndex(x => new { x.Status, x.EndsAt });
     }
 }
 

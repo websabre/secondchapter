@@ -1,6 +1,6 @@
 namespace SecondChapter.Domain.Billing;
 
-/// <summary>A paid plan (FR-80). Prices come from configuration (TODO(owner): real prices; open question).</summary>
+/// <summary>A paid plan (FR-80). Prices come from configuration, in paise, GST included (owner decision 2026-12-04).</summary>
 public sealed record Plan(string Code, int Days, bool Recurring, long PricePaise);
 
 public enum PaymentStatus { Created = 1, Paid = 2, Failed = 3, Refunded = 4, PartiallyRefunded = 5 }
@@ -22,10 +22,14 @@ public sealed class Payment
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? PaidAt { get; private set; }
 
+    /// <summary>The plan terms version (price, renewal, cancellation, refunds) the member saw when paying.</summary>
+    public int TermsVersion { get; private set; }
+
     private Payment() { }
 
-    public static Payment Create(Guid memberId, Plan plan, string idempotencyKey, DateTimeOffset now) => new()
+    public static Payment Create(Guid memberId, Plan plan, string idempotencyKey, DateTimeOffset now, int termsVersion = 1) => new()
     {
+        TermsVersion = termsVersion,
         Id = Guid.CreateVersion7(now),
         MemberId = memberId,
         PlanCode = plan.Code,
@@ -102,7 +106,16 @@ public sealed class Subscription
     public int ExtendedDays { get; private set; }
     public DateTimeOffset? CancelledAt { get; private set; }
 
+    /// <summary>The period end a renewal reminder was sent for, so each renewal is announced once.</summary>
+    public DateTimeOffset? RenewalRemindedFor { get; private set; }
+
     private Subscription() { }
+
+    /// <summary>True when this auto-renewing period ends within <paramref name="window"/> and no reminder went out for it yet.</summary>
+    public bool NeedsRenewalReminder(DateTimeOffset now, TimeSpan window) =>
+        Status == SubscriptionStatus.Active && AutoRenew && EndsAt > now && EndsAt <= now + window && RenewalRemindedFor != EndsAt;
+
+    public void MarkRenewalReminded() => RenewalRemindedFor = EndsAt;
 
     public static Subscription Start(Guid memberId, Plan plan, Guid paymentId, string? gatewaySubscriptionId, DateTimeOffset now) => new()
     {

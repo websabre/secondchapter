@@ -224,7 +224,7 @@ public sealed record PaymentItem(Guid Id, Guid MemberId, string PlanCode, long A
     string? GatewayPaymentId, DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid? SubscriptionId);
 
 public sealed record GuaranteeItem(Guid MemberId, string MemberName, Guid SubscriptionId, string PlanCode, DateTimeOffset StartedAt,
-    int ContactsMade, int Replies, Guid? LastPaymentId);
+    int ContactsMade, int Replies, Guid? LastPaymentId, int SuggestedExtensionDays = 7);
 
 public sealed record FunnelStep(string Event, int Count, int? PercentOfPrevious);
 

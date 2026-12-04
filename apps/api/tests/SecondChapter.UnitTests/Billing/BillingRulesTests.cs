@@ -7,8 +7,8 @@ namespace SecondChapter.UnitTests.Billing;
 public class BillingRulesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 3, 6, 0, 0, TimeSpan.Zero);
-    private static readonly Plan Week = new("plus_week", 7, false, 14900);
-    private static readonly Plan Month = new("plus_month", 30, true, 49900);
+    private static readonly Plan Week = new("plus_week", 7, false, 9900);
+    private static readonly Plan Month = new("plus_month", 30, true, 39900);
 
     [Fact]
     public void A_payment_is_activated_once_only()
@@ -37,9 +37,9 @@ public class BillingRulesTests
         p.MarkPaid("pay_1", Now);
         p.RecordRefund(4900);
         Assert.Equal(PaymentStatus.PartiallyRefunded, p.Status);
-        Assert.Throws<ArgumentException>(() => p.RecordRefund(10001));
+        Assert.Throws<ArgumentException>(() => p.RecordRefund(5001)); // 9900 - 4900 = 5000 left
         Assert.Throws<ArgumentException>(() => p.RecordRefund(0));
-        p.RecordRefund(10000);
+        p.RecordRefund(5000);
         Assert.Equal(PaymentStatus.Refunded, p.Status);
     }
 
@@ -105,5 +105,30 @@ public class BillingRulesTests
         var parsed = RazorpaySignatures.Parse("w", body, sig, "evt_1")!;
         Assert.Equal(("evt_1", "payment.captured", "order_1", "pay_1"), (parsed.EventId, parsed.Type, parsed.OrderId, parsed.PaymentId));
         Assert.Equal(RazorpaySignatures.Parse("w", body, sig, null)!.EventId, RazorpaySignatures.Parse("w", body, sig, "")!.EventId);
+    }
+
+    [Fact]
+    public void A_renewal_reminder_is_due_once_per_period_and_only_while_renewing()
+    {
+        var s = Subscription.Start(Guid.NewGuid(), Month, Guid.NewGuid(), "sub_1", Now);
+        var window = TimeSpan.FromDays(3);
+        Assert.False(s.NeedsRenewalReminder(Now, window)); // 30 days away
+        var near = Now.AddDays(28);
+        Assert.True(s.NeedsRenewalReminder(near, window));
+        s.MarkRenewalReminded();
+        Assert.False(s.NeedsRenewalReminder(near, window)); // already told for this period
+        s.Renew(Month, Guid.NewGuid(), Now.AddDays(30));
+        Assert.True(s.NeedsRenewalReminder(Now.AddDays(58), window)); // the next period is announced again
+        s.Cancel(Now.AddDays(58));
+        Assert.False(s.NeedsRenewalReminder(Now.AddDays(58), window)); // stopped: nothing will be charged
+
+        var week = Subscription.Start(Guid.NewGuid(), Week, Guid.NewGuid(), null, Now);
+        Assert.False(week.NeedsRenewalReminder(Now.AddDays(6), window)); // one-off plans never renew
+    }
+
+    [Fact]
+    public void A_payment_records_the_terms_version_seen()
+    {
+        Assert.Equal(2, Payment.Create(Guid.NewGuid(), Month, "k", Now, termsVersion: 2).TermsVersion);
     }
 }

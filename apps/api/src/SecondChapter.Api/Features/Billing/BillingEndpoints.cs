@@ -40,18 +40,30 @@ public static class BillingEndpoints
         return app;
     }
 
+    /// <summary>Prices include GST (<see cref="PlanScreen.PricesIncludeGst"/>).</summary>
     public sealed record PlanView(string Code, int Days, bool Recurring, long PricePaise, string Currency, IReadOnlyList<string> Unlocks);
-    public sealed record CurrentPlan(Guid Id, string PlanCode, string Status, bool AutoRenew, DateTimeOffset StartedAt, DateTimeOffset EndsAt);
-    public sealed record PlanScreen(bool Available, IReadOnlyList<PlanView> Plans, int LiveMatchingProfiles, IReadOnlyList<string> AlwaysFree, CurrentPlan? Current);
-    public sealed record CheckoutRequest(string? Plan);
+
+    /// <summary>NextRenewalAt and NextRenewalPaise are set only while the plan renews automatically.</summary>
+    public sealed record CurrentPlan(Guid Id, string PlanCode, string Status, bool AutoRenew, DateTimeOffset StartedAt, DateTimeOffset EndsAt,
+        DateTimeOffset? NextRenewalAt, long? NextRenewalPaise);
+
+    /// <summary>
+    /// Everything the member needs before paying (FR-80). The app renders the terms from these values, so the clauses always
+    /// match the real price; <c>TermsVersion</c> must be echoed back at checkout.
+    /// </summary>
+    public sealed record PlanScreen(bool Available, IReadOnlyList<PlanView> Plans, int LiveMatchingProfiles, IReadOnlyList<string> AlwaysFree, CurrentPlan? Current,
+        bool FreePlusForAll, bool PricesIncludeGst, int TermsVersion, int ReplyGuaranteeDays, int ReplyGuaranteeMinContacts, int RenewalReminderDays);
+
+    public sealed record CheckoutRequest(string? Plan, int? TermsVersion);
     public sealed record CheckoutView(Guid PaymentId, string KeyId, string? OrderId, string? SubscriptionId, long AmountPaise, string Currency, string PlanCode);
     public sealed record ConfirmRequest(Guid PaymentId, string? GatewayPaymentId, string? Signature);
     public sealed record AdminPayment(Guid Id, Guid MemberId, string PlanCode, long AmountPaise, long RefundedPaise, string Status, string? GatewayPaymentId,
         DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid? SubscriptionId);
     public sealed record RefundRequest(long? AmountPaise, string? Reason);
     public sealed record ExtendRequest(int Days, string? Reason);
+    /// <summary>SuggestedExtensionDays: the policy remedy, one more period of the same plan (docs/billing/plan-terms.md).</summary>
     public sealed record GuaranteeRow(Guid MemberId, string MemberName, Guid SubscriptionId, string PlanCode, DateTimeOffset StartedAt, int ContactsMade,
-        int Replies, Guid? LastPaymentId);
+        int Replies, Guid? LastPaymentId, int SuggestedExtensionDays);
 
     /// <summary>The honest list: only unlocks whose feature flag is on.</summary>
     private static IReadOnlyList<string> Unlocks(FeatureFlags f) =>
@@ -66,12 +78,21 @@ public static class BillingEndpoints
         var current = await db.Subscriptions.AsNoTracking().Where(s => s.MemberId == memberId && s.EndsAt > now
             && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Cancelled)).OrderByDescending(s => s.EndsAt).FirstOrDefaultAsync(ct);
         var unlocks = Unlocks(f);
+        var o = billing.Value;
+        var renews = current is { Status: SubscriptionStatus.Active, AutoRenew: true };
         return new PlanScreen(
-            f.PaidPlans && unlocks.Count > 0,
-            billing.Value.Plans().Select(p => new PlanView(p.Code, p.Days, p.Recurring, p.PricePaise, "INR", unlocks)).ToList(),
+            f.PaidPlans && !f.FreePlusForAll && unlocks.Count > 0,
+            o.Plans().Select(p => new PlanView(p.Code, p.Days, p.Recurring, p.PricePaise, "INR", unlocks)).ToList(),
             await discovery.IsClearToMatchAsync(memberId, ct) ? await discovery.LiveMatchingCountAsync(me, ct) : 0,
             ["chat_with_matches", "likes", "requests_tracker", "reveal_ladder", $"daily_suggestions_{f.FreeDailySuggestions}"],
-            current is null ? null : new CurrentPlan(current.Id, current.PlanCode, SecondChapter.Api.Features.Profile.ProfileProjection.Snake(current.Status), current.AutoRenew, current.StartedAt, current.EndsAt));
+            current is null ? null : new CurrentPlan(current.Id, current.PlanCode, SecondChapter.Api.Features.Profile.ProfileProjection.Snake(current.Status), current.AutoRenew,
+                current.StartedAt, current.EndsAt, renews ? current.EndsAt : null, renews ? o.Find(current.PlanCode)?.PricePaise : null),
+            f.FreePlusForAll && f.ExtraSuggestions,
+            PricesIncludeGst: true,
+            o.TermsVersion,
+            ReplyGuaranteeWindowDays,
+            o.GuaranteeMinContacts,
+            o.RenewalReminderDays);
     }
 
     private static async Task<IResult> PlansAsync(HttpContext http, AppDbContext db, DiscoveryService discovery, IOptions<BillingOptions> billing,
@@ -82,9 +103,20 @@ public static class BillingEndpoints
         IOptions<BillingOptions> billing, IOptions<FeatureFlags> flags, TimeProvider clock, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
+        if (flags.Value.FreePlusForAll)
+        {
+            return ApiErrors.Problem(StatusCodes.Status409Conflict, "plus_free_now", "Plus is free for everyone right now. There is nothing to pay.");
+        }
+
         if (!flags.Value.PaidPlans || Unlocks(flags.Value).Count == 0)
         {
             return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, "plans_unavailable", "Plans are not available right now.");
+        }
+
+        if (r.TermsVersion != billing.Value.TermsVersion)
+        {
+            // The member must have seen the current price and renewal terms; the app reloads the plan screen.
+            return ApiErrors.Problem(StatusCodes.Status409Conflict, "terms_changed", "The plan terms have changed. Please read them again.");
         }
 
         var plan = billing.Value.Find(r.Plan);
@@ -106,7 +138,7 @@ public static class BillingEndpoints
             return TypedResults.Ok(new CheckoutView(existing.Id, gateway.KeyId, existing.GatewayOrderId, existing.GatewaySubscriptionId, existing.AmountPaise, "INR", existing.PlanCode));
         }
 
-        var payment = Payment.Create(me.Id, plan, key, clock.GetUtcNow());
+        var payment = Payment.Create(me.Id, plan, key, clock.GetUtcNow(), billing.Value.TermsVersion);
         var checkout = plan.Recurring
             ? await gateway.CreateSubscriptionAsync(payment.Id, plan.Code, ct)
             : await gateway.CreateOrderAsync(payment.Id, plan.PricePaise, ct);
@@ -312,7 +344,17 @@ public static class BillingEndpoints
     /// FR-81 (applied by hand): paying members who contacted verified, active members and got no reply within 14
     /// days. A reply is an accepted/declined like or number request, or a message back in the same match.
     /// </summary>
-    private static async Task<IResult> ReplyGuaranteeAsync(AppDbContext db, DiscoveryService discovery, IOptions<FeatureFlags> flags, TimeProvider clock, CancellationToken ct)
+    /// <summary>Reply guarantee window (CLAUDE.md: no reply within 14 days).</summary>
+    public const int ReplyGuaranteeWindowDays = 14;
+
+    /// <summary>
+    /// FR-81 report (policy: docs/billing/plan-terms.md). A paid period qualifies when, in its first 14 days, the member
+    /// contacted at least <c>Billing:GuaranteeMinContacts</c> different verified, active people (a like, a number request,
+    /// or a first message to a match) and none of them replied within 14 days (accepted, declined or wrote back all
+    /// count as replies). Periods already extended or refunded are left out: the remedy is once per paid period.
+    /// </summary>
+    private static async Task<IResult> ReplyGuaranteeAsync(AppDbContext db, DiscoveryService discovery, IOptions<FeatureFlags> flags,
+        IOptions<BillingOptions> billing, TimeProvider clock, CancellationToken ct)
     {
         if (!flags.Value.ReplyGuarantee)
         {
@@ -320,30 +362,37 @@ public static class BillingEndpoints
         }
 
         var now = clock.GetUtcNow();
-        var cutoff = now.AddDays(-14);
+        var window = TimeSpan.FromDays(ReplyGuaranteeWindowDays);
+        var cutoff = now - window;
+        var minContacts = Math.Max(1, billing.Value.GuaranteeMinContacts);
         var subs = await db.Subscriptions.AsNoTracking()
-            .Where(s => s.Status != SubscriptionStatus.Refunded && s.StartedAt <= cutoff && s.EndsAt > now.AddDays(-30)).ToListAsync(ct);
+            .Where(s => s.Status != SubscriptionStatus.Refunded && s.ExtendedDays == 0 && s.LastPaymentId != null
+                && s.StartedAt <= cutoff && s.EndsAt > now.AddDays(-30)).ToListAsync(ct);
         var visible = discovery.Visible().Select(m => m.Id);
         var rows = new List<GuaranteeRow>();
         foreach (var s in subs)
         {
+            var windowEnd = s.StartedAt + window;
             var requests = await db.Requests.AsNoTracking()
-                .Where(r => r.FromMemberId == s.MemberId && r.Kind != RequestKind.Message && r.SentAt >= s.StartedAt && r.SentAt <= cutoff && visible.Contains(r.ToMemberId))
+                .Where(r => r.FromMemberId == s.MemberId && r.Kind != RequestKind.Message && r.SentAt >= s.StartedAt && r.SentAt <= windowEnd && visible.Contains(r.ToMemberId))
                 .ToListAsync(ct);
-            var myMessages = await db.Messages.AsNoTracking().Where(m => m.SenderId == s.MemberId && m.SentAt >= s.StartedAt && m.SentAt <= cutoff)
+            var myMessages = await db.Messages.AsNoTracking().Where(m => m.SenderId == s.MemberId && m.SentAt >= s.StartedAt && m.SentAt <= windowEnd)
                 .Select(m => new { m.MatchId, m.SentAt }).ToListAsync(ct);
-            var contacts = requests.Count + myMessages.Select(m => m.MatchId).Distinct().Count();
-            if (contacts == 0)
+            var matchIds = myMessages.Select(m => m.MatchId).Distinct().ToList();
+            var others = await db.Matches.AsNoTracking().Where(m => matchIds.Contains(m.Id))
+                .Select(m => new { m.Id, Other = m.MemberA == s.MemberId ? m.MemberB : m.MemberA }).ToDictionaryAsync(m => m.Id, m => m.Other, ct);
+            var people = requests.Select(r => r.ToMemberId).Concat(others.Values).Distinct().ToList();
+            if (people.Count < minContacts)
             {
                 continue;
             }
 
-            var replies = requests.Count(r => r.RespondedAt is { } at && at - r.SentAt <= TimeSpan.FromDays(14)
+            var replies = requests.Count(r => r.RespondedAt is { } at && at - r.SentAt <= window
                 && r.Status is RequestStatus.Accepted or RequestStatus.Declined);
             foreach (var conversation in myMessages.GroupBy(m => m.MatchId))
             {
                 var first = conversation.Min(m => m.SentAt);
-                if (await db.Messages.AnyAsync(m => m.MatchId == conversation.Key && m.SenderId != s.MemberId && m.SentAt >= first && m.SentAt <= first.AddDays(14), ct))
+                if (await db.Messages.AnyAsync(m => m.MatchId == conversation.Key && m.SenderId != s.MemberId && m.SentAt >= first && m.SentAt <= first + window, ct))
                 {
                     replies++;
                 }
@@ -352,7 +401,8 @@ public static class BillingEndpoints
             if (replies == 0)
             {
                 var name = await db.MemberProfiles.Where(p => p.MemberId == s.MemberId).Select(p => p.Name).SingleOrDefaultAsync(ct);
-                rows.Add(new GuaranteeRow(s.MemberId, name ?? "(no name)", s.Id, s.PlanCode, s.StartedAt, contacts, 0, s.LastPaymentId));
+                rows.Add(new GuaranteeRow(s.MemberId, name ?? "(no name)", s.Id, s.PlanCode, s.StartedAt, people.Count, 0, s.LastPaymentId,
+                    billing.Value.Find(s.PlanCode)?.Days ?? 7));
             }
         }
 

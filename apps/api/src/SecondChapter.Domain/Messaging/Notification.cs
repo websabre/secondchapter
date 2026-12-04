@@ -19,6 +19,9 @@ public sealed class Notification
         public const string ReportOutcome = "report_outcome";
         public const string SupportReply = "support_reply";
         public const string SafetyWarning = "safety_warning";
+
+        /// <summary>System event (no actor): an automatic renewal is due soon.</summary>
+        public const string PlanRenewing = "plan_renewing";
     }
 
     public static class Targets
@@ -29,6 +32,7 @@ public sealed class Notification
         public const string Photo = "photo";
         public const string Report = "report";
         public const string Ticket = "ticket";
+        public const string Plan = "plan";
     }
 
     public Guid Id { get; private set; }

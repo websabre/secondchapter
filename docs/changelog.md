@@ -1,5 +1,27 @@
 # Changelog
 
+## Plan terms (2026-12-04)
+
+- **Prices, GST included:**
+  - Plus monthly is ₹399 and renews automatically until stopped;
+  - Plus week is ₹99 and is one-off.
+- **Before payment** the plan screen shows every clause, filled with the real price: renewal, the 3-day
+  reminder, stop at any time, refunds, the reply guarantee and what deletion means.
+- **Terms are versioned.** Checkout refuses an out-of-date version, and each payment records the version it
+  was made under. Migration `PlanTerms`.
+- **Pilot: Plus is free for everyone** (`FEATURE_FREE_PLUS_FOR_ALL`). The plan screen says so and checkout is
+  closed.
+- **Renewal reminder** in the app 3 days before each monthly renewal. It opens the plan screen with the date
+  and amount.
+- **Fixed: deleting an account now cancels a running Razorpay subscription** before any data is removed.
+  Before this, a deleted member could have kept being charged.
+- **Reply guarantee:**
+  - at least 3 different people contacted, none of whom replied;
+  - the suggested remedy is one more period free (pre-filled in the admin console), or a full refund if
+    the member prefers;
+  - once per paid period.
+- Policy: `docs/billing/plan-terms.md`.
+
 ## M9 — Pilot (2026-12-03)
 
 - **Analytics funnel:** waitlist, then sign-up, verification sent, verified, first match, first message,

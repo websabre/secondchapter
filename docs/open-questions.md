@@ -62,21 +62,29 @@ the date and decision.
 - [ ] Backup key custody: who holds the offline `age` private key, and where the second copy lives.
 - [ ] Breach-response roles and contacts (`docs/security/breach-response.md`).
 
-## Raised in M7 (payments)
+## Raised in M7 (payments), updated 2026-12-04
 
-- [ ] Prices for Plus (monthly, recurring) and Plus week (one-off). Placeholders ₹499 and ₹149 are in config
-      only and must not ship. GST shown inclusive or extra?
-- [ ] What Plus unlocks. Built: 25 daily suggestions instead of 10, and the reply guarantee. Chat with
-      matches, likes, requests and the Reveal Ladder stay free. Anything else?
-- [ ] Free Plus for women (or for everyone) during the pilot?
-- [ ] Monthly plan auto-renews through a Razorpay subscription (UPI AutoPay or card mandate). Confirm, or
-      sell only one-off periods.
-- [ ] Reply guarantee wording and remedy: extend by how many days, or refund? (Staff do it by hand in the
-      pilot.)
-- [ ] Refund policy text and who may refund (today: admin role only; support may extend).
+- [ ] **Google Play billing (blocks charging in the Play app).** Play's Payments policy requires Google Play
+      Billing for in-app digital subscriptions. In India, an alternative system such as Razorpay may be offered
+      **alongside** Play Billing as a user choice, not instead of it, with a lower Play fee when the member picks
+      the alternative. Razorpay alone would likely be refused at review. Options:
+      (a) Play Billing plus Razorpay as user choice (recommended: the Razorpay work is kept, and Play's alternative
+          billing APIs and UX rules apply);
+      (b) Play Billing only.
+      The pilot is not blocked, because Plus is free and checkout is closed. Decide before paid plans start;
+      either way it is about a milestone of work.
+- [ ] Confirm the reading of "keep it for everyone": **Plus free for everyone during the pilot** (built as
+      `FEATURE_FREE_PLUS_FOR_ALL`, on in the production example). How long is the pilot, and how much notice
+      before charging starts (14 days proposed)?
+- [ ] Counsel: the refund table and the 48-hour window for unwanted renewals (`docs/billing/plan-terms.md`),
+      under the e-commerce consumer rules and RBI e-mandate rules.
+- [ ] GST tax invoices: are Razorpay's enough, or must the app issue them (GSTIN, SAC, tax split)? Ask the CA.
+- [ ] Price changes for existing monthly members: keep their old price (simplest with Razorpay plans), or
+      re-authorise?
+- [ ] Razorpay: switch on the pre-debit notice for subscriptions, and register the live webhook. The account,
+      KYC and keys are done (owner, 2026-12-04).
 - [ ] Payment records after account deletion: today they are deleted with the member. Tax law may require
       keeping invoices (counsel).
-- [ ] Razorpay account, KYC, test and live keys, webhook secret and the monthly plan id.
 
 ## Raised in M4–M6
 
@@ -153,6 +161,21 @@ the date and decision.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-04 — Prices include GST: Plus monthly ₹399 (renews automatically, stop any time), Plus week ₹99
+  (one-off). All renewal, cancellation and refund clauses are shown before payment, from versioned terms
+  (`docs/billing/plan-terms.md`, version 1).
+- 2026-12-04 — Plus unlocks stay as built (25 daily suggestions, reply guarantee). AI analysis and suggestions
+  for better matches come later as a new unlock.
+- 2026-12-04 — No gender-based pricing. During the pilot Plus is free for everyone.
+- 2026-12-04 — Reply guarantee (lead engineer's proposal, owner delegated): 3 different verified, active people
+  contacted in the first 14 days with no reply. The remedy is one more period free, or a full refund if
+  preferred. Once per paid period, handled by hand in the pilot.
+- 2026-12-04 — Refunds: full for errors and duplicates, or an unwanted renewal raised within 48 hours, or the
+  reply guarantee. No partial refunds otherwise. Deleting an account stops renewal at once, with no refund of
+  unused days.
+- 2026-12-04 — Razorpay: the company is registered, KYC is done and the keys are ready. Alternatives are kept in
+  mind if Play requires them (see the open question on Play billing).
 
 - 2026-12-02 — Rung 3 (last name and phone) and the FR-51 "number request" are the same thing: a number
   request asks to open rung 3 and shows in the request tracker.

@@ -98,6 +98,7 @@ String label(AppLocalizations l10n, String key) => switch (key) {
       'n_report_outcome' => l10n.n_report_outcome,
       'n_support_reply' => l10n.n_support_reply,
       'n_safety_warning' => l10n.n_safety_warning,
+      'n_plan_renewing' => l10n.n_plan_renewing,
       'rr_fake_profile' => l10n.rr_fake_profile,
       'rr_scam_or_money' => l10n.rr_scam_or_money,
       'rr_harassment' => l10n.rr_harassment,

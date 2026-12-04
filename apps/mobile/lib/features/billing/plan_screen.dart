@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
+import '../../services/api_client.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
@@ -56,10 +57,17 @@ class _PlanScreenState extends State<PlanScreen> {
   Future<void> _buy(Map<String, dynamic> plan) => _run(() async {
         final l10n = AppLocalizations.of(context);
         final state = AppScope.read(context);
-        final after = await state.buy(plan['code'] as String, label(l10n, 'plan_${plan['code']}'));
-        if (after == null) return l10n.planPaymentCancelled;
-        setState(() => _screen = after);
-        return l10n.planPaid;
+        try {
+          final after = await state.buy(plan['code'] as String, label(l10n, 'plan_${plan['code']}'),
+              termsVersion: _screen!['termsVersion'] as int? ?? 1);
+          if (after == null) return l10n.planPaymentCancelled;
+          setState(() => _screen = after);
+          return l10n.planPaid;
+        } on ApiException catch (e) {
+          // Terms or prices changed while this screen was open: show the new ones before anyone pays.
+          if (e.code == 'terms_changed' || e.code == 'plus_free_now') await _load();
+          rethrow;
+        }
       });
 
   Future<void> _cancel() => _run(() async {
@@ -68,6 +76,60 @@ class _PlanScreenState extends State<PlanScreen> {
         setState(() => _screen = after);
         return l10n.planCancelled(_date((after['current'] as Map<String, dynamic>)['endsAt'] as String));
       });
+
+  /// The clauses, filled from the server's values so they always match the real price and rules.
+  Widget _terms(AppLocalizations l10n, ThemeData theme, Map<String, dynamic> s) {
+    final plans = (s['plans'] as List).cast<Map<String, dynamic>>();
+    final monthly = plans.where((p) => p['recurring'] == true).firstOrNull;
+    final lines = [
+      if (monthly != null) l10n.planTermRenew(_rupees(monthly['pricePaise'] as num)),
+      if (monthly != null) l10n.planTermReminder(s['renewalReminderDays'] as int? ?? 3),
+      l10n.planTermStop,
+      l10n.planTermRenewalRefund,
+      l10n.planTermNoPartial,
+      if (plans.any((p) => (p['unlocks'] as List).contains('reply_guarantee')))
+        l10n.planTermGuarantee(s['replyGuaranteeMinContacts'] as int? ?? 3, s['replyGuaranteeDays'] as int? ?? 14),
+      l10n.planTermErrors,
+      l10n.planTermDelete,
+    ];
+    return Card(
+      key: const Key('plan-terms'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l10n.planTermsTitle, style: theme.textTheme.titleLarge),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const ExcludeSemantics(child: Text('•  ')),
+                Expanded(child: Text(line)),
+              ]),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _freeCard(AppLocalizations l10n, ThemeData theme, Map<String, dynamic> s) {
+    final plans = {for (final p in (s['plans'] as List).cast<Map<String, dynamic>>()) p['code'] as String: p};
+    final unlocks = (plans.values.firstOrNull?['unlocks'] as List?)?.cast<String>() ?? const <String>[];
+    return Card(
+      key: const Key('plan-free'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l10n.planFreeTitle, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 8),
+          Text(l10n.planFreeBody(_rupees(plans['plus_month']?['pricePaise'] as num? ?? 0), _rupees(plans['plus_week']?['pricePaise'] as num? ?? 0))),
+          const SizedBox(height: 8),
+          Text(l10n.planUnlocks, style: theme.textTheme.titleMedium),
+          for (final u in unlocks)
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.check_circle_outline, semanticLabel: ''), title: Text(_feature(l10n, u))),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +159,11 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text(l10n.planCurrent(label(l10n, 'plan_${current['planCode']}')), style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
-                  Text(current['autoRenew'] == true ? l10n.planRenews(_date(current['endsAt'] as String)) : l10n.planEnds(_date(current['endsAt'] as String))),
+                  Text(current['nextRenewalAt'] is String
+                      ? l10n.planRenewsFor(_date(current['nextRenewalAt'] as String), _rupees(current['nextRenewalPaise'] as num))
+                      : current['autoRenew'] == true
+                          ? l10n.planRenews(_date(current['endsAt'] as String))
+                          : l10n.planEnds(_date(current['endsAt'] as String))),
                   if (current['autoRenew'] == true) ...[
                     const SizedBox(height: 12),
                     OutlinedButton(key: const Key('plan-cancel'), onPressed: _busy ? null : _cancel, child: Text(l10n.planCancel)),
@@ -105,9 +171,11 @@ class _PlanScreenState extends State<PlanScreen> {
                 ]),
               ),
             )
+          else if (s['freePlusForAll'] == true)
+            _freeCard(l10n, theme, s)
           else if (s['available'] != true)
             Text(l10n.planNotAvailable, key: const Key('plan-unavailable'))
-          else
+          else ...[
             for (final p in (s['plans'] as List).cast<Map<String, dynamic>>())
               Card(
                 key: Key('plan-${p['code']}'),
@@ -126,11 +194,15 @@ class _PlanScreenState extends State<PlanScreen> {
                     FilledButton(
                       key: Key('plan-buy-${p['code']}'),
                       onPressed: _busy ? null : () => _buy(p),
-                      child: Text(l10n.planBuy(_rupees(p['pricePaise'] as num))),
+                      child: Text(p['recurring'] == true
+                          ? l10n.planBuyRecurring(_rupees(p['pricePaise'] as num))
+                          : l10n.planBuy(_rupees(p['pricePaise'] as num))),
                     ),
                   ]),
                 ),
               ),
+            _terms(l10n, theme, s),
+          ],
           const Divider(height: 32),
           Text(l10n.planAlwaysFree, style: theme.textTheme.titleLarge),
           for (final f in (s['alwaysFree'] as List).cast<String>())

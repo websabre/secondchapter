@@ -29,10 +29,11 @@ void main() {
     await openPlans(tester, h);
 
     await seen(tester, find.text('12 verified, active profiles match your filters right now.'));
-    await seen(tester, find.textContaining('₹499 a month. Renews until you stop it'));
+    await seen(tester, find.text('₹399 a month, GST included. Renews automatically every month until you stop it.'));
     await seen(tester, find.descendant(of: find.byKey(const Key('plan-plus_month')), matching: find.text('25 suggestions a day')));
-    await seen(tester, find.text('Pay ₹499'));
-    await seen(tester, find.text('₹149 for 7 days. Does not renew.'));
+    await seen(tester, find.text('Pay ₹399 · renews monthly'));
+    await seen(tester, find.text('₹99 for 7 days, GST included. Does not renew.'));
+    await seen(tester, find.text('Pay ₹99'));
     await seen(tester, find.text('Chat with your matches'));
     await seen(tester, find.text('10 suggestions a day'));
     expect(h.payments.opened, isEmpty);
@@ -48,6 +49,8 @@ void main() {
     expect(h.api.lastConfirm, {'paymentId': 'p-1', 'gatewayPaymentId': 'pay_1', 'signature': 'sig_1'});
     expect(find.text('Payment received. Plus is on.'), findsOneWidget);
     expect(find.byKey(const Key('plan-current')), findsOneWidget);
+    expect(h.api.checkoutTermsVersions.single, 1);
+    expect(find.text('Renews on Jan 2, 2027 for ₹399'), findsOneWidget);
 
     await tapKey(tester, 'plan-cancel');
     expect(find.textContaining('Renewal stopped. You keep Plus until'), findsOneWidget);
@@ -81,7 +84,59 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openPlans(tester, h);
-    expect(find.text('₹499 చెల్లించండి'), findsOneWidget);
+    expect(find.text('₹99 చెల్లించండి'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every clause is shown before paying, with the real price filled in', (tester) async {
+    final h = verified();
+    await openPlans(tester, h);
+    await seen(tester, find.text('Before you pay'));
+    for (final clause in [
+      'Plus monthly renews automatically every 30 days at ₹399, GST included, until you stop it.',
+      'We remind you in the app 3 days before each renewal.',
+      'Stop renewal any time with one tap on this screen. You keep Plus until the end of the period you paid for.',
+      "Charged for a renewal you didn't want? Ask support within 48 hours and we refund that renewal in full.",
+      "Otherwise we don't refund part of a period. Plus week never renews.",
+      'Reply guarantee: if you contact at least 3 verified, active members in your first 14 days and none of them replies, you get one more period free, or a full refund if you prefer. Ask support.',
+      "Charged twice or by mistake, or paid and Plus didn't start? We refund in full.",
+      'If you delete your account, renewal stops at once. Unused days are not refunded.',
+    ]) {
+      await seen(tester, find.text(clause));
+    }
+  });
+
+  testWidgets('if the terms changed while the screen was open, nothing is paid and the new terms load', (tester) async {
+    final h = verified();
+    await openPlans(tester, h);
+    h.api.termsVersion = 2;
+    await tapKey(tester, 'plan-buy-plus_week');
+    expect(h.payments.opened, isEmpty);
+    expect(find.text('The plan terms have changed. Please read them again before paying.'), findsOneWidget);
+    await tapKey(tester, 'plan-buy-plus_week'); // the reloaded screen carries version 2
+    expect(h.api.checkoutTermsVersions, [1, 2]);
+    expect(h.payments.opened, hasLength(1));
+  });
+
+  testWidgets('during the pilot Plus is free for everyone and nothing can be bought', (tester) async {
+    final h = verified()..api.freePlusForAll = true;
+    await openPlans(tester, h);
+    expect(find.text('Plus is free for everyone during the pilot'), findsOneWidget);
+    await seen(tester, find.textContaining('After the pilot, Plus will cost ₹399 a month or ₹99 a week, GST included.'));
+    expect(find.byKey(const Key('plan-buy-plus_month')), findsNothing);
+    expect(find.byKey(const Key('plan-buy-plus_week')), findsNothing);
+    expect(find.byKey(const Key('plan-terms')), findsNothing);
+  });
+
+  testWidgets('the renewal reminder opens the plan screen', (tester) async {
+    final h = verified();
+    h.api.notifications.add({'id': 'n-renew', 'type': 'plan_renewing', 'targetType': 'plan', 'targetId': 's1', 'read': false, 'createdAt': '2026-12-30T00:00:00Z', 'actor': null});
+    await tester.pumpWidget(h.app);
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'open-notifications');
+    await tester.tap(find.text('Your Plus renews soon. See the date and amount, or stop renewal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Plans'), findsWidgets);
+    expect(find.byKey(const Key('plan-live-count')), findsOneWidget);
   });
 }

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SecondChapter.Application.Abstractions;
 using SecondChapter.Domain.Billing;
+using SecondChapter.Infrastructure.Persistence;
 
 namespace SecondChapter.Infrastructure.Billing;
 
@@ -28,9 +30,22 @@ public sealed class BillingOptions
     /// <summary>Razorpay plan id (dashboard) for the recurring monthly plan.</summary>
     public string MonthlyGatewayPlanId { get; set; } = string.Empty;
 
-    /// <summary>TODO(owner): real prices in paise. These defaults are placeholders, not decided prices.</summary>
-    public long PlusMonthPricePaise { get; set; } = 49900;
-    public long PlusWeekPricePaise { get; set; } = 14900;
+    /// <summary>Prices in paise, GST included (owner decision 2026-12-04: ₹399 a month, ₹99 a week).</summary>
+    public long PlusMonthPricePaise { get; set; } = 39900;
+    public long PlusWeekPricePaise { get; set; } = 9900;
+
+    /// <summary>
+    /// Version of the plan terms shown before payment (docs/billing/plan-terms.md). Raise it whenever the price,
+    /// renewal, cancellation or refund wording changes: checkout then refuses an older version, so no one pays
+    /// under terms they did not see.
+    /// </summary>
+    public int TermsVersion { get; set; } = 1;
+
+    /// <summary>Days before an automatic renewal that the member gets an in-app reminder.</summary>
+    public int RenewalReminderDays { get; set; } = 3;
+
+    /// <summary>Reply guarantee: contacts (distinct verified, active people) needed in the window before it applies.</summary>
+    public int GuaranteeMinContacts { get; set; } = 3;
 
     public IReadOnlyList<Plan> Plans() =>
     [
@@ -51,6 +66,12 @@ public sealed class FeatureFlags
 
     /// <summary>Plans can be bought at all.</summary>
     public bool PaidPlans { get; set; } = true;
+
+    /// <summary>
+    /// Pilot: everyone gets Plus at no charge, regardless of gender (owner decision 2026-12-04). While on, the plan
+    /// screen says so and checkout is closed, so no one pays for what is free.
+    /// </summary>
+    public bool FreePlusForAll { get; set; }
 
     /// <summary>Plus: more daily suggestions.</summary>
     public bool ExtraSuggestions { get; set; } = true;
@@ -191,6 +212,29 @@ public sealed class FakePaymentGateway(IOptions<BillingOptions> options) : IPaym
         RazorpaySignatures.Parse(options.Value.WebhookSecret, rawBody, signature, eventIdHeader);
 }
 
+/// <summary>
+/// Account deletion (FR-70): stop every automatic renewal at the gateway before our records go, so a deleted member is
+/// never charged again. Runs first in <see cref="Jobs.MemberDeletionJob"/>; if the gateway cannot be reached the job fails
+/// and the hourly sweep retries it (and the failed-job alert fires), still well inside 24 hours.
+/// </summary>
+internal sealed class BillingMemberEraser(AppDbContext db, IPaymentGateway gateway, TimeProvider clock, ILogger<BillingMemberEraser> logger)
+    : Jobs.IMemberDataEraser
+{
+    public async Task EraseAsync(Guid memberId, CancellationToken cancellationToken)
+    {
+        var renewing = await db.Subscriptions
+            .Where(s => s.MemberId == memberId && s.Status == SubscriptionStatus.Active && s.GatewaySubscriptionId != null)
+            .ToListAsync(cancellationToken);
+        foreach (var s in renewing)
+        {
+            await gateway.CancelSubscriptionAsync(s.GatewaySubscriptionId!, cancellationToken);
+            s.Cancel(clock.GetUtcNow());
+            await db.SaveChangesAsync(cancellationToken); // recorded one by one, so a retry never cancels twice
+            logger.LogInformation("Cancelled gateway subscription {SubscriptionId} for a deleted member", s.Id);
+        }
+    }
+}
+
 public static class BillingRegistration
 {
     public static IServiceCollection AddBilling(this IServiceCollection services, IConfiguration configuration, IHostEnvironment env)
@@ -217,6 +261,7 @@ public static class BillingRegistration
             services.AddSingleton<IPaymentGateway>(sp => sp.GetRequiredService<FakePaymentGateway>());
         }
 
+        services.AddScoped<Jobs.IMemberDataEraser, BillingMemberEraser>();
         return services;
     }
 }

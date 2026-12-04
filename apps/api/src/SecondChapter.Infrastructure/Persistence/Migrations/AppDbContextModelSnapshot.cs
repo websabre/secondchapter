@@ -297,6 +297,12 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<int>("TermsVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("terms_version");
+
                     b.HasKey("Id")
                         .HasName("pk_payments");
 
@@ -382,6 +388,10 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("plan_code");
 
+                    b.Property<DateTimeOffset?>("RenewalRemindedFor")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("renewal_reminded_for");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
@@ -397,6 +407,9 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("MemberId", "Status")
                         .HasDatabaseName("ix_subscriptions_member_id_status");
+
+                    b.HasIndex("Status", "EndsAt")
+                        .HasDatabaseName("ix_subscriptions_status_ends_at");
 
                     b.ToTable("subscriptions", (string)null);
                 });

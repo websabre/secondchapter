@@ -2440,7 +2440,8 @@
       },
       "CheckoutRequest": {
         "required": [
-          "plan"
+          "plan",
+          "termsVersion"
         ],
         "type": "object",
         "properties": {
@@ -2449,6 +2450,15 @@
               "null",
               "string"
             ]
+          },
+          "termsVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -2651,7 +2661,9 @@
           "status",
           "autoRenew",
           "startedAt",
-          "endsAt"
+          "endsAt",
+          "nextRenewalAt",
+          "nextRenewalPaise"
         ],
         "type": "object",
         "properties": {
@@ -2675,6 +2687,22 @@
           "endsAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "nextRenewalAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextRenewalPaise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -3956,7 +3984,13 @@
           "plans",
           "liveMatchingProfiles",
           "alwaysFree",
-          "current"
+          "current",
+          "freePlusForAll",
+          "pricesIncludeGst",
+          "termsVersion",
+          "replyGuaranteeDays",
+          "replyGuaranteeMinContacts",
+          "renewalReminderDays"
         ],
         "type": "object",
         "properties": {
@@ -3992,6 +4026,44 @@
                 "$ref": "#/components/schemas/CurrentPlan"
               }
             ]
+          },
+          "freePlusForAll": {
+            "type": "boolean"
+          },
+          "pricesIncludeGst": {
+            "type": "boolean"
+          },
+          "termsVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "replyGuaranteeDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "replyGuaranteeMinContacts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "renewalReminderDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

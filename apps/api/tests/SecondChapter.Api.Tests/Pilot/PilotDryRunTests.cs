@@ -106,7 +106,7 @@ public class PilotDryRunTests(ApiFixture fixture)
         {
             var plans = await p.Client.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
             Assert.Equal(5, plans.GetProperty("liveMatchingProfiles").GetInt32() + 1); // four others not yet matched with, plus the match
-            var req = new HttpRequestMessage(HttpMethod.Post, "/v1/billing/checkout") { Content = JsonContent.Create(new { plan = "plus_week" }) };
+            var req = new HttpRequestMessage(HttpMethod.Post, "/v1/billing/checkout") { Content = JsonContent.Create(new { plan = "plus_week", termsVersion = 1 }) };
             req.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString("N"));
             var checkout = await Json(await p.Client.Http.SendAsync(req));
             var order = checkout.GetProperty("orderId").GetString()!;

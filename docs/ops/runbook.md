@@ -133,16 +133,30 @@ Console: **Support**. Tickets are numbered **SC-…**. The member was promised a
 
 Console: **Billing**. Support may **extend** a plan; only admins may **refund**.
 
-- **Reply guarantee.** The Reply guarantee table lists paying members who contacted someone but got no reply
-  within 14 days. Extend their plan by the agreed number of days (TODO(owner): the remedy is still an open
-  question), or ask an admin to refund. Write the reason ("reply guarantee").
-- **Refunds** are sent through Razorpay and recorded. Enter the amount in rupees, or leave it empty to refund
-  what is left. Always give a reason.
+The policy is in `docs/billing/plan-terms.md`. Prices are ₹399 a month and ₹99 a week, GST included. During
+the pilot Plus is free for everyone, so there is nothing to refund until paid plans start.
+
+- **Reply guarantee.** The Reply guarantee table lists paid periods that qualify: at least 3 different verified,
+  active people contacted in the first 14 days, and none of them replied. The extension field is pre-filled with
+  one more period of the same plan (7 or 30 days); click Extend with the reason "reply guarantee". If the member
+  asks for money back instead, an admin refunds that payment in full. Once per paid period, and the row
+  disappears once applied. Members may raise it through a ticket. If they are not on the list, check the rules
+  with them kindly, because a decline counts as a reply.
+- **Refunds (admin).** Refund in full when:
+  - they were charged twice, charged by mistake, or paid and Plus didn't start;
+  - a renewal they didn't want was charged and they ask **within 48 hours** of it;
+  - it is the reply guarantee and they chose money back.
+
+  We don't refund part of a period otherwise. Explain that they keep Plus until it ends and that "Stop renewal"
+  prevents the next charge. Enter the amount in rupees, or leave it empty to refund what is left. Always give a
+  reason.
 - **"I paid but didn't get Plus."** Search Billing by member id. If the payment shows `paid`, Plus is
   active, so ask them to reopen the app. If it shows `created`, the payment didn't finish and they weren't
-  charged. If Razorpay shows a charge we don't have, escalate to an admin.
+  charged. If Razorpay shows a charge we don't have, escalate to an admin, who refunds it.
 - **Cancel** is one tap for the member (Plans, then "Stop renewal"). Paid days are kept. Staff don't cancel
-  on a member's behalf.
+  on a member's behalf. Deleting an account stops renewal automatically; unused days are not refunded.
+- **"Will I be charged without warning?"** No. The app sends a reminder 3 days before every monthly renewal,
+  and the plan screen always shows the next date and amount.
 
 ### Feedback
 

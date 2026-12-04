@@ -11,11 +11,11 @@
 @if (_error is not null) { <p class="error" role="alert">@_error</p> }
 
 <h2>Reply guarantee</h2>
-<p class="hint">Paying members who contacted someone but got no reply in their first 14 days. Extend their plan, or ask an admin to refund.</p>
+<p class="hint">Paying members who contacted at least 3 verified, active people in their first 14 days and got no reply from any of them. The remedy is one more period of the same plan, free; if the member asks for a refund instead, an admin refunds that payment in full. Once per paid period. See the runbook.</p>
 @if (_guarantee?.Value is { Count: > 0 } rows)
 {
     <table>
-        <thead><tr><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Started</th><th scope="col">Contacts</th><th scope="col">Replies</th><th scope="col">Extend</th></tr></thead>
+        <thead><tr><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Started</th><th scope="col">Contacts</th><th scope="col">Replies</th><th scope="col">Extend (suggested)</th></tr></thead>
         <tbody>
             @foreach (var g in rows)
             {
@@ -29,7 +29,7 @@
                         <form method="post" @onsubmit="Extend" @formname="@($"extend-{g.SubscriptionId}")" class="inline">
                             <AntiforgeryToken /><input type="hidden" name="SubscriptionId" value="@g.SubscriptionId" />
                             <label for="days-@g.SubscriptionId">Days</label>
-                            <input id="days-@g.SubscriptionId" name="Days" type="number" min="1" max="60" value="7" required />
+                            <input id="days-@g.SubscriptionId" name="Days" type="number" min="1" max="60" value="@g.SuggestedExtensionDays" required />
                             <input type="hidden" name="Reason" value="reply guarantee" />
                             <button type="submit">Extend</button>
                         </form>

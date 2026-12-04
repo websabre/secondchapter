@@ -22,7 +22,7 @@ public class BillingTests(ApiFixture fixture)
 {
     private static async Task<JsonElement> CheckoutAsync(Members.TestMember m, string plan, string? key = null)
     {
-        var req = new HttpRequestMessage(HttpMethod.Post, "/v1/billing/checkout") { Content = JsonContent.Create(new { plan }) };
+        var req = new HttpRequestMessage(HttpMethod.Post, "/v1/billing/checkout") { Content = JsonContent.Create(new { plan, termsVersion = 1 }) };
         req.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString("N"));
         return await Json(await m.Http.SendAsync(req));
     }
@@ -76,7 +76,7 @@ public class BillingTests(ApiFixture fixture)
         Assert.True(screen.GetProperty("available").GetBoolean());
         Assert.Equal(3, screen.GetProperty("liveMatchingProfiles").GetInt32());
         var week = screen.GetProperty("plans").EnumerateArray().Single(p => p.GetProperty("code").GetString() == "plus_week");
-        Assert.Equal(14900, week.GetProperty("pricePaise").GetInt64());
+        Assert.Equal(9900, week.GetProperty("pricePaise").GetInt64());
         Assert.Equal(["daily_suggestions_25", "reply_guarantee"], week.GetProperty("unlocks").EnumerateArray().Select(u => u.GetString()));
         Assert.Contains("chat_with_matches", screen.GetProperty("alwaysFree").EnumerateArray().Select(x => x.GetString()));
     }
@@ -159,7 +159,7 @@ public class BillingTests(ApiFixture fixture)
         var b = await CheckoutAsync(me, "plus_week", "key-1");
         Assert.Equal(a.GetProperty("paymentId").GetGuid(), b.GetProperty("paymentId").GetGuid());
 
-        var noKey = await me.Http.PostAsJsonAsync("/v1/billing/checkout", new { plan = "plus_week" });
+        var noKey = await me.Http.PostAsJsonAsync("/v1/billing/checkout", new { plan = "plus_week", termsVersion = 1 });
         Assert.Equal("idempotency_key_required", await CodeOf(noKey));
     }
 
@@ -184,7 +184,7 @@ public class BillingTests(ApiFixture fixture)
         var full = await Json(await admin.PostAsJsonAsync($"/admin/v1/billing/payments/{paymentId}/refund", new { reason = "reply guarantee" }));
         Assert.Equal("refunded", full.GetProperty("status").GetString());
 
-        Assert.Equal([5000L, 9900L], gateway.Refunds.Where(r => r.PaymentId == payId).Select(r => r.Paise));
+        Assert.Equal([5000L, 4900L], gateway.Refunds.Where(r => r.PaymentId == payId).Select(r => r.Paise));
         Assert.Equal(SubscriptionStatus.Refunded, Assert.Single(await SubsAsync(factory, me.Id)).Status);
         Assert.Contains(await fixture.AuditAsync("billing.refunded"), a => a.Entry.Target == $"payment:{paymentId}" && a.Ip == "203.0.113.80");
         var support = ApiFixture.AdminClient(factory, await fixture.CreateStaffAsync(StaffRoles.Support));
@@ -227,33 +227,52 @@ public class BillingTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task Reply_guarantee_report_lists_paying_members_with_no_reply_in_14_days_and_staff_can_extend()
+    public async Task Reply_guarantee_needs_three_unanswered_contacts_suggests_one_more_period_and_applies_once()
     {
         await using var factory = fixture.CreateFactory(internalPort: 0);
         var members = new Members(factory);
         var payer = await members.CreateAsync("vijayawada", 46, Gender.Man);
-        var silent = await members.CreateAsync("vijayawada", 44, Gender.Woman);
-        var checkout = await CheckoutAsync(payer, "plus_week");
-        await ConfirmAsync(payer, checkout, "pay_g_" + Guid.NewGuid().ToString("N")[..8]);
-        await payer.Http.PostAsync($"/v1/discovery/{silent.Id}/like", null);
+        var twoOnly = await members.CreateAsync("vijayawada", 47, Gender.Man);
+        var silent = new List<Members.TestMember>();
+        for (var i = 0; i < 3; i++)
+        {
+            silent.Add(await members.CreateAsync("vijayawada", 40 + i, Gender.Woman));
+        }
+
+        foreach (var (who, count) in new[] { (payer, 3), (twoOnly, 2) })
+        {
+            var checkout = await CheckoutAsync(who, "plus_week");
+            await ConfirmAsync(who, checkout, "pay_g_" + Guid.NewGuid().ToString("N")[..8]);
+            foreach (var s in silent.Take(count))
+            {
+                await who.Http.PostAsync($"/v1/discovery/{s.Id}/like", null);
+            }
+        }
+
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await db.Subscriptions.Where(s => s.MemberId == payer.Id).ExecuteUpdateAsync(s => s
+            var ids = new[] { payer.Id, twoOnly.Id };
+            await db.Subscriptions.Where(s => ids.Contains(s.MemberId)).ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.StartedAt, DateTimeOffset.UtcNow.AddDays(-20)).SetProperty(x => x.EndsAt, DateTimeOffset.UtcNow.AddDays(5)));
-            await db.Requests.Where(r => r.FromMemberId == payer.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.SentAt, DateTimeOffset.UtcNow.AddDays(-18)));
+            await db.Requests.Where(r => ids.Contains(r.FromMemberId)).ExecuteUpdateAsync(s => s.SetProperty(r => r.SentAt, DateTimeOffset.UtcNow.AddDays(-18)));
         }
 
         var support = ApiFixture.AdminClient(factory, await fixture.CreateStaffAsync(StaffRoles.Support));
         var report = await support.GetFromJsonAsync<JsonElement>("/admin/v1/billing/reply-guarantee");
+        Assert.DoesNotContain(report.EnumerateArray(), r => r.GetProperty("memberId").GetGuid() == twoOnly.Id); // two unanswered contacts are not enough
         var row = report.EnumerateArray().Single(r => r.GetProperty("memberId").GetGuid() == payer.Id);
-        Assert.Equal(1, row.GetProperty("contactsMade").GetInt32());
+        Assert.Equal(3, row.GetProperty("contactsMade").GetInt32());
         Assert.Equal(0, row.GetProperty("replies").GetInt32());
+        Assert.Equal(7, row.GetProperty("suggestedExtensionDays").GetInt32()); // one more period of the plan paid for
 
         var before = Assert.Single(await SubsAsync(factory, payer.Id)).EndsAt;
         (await support.PostAsJsonAsync($"/admin/v1/billing/subscriptions/{row.GetProperty("subscriptionId").GetGuid()}/extend", new { days = 7, reason = "reply guarantee" }))
             .EnsureSuccessStatusCode();
         Assert.Equal(before.AddDays(7), Assert.Single(await SubsAsync(factory, payer.Id)).EndsAt, TimeSpan.FromSeconds(1));
         Assert.Contains(await fixture.AuditAsync("billing.extended"), a => a.Entry.Detail!.StartsWith("days=7"));
+
+        report = await support.GetFromJsonAsync<JsonElement>("/admin/v1/billing/reply-guarantee");
+        Assert.DoesNotContain(report.EnumerateArray(), r => r.GetProperty("memberId").GetGuid() == payer.Id); // once per paid period
     }
 }
