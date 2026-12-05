@@ -73,7 +73,7 @@ jobs:
           retention-days: 7
 
   mobile:
-    name: Mobile (analyze, widget tests, debug APK)
+    name: Mobile (analyze, widget tests, debug APK, release copy check)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -93,6 +93,11 @@ jobs:
       - run: flutter analyze --fatal-infos
       - run: flutter test
       - run: flutter build apk --debug --dart-define=APP_ENV=staging --dart-define=API_BASE_URL=${{ vars.STAGING_API_URL || 'http://10.0.2.2:8080' }}
+      # Checkpoint 1, decision 9: a production build must not contain test-mode copy. Debug-signed, never shipped.
+      - name: Release build has no test-mode copy
+        run: |
+          flutter build apk --release --target-platform android-arm64 --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://api.invalid
+          python3 -I tool/check_release_copy.py build/app/outputs/flutter-apk/app-release.apk
 
   compose:
     name: Compose files valid

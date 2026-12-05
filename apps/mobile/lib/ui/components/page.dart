@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/gen/app_localizations.dart';
 import '../tokens.dart';
+import 'scaled_icon.dart';
 import 'choices.dart';
 
 /// One task per screen. Top bar with Back and the language button; optional "Step N of M"; the question as the
@@ -125,6 +129,25 @@ class IconLine extends StatelessWidget {
       );
 }
 
+/// Text the member should read in full, such as a consent text or a message from our team, in a white card.
+class QuoteCard extends StatelessWidget {
+  const QuoteCard({super.key, required this.text, this.textKey});
+
+  final String text;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(AppSpace.l),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: Text(text, key: textKey, style: Theme.of(context).textTheme.bodyLarge),
+      );
+}
+
 /// A tick box with its words as one large tap target. Never ticked in advance by the app.
 class CheckRow extends StatelessWidget {
   const CheckRow({super.key, required this.label, required this.value, required this.onChanged});
@@ -149,4 +172,116 @@ class CheckRow extends StatelessWidget {
           title: Text(label, style: Theme.of(context).textTheme.bodyLarge),
         ),
       );
+}
+
+/// One thing the member must add, such as a document or a selfie: a tick when it is done, otherwise a tip and the
+/// buttons that add it. Read by TalkBack as one group.
+class UploadSlot extends StatelessWidget {
+  const UploadSlot({super.key, required this.label, required this.done, this.tip, this.actions = const []});
+
+  final String label;
+  final bool done;
+  final String? tip;
+
+  /// Usually SecondaryButtons; hidden once the slot is done.
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.l),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        border: Border.all(color: done ? AppColors.success : AppColors.divider, width: done ? AppSize.outlineWidth : AppSize.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: ScaledIcon(
+                    done ? Icons.check_circle : Icons.radio_button_unchecked,
+                    color: done ? AppColors.success : AppColors.outline,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: text.titleMedium),
+                      if (done)
+                        Text(l10n.documentAdded, style: text.bodyLarge!.copyWith(color: AppColors.success))
+                      else if (tip != null)
+                        Text(tip!, style: text.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!done)
+            for (final a in actions) ...[const SizedBox(height: AppSpace.m), a],
+        ],
+      ),
+    );
+  }
+}
+
+/// A file the member is about to send: the photo itself, or a card for a PDF. Shown only on secure screens.
+class FilePreview extends StatelessWidget {
+  const FilePreview({super.key, required this.bytes, required this.isPdf});
+
+  final Uint8List bytes;
+  final bool isPdf;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final box = BoxDecoration(
+      color: AppColors.muted,
+      borderRadius: BorderRadius.circular(AppRadius.photo),
+      border: Border.all(color: AppColors.divider),
+    );
+    if (isPdf) {
+      return Container(
+        padding: const EdgeInsets.all(AppSpace.xl),
+        decoration: box,
+        // Icon above the words, so a long Telugu word gets the full width and never breaks.
+        child: Column(
+          children: [
+            const ExcludeSemantics(child: ScaledIcon(Icons.picture_as_pdf_outlined, size: AppSize.iconLarge, color: AppColors.primary)),
+            const SizedBox(height: AppSpace.m),
+            Text(l10n.previewPdf, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+          ],
+        ),
+      );
+    }
+    return Semantics(
+      image: true,
+      label: l10n.previewImageLabel,
+      child: Container(
+        decoration: box,
+        clipBehavior: Clip.antiAlias,
+        constraints: const BoxConstraints(maxHeight: 420),
+        child: Image.memory(
+          bytes,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+          // A file that can't be drawn still goes to the reviewer; show a plain picture icon instead.
+          errorBuilder: (_, _, _) => const SizedBox(
+            height: 200,
+            child: Center(child: ScaledIcon(Icons.image_outlined, size: AppSize.iconLarge, color: AppColors.inkMuted)),
+          ),
+        ),
+      ),
+    );
+  }
 }

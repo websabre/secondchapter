@@ -18,6 +18,14 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in the UI redesign (slice B), 2026-12-05
+
+- [ ] **Verification review time.** The in-review screen (B10) promises no time, because none is agreed. If you
+      choose a target, such as "usually within 2 working days", it goes into `statusSubmittedBody`, the admin
+      queue's ageing alert and the support runbook together. Owner decision.
+- [ ] **Identity provider capture screen.** Until a provider and its SDK are chosen, a non-fake provider sends
+      members to a person check (B-5). Follows "M3: provider for ID check and selfie liveness" below.
+
 ## Raised in M9 (pilot)
 
 - [ ] Alert channel: which tool (Slack, Google Chat or Discord incoming webhook), and who is on it? A

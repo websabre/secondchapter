@@ -28,6 +28,12 @@ class FakeApi {
   bool loggedOut = false;
   int consentTextFailures = 0;
 
+  /// The identity provider the server reports: `fake` on local and staging, a real name in production.
+  String identityProvider = 'fake';
+
+  /// The next N `GET /v1/verification` calls fail with 503.
+  int verificationFailures = 0;
+
   // Verification (M3)
   bool verificationAvailable = true;
   bool hasVerificationConsent = false;
@@ -423,12 +429,16 @@ class FakeApi {
         body.forEach((k, v) => rungs[k] = v as int);
         return _json(200, profile());
       case 'GET /v1/verification':
+        if (verificationFailures > 0) {
+          verificationFailures--;
+          return _problem(503, 'unavailable');
+        }
         return _json(200, verification());
       case 'POST /v1/verification/start':
         vClaim = body['claim'] as String;
         return _json(200, verification());
       case 'POST /v1/verification/identity/session':
-        return _json(200, {'sessionId': 'fake_1', 'provider': 'fake'});
+        return _json(200, {'sessionId': 'fake_1', 'provider': identityProvider});
       case 'POST /v1/verification/identity/complete':
         identityAttemptsLeft--;
         identityCheck = body['fakeOutcome'] == 'fail' ? 'failed' : 'passed';
@@ -471,12 +481,16 @@ class Harness {
     bool biometricAvailable = true,
     bool biometricOffered = false,
     MemoryOnboardingDraftStore? drafts,
+    this.environment = 'test',
   })  : settings = MemorySettingsStore(lang: language, biometric: biometric, offered: biometricOffered),
         drafts = drafts ?? MemoryOnboardingDraftStore(),
         session = MemorySessionStore()..refresh = refreshToken,
         bio = FakeBiometricUnlock(available: biometricAvailable);
 
   final api = FakeApi();
+
+  /// The build's APP_ENV as the app sees it at run time; 'production' hides test-only screens.
+  final String environment;
   final MemorySettingsStore settings;
   final MemorySessionStore session;
   final MemoryOnboardingDraftStore drafts;
@@ -490,7 +504,7 @@ class Harness {
     session: session,
     settings: settings,
     biometric: bio,
-    config: const AppConfig(apiBaseUrl: 'http://api.test', environment: 'test', attestationToken: 'fake-ok'),
+    config: AppConfig(apiBaseUrl: 'http://api.test', environment: environment, attestationToken: 'fake-ok'),
     picker: picker,
     realtime: realtime,
     payments: payments,
@@ -498,7 +512,7 @@ class Harness {
   );
 
   /// A signed-in, onboarded member landing on Home.
-  static Harness onboarded() => Harness(refreshToken: 'r')
+  static Harness onboarded({String environment = 'test'}) => Harness(refreshToken: 'r', environment: environment)
     ..api.needsConsent = false
     ..api.needsIdentity = false
     ..api.name = 'Lakshmi';

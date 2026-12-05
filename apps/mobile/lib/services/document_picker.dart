@@ -53,10 +53,13 @@ class FakeDocumentPicker implements DocumentPicker {
 
   int picks = 0;
 
+  /// What the camera and gallery return; tests may swap in a real picture.
+  Uint8List photo = pngBytes;
+
   @override
   Future<PickedFile?> camera({bool selfie = false}) async {
     picks++;
-    return PickedFile(pngBytes, 'image/png');
+    return PickedFile(photo, 'image/png');
   }
 
   @override

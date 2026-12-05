@@ -20,4 +20,7 @@ class AppConfig {
   final String environment;
 
   final String attestationToken;
+
+  /// Whether test-only screens may show. Production never; see also `testToolsCompiled`.
+  bool get allowsTestTools => environment != 'production';
 }

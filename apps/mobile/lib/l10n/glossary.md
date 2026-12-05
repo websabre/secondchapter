@@ -52,6 +52,8 @@ One word for each idea, used everywhere: in the app, the promo site and support 
 | step N of M | Mలో Nవ దశ | | needs native review |
 | age from · age to | వయస్సు నుండి · వయస్సు వరకు | Filter steppers | needs native review |
 | Plus | Plus / ప్లస్ | Both spellings appear in existing copy; the Telugu ARB mostly uses ప్లస్. Pick one at review. | needs native review |
+| preview (before sending a file) | ముందుగా చూడండి | Document preview | needs native review |
+| appeal | అప్పీల్ | Kept as the English word, common in Telugu usage | needs native review |
 | GST included | జీఎస్టీతో కలిపి | | needs native review |
 
 ## Strings added in the redesign, waiting for native review
@@ -72,5 +74,15 @@ Slice A (first run and sign-in):
 - `dobExample`
 - `unlockBody`
 - `biometricOfferTitle`, `biometricOfferBody`, `biometricOfferYes`, `biometricOfferLater`
+
+Slice B (Clear-to-Match):
+- `verifyWhyTitle`, `verifyWhyBody`, `verifyWhyPerson`, `verifyWhyPrivate`, `verifyWhyDeleted`, `verifyWhyBadge`
+- `claimBody`, `identityTipLight`, `identityTipId`, `identityNotReady`, `idPhotoTip`, `selfieTip`
+- `documentTipFlat`, `documentTipReadable`, `documentTipPdf`
+- `previewTitle`, `previewBody`, `previewUse`, `previewRetakePhoto`, `previewRetakeFile`, `previewPdf`, `previewImageLabel`
+- `readyTitle`, `readyBody`, `reviewStepSent`, `reviewStepChecking`, `reviewStepResult`
+- `appealIntro`, `appealTitle`, `appealSendButton`
+- `documentNameDecree`, `documentNameDeath`
+- `statusApprovedBody` (changed: names the new badge)
 
 Each slice adds its own new keys to this list.

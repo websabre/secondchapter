@@ -1,5 +1,28 @@
 # Changelog
 
+## Mobile slice B: Clear-to-Match (2026-12-05)
+
+- The verification flow is rebuilt from the design system. Guide: `docs/ui/screens/B-clear-to-match.md`.
+- **Why we check:** a new first screen with four promises.
+- **Consent:** one unticked box, as in slice A.
+- **"Step N of 4"** across verification.
+- **Photo tips**, and a **preview with Take again** before any photo or PDF is sent.
+- **"Ready to send"** lists what has been added.
+- **In review** shows three plain steps and promises no time (an open question). There's a Close button.
+- **Rejected:** shows the reason, then an Appeal button. The appeal is its own screen.
+- **Back** on a local step goes one step back instead of leaving the flow.
+- A loading error offers Try again.
+- **Badge text** is "Marital status verified", on the approved screen and on Me.
+- **Test mode can't reach production** (checkpoint 1, decision 9):
+  - the photo-check picker shows only when the server reports the `fake` provider and the app isn't a
+    production build;
+  - production builds leave its code and copy out entirely;
+  - `tool/check_release_copy.py` proves it on the built APK in CI, and on the bundle in the release workflow;
+  - any other provider leads to a person check until its capture SDK exists.
+- New components `UploadSlot`, `FilePreview` and `QuoteCard`.
+- 80 goldens and 20 accessibility guideline checks.
+- No API change. The app now reads `provider`, which was already in the identity session response.
+
 ## Mobile slice A: first run and sign-in (2026-12-05)
 
 - Language, Welcome (new: four trust points), phone, code, consent, name, gender, date of birth, the fingerprint

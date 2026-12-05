@@ -75,6 +75,18 @@ has goldens in English and Telugu at 100% and 200%.
 | Stepper | `StepProgress`, `NumberStepper` | progress "Step 2 of 5"; number with − and +, disabled at its limits | "Step 2 of 5"; buttons "One less: Age from" and "One more: Age from" |
 | (shared) | `Pill`, `ScaledIcon` | n/a | Building blocks for the components above |
 
+**Added by the screen slices.** These are in `components/page.dart`. They are tested in
+`test/ui/components_test.dart` and shown in the screen goldens (`test/ui/screens/`), not in the gallery.
+
+| Class | Slice | States | What the screen reader hears |
+| --- | --- | --- | --- |
+| `StepPage` | A | with or without step, back, top actions, one or two pinned actions | Title (and subtitle) as headings; "Step N of M" |
+| `IconLine` | A | n/a | The text; the icon is decorative |
+| `CheckRow` | A | ticked, not ticked (never ticked by the app) | "checkbox, not checked", with the label |
+| `QuoteCard` | B | n/a | The text |
+| `UploadSlot` | B | to do (tip and buttons), done (tick and "Added") | One group: label, then "Added" or the tip; then the buttons |
+| `FilePreview` | B | photo, PDF, picture that can't be drawn | "Your photo, preview", or "PDF chosen" |
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

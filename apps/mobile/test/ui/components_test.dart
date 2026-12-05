@@ -1,4 +1,5 @@
 // Behaviour of each design-system component: states, callbacks and what the screen reader hears.
+import 'dart:typed_data';
 import 'dart:ui' show CheckedState;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -320,6 +321,65 @@ void main() {
       await tester.pumpWidget(wrap(const StepProgress(current: 2, total: 5)));
       expect(find.bySemanticsLabel('Step 2 of 5'), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group('slice B components', () {
+    testWidgets('UploadSlot shows the tip and buttons until done, then a tick and Added', (tester) async {
+      await tester.pumpWidget(wrap(UploadSlot(
+        label: 'Selfie',
+        tip: 'Face the light.',
+        done: false,
+        actions: [SecondaryButton(key: const Key('cam'), label: 'Take a photo', onPressed: () {})],
+      )));
+      expect(find.text('Face the light.'), findsOneWidget);
+      expect(find.byKey(const Key('cam')), findsOneWidget);
+
+      await tester.pumpWidget(wrap(UploadSlot(
+        label: 'Selfie',
+        tip: 'Face the light.',
+        done: true,
+        actions: [SecondaryButton(key: const Key('cam'), label: 'Take a photo', onPressed: () {})],
+      )));
+      expect(find.text('Added'), findsOneWidget);
+      expect(find.text('Face the light.'), findsNothing);
+      expect(find.byKey(const Key('cam')), findsNothing);
+    });
+
+    testWidgets('UploadSlot reads as one group', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(wrap(const UploadSlot(label: 'Photo of your ID', tip: 'Lay the card flat.', done: false)));
+      expect(find.bySemanticsLabel('Photo of your ID\nLay the card flat.'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('FilePreview names a PDF, and labels a photo for TalkBack', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(wrap(FilePreview(bytes: Uint8List(0), isPdf: true)));
+      expect(find.text('PDF chosen'), findsOneWidget);
+      await tester.pumpWidget(wrap(FilePreview(bytes: Uint8List.fromList([1, 2, 3]), isPdf: false)));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Your photo, preview'), findsOneWidget);
+      expect(tester.takeException(), isNull); // a picture that can't be drawn shows an icon instead
+      handle.dispose();
+    });
+
+    testWidgets('slice B components fit at 200% text in Telugu', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(wrap(
+        SingleChildScrollView(
+          child: Column(children: [
+            const QuoteCard(text: 'పరిశీలన తర్వాత పత్రం తొలగించబడుతుంది.'),
+            UploadSlot(label: 'మీ ID ఫోటో', tip: 'కార్డును మంచి వెలుతురులో సమతలంగా ఉంచండి.', done: false, actions: [SecondaryButton(label: 'ఫోటో తీయండి', onPressed: () {})]),
+            FilePreview(bytes: Uint8List(0), isPdf: true),
+          ]),
+        ),
+        lang: 'te',
+        scale: 2,
+      ));
+      expect(tester.takeException(), isNull);
     });
   });
 }

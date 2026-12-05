@@ -37,4 +37,9 @@ Approved by the owner ("please go ahead"). Slices start with A.
 
 ## Slice A (first run and sign-in)
 
-Built and waiting for the owner's review: `screens/A-first-run.md`, with screenshots in `screens/A/`.
+Approved by the owner ("please go ahead with slice B"), 2026-12-05.
+
+## Slice B (Clear-to-Match)
+
+Built and waiting for the owner's review: `screens/B-clear-to-match.md`, with screens in `screens/B/`. Includes
+decision 9 (the release-build check for test-mode copy).

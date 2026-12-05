@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_chapter/services/secure_window.dart';
-import 'package:second_chapter/widgets/common.dart';
+import 'package:second_chapter/ui/ui.dart';
 
 import 'support/fake_api.dart';
 
@@ -30,11 +30,19 @@ void main() {
     });
   });
 
-  testWidgets('widow verifies: consent, claim, selfie check, death certificate, submit', (tester) async {
+  testWidgets('widow verifies: why, consent, claim, selfie check, death certificate, preview, submit', (tester) async {
     final h = Harness.onboarded();
     await openVerification(tester, h);
 
+    expect(find.text('Why we check'), findsOneWidget);
+    expect(find.text('It is deleted after the decision. We keep only the result.'), findsOneWidget);
+    await tapKey(tester, 'verify-why-next');
+
     expect(find.text('Your document is deleted after review.'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    // Nothing is ticked in advance: Continue stays off until the member ticks the box.
+    expect(tester.widget<PrimaryButton>(find.byKey(const Key('verify-agree'))).onPressed, isNull);
+    await tapKey(tester, 'verify-consent-check');
     await tapKey(tester, 'verify-agree');
     await tapKey(tester, 'claim-widowed');
     await tapKey(tester, 'identity-start');
@@ -42,12 +50,24 @@ void main() {
     await tapKey(tester, 'identity-pass');
 
     expect(find.text('Add the death certificate'), findsOneWidget);
+    expect(find.text('Step 4 of 4'), findsOneWidget);
     await tapKey(tester, 'doc-pdf');
+    // Preview first: nothing is sent until the member says so.
+    expect(find.text('Is it clear?'), findsOneWidget);
+    expect(find.text('PDF chosen'), findsOneWidget);
+    expect(h.api.uploadedKinds, isEmpty);
+    await tapKey(tester, 'preview-use');
+
+    expect(find.text('Ready to send'), findsOneWidget);
     await tapKey(tester, 'submit');
 
     expect(find.text('Thank you. We are checking'), findsOneWidget);
+    expect(find.text('A person on our team reads it'), findsOneWidget);
     expect(h.api.uploadedKinds, ['death_certificate']);
     expect(h.api.vStatus, 'submitted');
+
+    await tapKey(tester, 'verify-done');
+    expect(find.byKey(const Key('open-verification')), findsOneWidget);
   });
 
   testWidgets('a failed selfie offers retry or a person, who needs an ID photo and a selfie', (tester) async {
@@ -64,9 +84,16 @@ void main() {
 
     expect(find.text('A person will check'), findsOneWidget);
     await tapKey(tester, 'id-camera');
+    await tapKey(tester, 'preview-use');
     await tapKey(tester, 'selfie-camera');
+    await tapKey(tester, 'preview-use');
     expect(find.text('Add your court decree'), findsOneWidget);
     await tapKey(tester, 'doc-camera');
+    // Take again: a new photo replaces the preview, and still nothing is sent.
+    await tapKey(tester, 'preview-retake');
+    expect(h.picker.picks, 4);
+    expect(h.api.uploadedKinds, ['id_photo', 'selfie']);
+    await tapKey(tester, 'preview-use');
     await tapKey(tester, 'submit');
 
     expect(h.api.uploadedKinds, ['id_photo', 'selfie', 'decree']);
@@ -85,11 +112,14 @@ void main() {
     expect(find.text('We could not verify this'), findsOneWidget);
     expect(find.text('The name on the document does not match your profile.'), findsOneWidget);
     expect(find.text('Message from our team: Please send the decree with your current name.'), findsOneWidget);
+    await tapKey(tester, 'appeal-start');
+
     // The earlier copy was deleted at the decision: the appeal waits for a fresh one.
+    expect(find.text('Your appeal'), findsOneWidget);
     expect(find.byKey(const Key('appeal-needs-document')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('appeal')));
-    expect(tester.widget<BusyButton>(find.byKey(const Key('appeal'))).onPressed, isNull);
+    expect(tester.widget<PrimaryButton>(find.byKey(const Key('appeal'))).onPressed, isNull);
     await tapKey(tester, 'doc-pdf');
+    await tapKey(tester, 'preview-use');
     expect(h.api.uploadedKinds, ['decree']);
     await tester.enterText(find.byKey(const Key('appeal-note')), 'My name changed after the decree.');
     await tapKey(tester, 'appeal');
@@ -104,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('home-badge')), findsOneWidget);
-    expect(find.text('Clear-to-Match verified'), findsOneWidget);
+    expect(find.text('Marital status verified'), findsOneWidget);
     expect(find.byKey(const Key('open-verification')), findsNothing);
   });
 
@@ -139,5 +169,74 @@ void main() {
 
     expect(find.text('మీ కోర్టు డిక్రీని జోడించండి'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Back on consent returns to Why we check, and system back does the same', (tester) async {
+    final h = Harness.onboarded();
+    await openVerification(tester, h);
+    await tapKey(tester, 'verify-why-next');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Why we check'), findsOneWidget);
+
+    await tapKey(tester, 'verify-why-next');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Why we check'), findsOneWidget);
+  });
+
+  testWidgets('a real identity provider never shows test mode; a person checks instead', (tester) async {
+    final h = Harness.onboarded()
+      ..api.hasVerificationConsent = true
+      ..api.vClaim = 'divorced'
+      ..api.identityProvider = 'acme';
+    await openVerification(tester, h);
+    await tapKey(tester, 'identity-start');
+
+    expect(find.textContaining('Test mode'), findsNothing);
+    expect(find.byKey(const Key('identity-pass')), findsNothing);
+    expect(find.text('The photo check is not ready in the app yet. A person on our team can check instead.'), findsOneWidget);
+    await tapKey(tester, 'human-review');
+    expect(find.text('A person will check'), findsOneWidget);
+  });
+
+  testWidgets('a loading error offers Try again', (tester) async {
+    final h = Harness.onboarded()..api.verificationFailures = 1;
+    await tester.pumpWidget(h.app);
+    await tester.pumpAndSettle();
+    h.state.verification = null; // Home may have loaded it; open the flow cold.
+    await tester.ensureVisible(find.byKey(const Key('open-verification')));
+    await tester.tap(find.byKey(const Key('open-verification')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('verify-load-error')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('retry')));
+    await tester.pumpAndSettle();
+    expect(find.text('Why we check'), findsOneWidget);
+  });
+
+  testWidgets('a request for more information shows the team\'s message on the step that needs work', (tester) async {
+    final h = Harness.onboarded()
+      ..api.hasVerificationConsent = true
+      ..api.vClaim = 'divorced'
+      ..api.identityCheck = 'passed'
+      ..api.vStatus = 'info_requested'
+      ..api.reviewerMessage = 'Please send all pages.';
+    await openVerification(tester, h);
+
+    expect(find.byKey(const Key('status-banner')), findsOneWidget);
+    expect(find.text('We need a little more'), findsOneWidget);
+    expect(find.text('Message from our team: Please send all pages.'), findsOneWidget);
+    expect(find.text('Add your court decree'), findsOneWidget);
+  });
+
+  testWidgets('approved: the badge on Me says what it means when tapped', (tester) async {
+    final h = Harness.onboarded()..api.vStatus = 'approved';
+    await tester.pumpWidget(h.app);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('home-badge')));
+    await tester.tap(find.byKey(const Key('home-badge')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('A person on our team checked it and decided.'), findsOneWidget);
   });
 }

@@ -491,8 +491,11 @@ class AppState extends ChangeNotifier {
 
   Future<Verification> startVerification(String claim) => _verification(api.post('/v1/verification/start', {'claim': claim}));
 
-  Future<String> startIdentityCheck() async =>
-      (await api.post('/v1/verification/identity/session', null))['sessionId'] as String;
+  /// Starts a photo check. [provider] says which service runs it: `fake` only on local and staging servers.
+  Future<({String sessionId, String provider})> startIdentityCheck() async {
+    final body = await api.post('/v1/verification/identity/session', null);
+    return (sessionId: body['sessionId'] as String, provider: body['provider'] as String? ?? '');
+  }
 
   /// [fakeOutcome] is used only by the test-mode provider (staging); real providers ignore it.
   Future<Verification> completeIdentityCheck(String sessionId, {String? fakeOutcome}) =>

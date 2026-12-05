@@ -79,15 +79,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
         else if (consent == null)
           const LoadingSkeleton(rows: 2)
         else ...[
-          Container(
-            padding: const EdgeInsets.all(AppSpace.l),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.input),
-              border: Border.all(color: AppColors.divider),
-            ),
-            child: Text(consent.text[state.languageCode] ?? consent.text['en']!, key: const Key('consent-text'), style: text.bodyLarge),
-          ),
+          QuoteCard(text: consent.text[state.languageCode] ?? consent.text['en']!, textKey: const Key('consent-text')),
           const SizedBox(height: AppSpace.m),
           Text(l10n.consentSeparateNote, style: text.bodySmall),
           const SizedBox(height: AppSpace.xl),

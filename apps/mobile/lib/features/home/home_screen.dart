@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
+import '../../ui/ui.dart';
 import '../../widgets/common.dart';
 import '../billing/plan_screen.dart';
 import '../feedback/feedback_screen.dart';
@@ -50,10 +51,7 @@ class HomeScreen extends StatelessWidget {
       body: l10n.homeBody,
       children: [
         if (state.me?.clearToMatch ?? false)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Chip(key: const Key('home-badge'), avatar: const Icon(Icons.verified, semanticLabel: ''), label: Text(l10n.badgeVerified)),
-          )
+          const Align(alignment: AlignmentDirectional.centerStart, child: VerifiedBadge(key: Key('home-badge')))
         else
           Card(
             child: Padding(
