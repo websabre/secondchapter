@@ -627,5 +627,119 @@
       "week": {}
     }
   },
-  "appealNeedsDocument": "As we promised, we deleted your document when we decided. To appeal, add it again. We delete it again after the appeal is decided."
+  "appealNeedsDocument": "As we promised, we deleted your document when we decided. To appeal, add it again. We delete it again after the appeal is decided.",
+  "badgeMaritalVerified": "Marital status verified",
+  "@badgeMaritalVerified": {
+    "description": "Badge on a verified profile (checkpoint 1 decision 7). Tap opens badgeMaritalVerifiedDetail."
+  },
+  "badgeMaritalVerifiedDetail": "This person sent a court decree or a death certificate. A person on our team checked it and decided. The document was then deleted.",
+  "@badgeMaritalVerifiedDetail": {
+    "description": "What the verified badge means, shown when it is tapped."
+  },
+  "closeButton": "Close",
+  "@closeButton": {
+    "description": "Closes a sheet or dialog."
+  },
+  "msgSending": "Sending…",
+  "@msgSending": {
+    "description": "Under a chat message while it is on its way."
+  },
+  "msgNotSent": "Not sent. Tap to try again",
+  "@msgNotSent": {
+    "description": "Under a chat message that failed (offline). The typed text is kept (checkpoint 1 decision 4)."
+  },
+  "loadingLabel": "Loading",
+  "@loadingLabel": {
+    "description": "Screen reader label for a loading placeholder."
+  },
+  "errorStateTitle": "This didn't load",
+  "@errorStateTitle": {
+    "description": "Title of a full-screen error. Never blames the member; the body says what to do."
+  },
+  "stepProgress": "Step {current} of {total}",
+  "@stepProgress": {
+    "description": "Progress through a multi-step flow.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stepperLess": "One less: {label}",
+  "@stepperLess": {
+    "description": "Screen reader label of the minus button on a number stepper, e.g. One less: Age from.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stepperMore": "One more: {label}",
+  "@stepperMore": {
+    "description": "Screen reader label of the plus button on a number stepper.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "rungCount": "{current} of 4",
+  "@rungCount": {
+    "description": "How far a match has climbed the Reveal Ladder.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "rungSharedSoFar": "Shared so far: {name}",
+  "@rungSharedSoFar": {
+    "description": "The highest Reveal Ladder rung both people opened; name is a rungName_* value.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rungNothingShared": "Nothing shared yet",
+  "@rungNothingShared": {
+    "description": "No Reveal Ladder rung is open yet."
+  },
+  "rungNext": "Next: {name}",
+  "@rungNext": {
+    "description": "The next Reveal Ladder rung; name is a rungName_* value.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "photoLocked": "Photo appears when you both say yes",
+  "@photoLocked": {
+    "description": "On a photo space before a mutual match."
+  },
+  "photoBlurred": "Blurred photo. It turns clear when you both agree.",
+  "@photoBlurred": {
+    "description": "On a blurred photo (Reveal Ladder rung 1)."
+  },
+  "photoOf": "Photo of {name}",
+  "@photoOf": {
+    "description": "Screen reader label of a clear photo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ageFromLabel": "Age from",
+  "@ageFromLabel": {
+    "description": "Filter: youngest age, chosen with a number stepper (checkpoint 1 decision 10)."
+  },
+  "ageToLabel": "Age to",
+  "@ageToLabel": {
+    "description": "Filter: oldest age, chosen with a number stepper."
+  }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## Mobile design system (2026-12-05)
+
+- Token set A, "Teal and marigold", chosen at checkpoint 2. It lives in `apps/mobile/lib/ui/tokens.dart`, and
+  `lib/ui/theme.dart` replaces `lib/theme/app_theme.dart`. The existing screens use the new theme now. Their layout
+  and behaviour are unchanged until their slice.
+- Noto Sans and Noto Sans Telugu (Regular and SemiBold, SIL OFL) are bundled.
+- 22 components in `lib/ui/components/`, a hidden gallery (`flutter run -t lib/main_gallery.dart`), and 88 goldens
+  (English and Telugu, 100% and 200% text). Guide: `docs/ui/design-system.md`.
+- New copy: the "Marital status verified" badge and its explanation, "Not sent. Tap to try again", the step and
+  stepper labels, the Reveal Ladder progress, photo captions, and "Age from" and "Age to". Telugu needs native
+  review (`apps/mobile/lib/l10n/glossary.md`).
+- No API or behaviour change.
+
 ## Staff management (2026-12-05)
 
 - Admin console **Staff** page (admins only): add a person with a role, change roles, remove or give back access,

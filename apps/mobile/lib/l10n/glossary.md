@@ -1,0 +1,66 @@
+# Glossary (English · Telugu)
+
+One word for each idea, used everywhere: in the app, the promo site and support replies.
+
+**Telugu status:**
+- Rows marked **needs native review** were written by the team, not by a native speaker.
+- A native reviewer changes the status to "reviewed" after checking them in the app.
+- If a reviewer prefers a different word, change it here first, then in `app_te.arb`, everywhere it appears.
+
+## Rules
+
+- Short sentences, active voice, no jargon. Say "photo check", not "liveness".
+- Never blame the member. An error says what happened and what to do next.
+- No pressure words: no "hurry", "last chance" or "don't miss out".
+- Write natural Telugu, not a word-for-word translation. Keep the English product names "Plus" and
+  "Chapter Card" in Latin script: they are names.
+- No italics in Telugu. Quotation marks stay upright.
+
+## Terms
+
+| English | Telugu | Notes | Telugu status |
+| --- | --- | --- | --- |
+| Second Chapter | Second Chapter | Product name, not translated (working name) | n/a |
+| match (a person, after you both say yes) | సంబంధం (plural సంబంధాలు) | The Matches tab is సంబంధాలు | needs native review |
+| suggestion | సూచన | Today's suggestions; the Suggestions tab | needs native review |
+| interested (like) | ఆసక్తి ఉంది | Button text. Never "like" or a heart in copy. | needs native review |
+| not now / not for me (pass) | నాకు సరిపోదు | Checkpoint 1 decision 8 changes the button to "Not now" in slice D | needs native review |
+| request | అభ్యర్థన | Likes, number requests | needs native review |
+| sent · seen · accepted · declined · expired · withdrawn | పంపబడింది · చూశారు · అంగీకరించారు · తిరస్కరించారు · గడువు ముగిసింది · ఉపసంహరించారు | Status pills | needs native review |
+| verified | ధృవీకరించబడింది | | needs native review |
+| Marital status verified | వైవాహిక స్థితి ధృవీకరించబడింది | The badge (decision 7) | needs native review |
+| Clear-to-Match | Clear-to-Match | Name of the check, kept in Latin script | n/a |
+| court decree | కోర్టు డిక్రీ | | needs native review |
+| death certificate | మరణ ధృవీకరణ పత్రం | | needs native review |
+| document | పత్రం | | needs native review |
+| blurred photo | అస్పష్ట ఫోటో | Reveal Ladder rung 1 | needs native review |
+| clear photo | స్పష్టమైన ఫోటో | Rung 2 | needs native review |
+| family name and phone number | ఇంటి పేరు, ఫోన్ నంబర్ | Rung 3 | needs native review |
+| full Chapter Card | పూర్తి Chapter Card | Rung 4 | needs native review |
+| share (on the Reveal Ladder) | పంచుకోవడం | | needs native review |
+| active today · active N days ago | ఈరోజు చురుకుగా ఉన్నారు · N రోజుల క్రితం చురుకుగా ఉన్నారు | | needs native review |
+| replies to N% | N% కి జవాబిస్తారు | | needs native review |
+| new member | కొత్త సభ్యులు | | needs native review |
+| report | ఫిర్యాదు చేయండి | | needs native review |
+| block | బ్లాక్ చేయండి | | needs native review |
+| try again | మళ్లీ ప్రయత్నించండి | | needs native review |
+| cancel | రద్దు చేయండి | | needs native review |
+| close | మూసివేయండి | | needs native review |
+| step N of M | Mలో Nవ దశ | | needs native review |
+| age from · age to | వయస్సు నుండి · వయస్సు వరకు | Filter steppers | needs native review |
+| Plus | Plus / ప్లస్ | Both spellings appear in existing copy; the Telugu ARB mostly uses ప్లస్. Pick one at review. | needs native review |
+| GST included | జీఎస్టీతో కలిపి | | needs native review |
+
+## Strings added in the redesign, waiting for native review
+
+Design system (checkpoint 3):
+- `badgeMaritalVerified`, `badgeMaritalVerifiedDetail`
+- `closeButton`
+- `msgSending`, `msgNotSent`
+- `loadingLabel`, `errorStateTitle`
+- `stepProgress`, `stepperLess`, `stepperMore`
+- `rungCount`, `rungSharedSoFar`, `rungNothingShared`, `rungNext`
+- `photoLocked`, `photoBlurred`, `photoOf`
+- `ageFromLabel`, `ageToLabel`
+
+Each slice adds its own new keys to this list.

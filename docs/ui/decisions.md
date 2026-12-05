@@ -26,6 +26,11 @@
 10. **Filters.** The age range uses from/to steppers instead of a slider.
 11. **The Me tab** is grouped into sections.
 
-## Checkpoint 2 (token sets)
+## Checkpoint 2 (token sets), 2026-12-05
 
-Waiting for the owner's pick: A or B (`tokens.md`).
+The owner chose **A, Teal and marigold**, as recommended. Set B and the candidate preview test are deleted. The
+renders stay in `tokens/` as the record of the choice.
+
+## Checkpoint 3 (design system)
+
+Waiting for the owner's approval of the gallery (`design-system.md`, `gallery/`).

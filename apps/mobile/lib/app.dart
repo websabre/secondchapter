@@ -7,7 +7,7 @@ import 'features/home/home_shell.dart';
 import 'features/onboarding/profile_flow.dart';
 import 'features/onboarding/sign_in_flow.dart';
 import 'l10n/gen/app_localizations.dart';
-import 'theme/app_theme.dart';
+import 'ui/theme.dart';
 
 /// Launch languages. Hindi is next: add lib/l10n/app_hi.arb and Locale('hi') here.
 const supportedAppLocales = [Locale('en'), Locale('te')];

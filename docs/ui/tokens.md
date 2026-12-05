@@ -1,6 +1,7 @@
 # Token sets: two candidates (step 2)
 
-Pick one. The other is deleted, and the winner becomes `apps/mobile/lib/ui/tokens.dart` and the theme.
+**Chosen: A, Teal and marigold** (checkpoint 2, 2026-12-05). It is now `apps/mobile/lib/ui/tokens.dart`; see
+[design-system.md](design-system.md). Set B is kept below only as the record of what was compared.
 
 Renders, side by side, at a 412 × 915 dp phone and 100% text:
 
@@ -11,8 +12,8 @@ Renders, side by side, at a 412 × 915 dp phone and 100% text:
 | `tokens/3-plus-plan-en.png` | Plus plan screen (after the pilot) |
 | `tokens/4-suggestion-card-te.png` | The suggestion in Telugu |
 
-Re-render: `cd apps/mobile && RENDER_PREVIEWS=1 flutter test test/design/token_preview_test.dart`. The people,
-numbers and dates are samples. The Telugu needs native review.
+The preview test that made these was removed after the pick. The people, numbers and dates are samples. The Telugu
+needs native review.
 
 ## Shared by both
 
