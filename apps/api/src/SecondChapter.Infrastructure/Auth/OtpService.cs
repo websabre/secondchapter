@@ -19,6 +19,19 @@ public sealed class OtpOptions
     /// <summary>Use the in-memory fake sender for both channels. Refused in Production.</summary>
     public bool UseFakeSender { get; set; }
 
+    /// <summary>
+    /// Development only (startup refuses it elsewhere): a fixed 6-digit code for the numbers in
+    /// <see cref="DemoPhones"/>, so demo accounts sign in without reading the fake inbox. Everything else is
+    /// unchanged: the code is hashed, single-use, expires and counts attempts and rate limits. Empty means off.
+    /// </summary>
+    public string DemoCode { get; set; } = string.Empty;
+
+    /// <summary>Numbers that get <see cref="DemoCode"/>, as 10-digit Indian mobiles or E.164.</summary>
+    public List<string> DemoPhones { get; set; } = [];
+
+    public bool IsDemoPhone(PhoneNumber phone) =>
+        DemoCode.Length > 0 && DemoPhones.Any(d => PhoneNumber.TryParse(d, out var p) && p.E164 == phone.E164);
+
     public int CodeLifetimeSeconds { get; set; } = 300;      // 5-minute expiry
     public int MaxAttempts { get; set; } = 5;                // then the phone is locked
     public int LockMinutes { get; set; } = 15;
@@ -121,7 +134,9 @@ public sealed class OtpService(
             return new(OtpError.ChannelUnavailable, 0, channel, fallback, 0);
         }
 
-        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+        var code = O.IsDemoPhone(phone)
+            ? O.DemoCode
+            : RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
         var challenge = JsonSerializer.Serialize(new Challenge(Hash("code", phone.E164 + ":" + code), 0, Hash("device", deviceId)));
         var lifetime = TimeSpan.FromSeconds(O.CodeLifetimeSeconds);
         await Db.StringSetAsync($"otp:ch:{p}", challenge, lifetime); // a resend replaces the previous code

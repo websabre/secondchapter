@@ -21,6 +21,14 @@ public static class AuthServices
 
         Require(otp.Pepper.Length >= 32, "Otp:Pepper must be set (32+ characters).");
         Require(jwt.JwtSigningKey.Length >= 32, "Auth:JwtSigningKey must be set (32+ characters).");
+        if (otp.DemoCode.Length > 0)
+        {
+            // A fixed code is a back door: never outside a developer's machine or the test suite.
+            Require(relaxed, "Otp:DemoCode is allowed only in Development and Testing.");
+            Require(otp.UseFakeSender, "Otp:DemoCode needs Otp:UseFakeSender (no real messages to demo numbers).");
+            Require(otp.DemoCode.Length == 6 && otp.DemoCode.All(char.IsAsciiDigit), "Otp:DemoCode must be 6 digits.");
+        }
+
         if (env.IsProduction())
         {
             Require(!otp.UseFakeSender, "Otp:UseFakeSender is not allowed in Production.");

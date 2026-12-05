@@ -1,5 +1,13 @@
 # Changelog
 
+## Local demo accounts (2026-12-05)
+
+- `seed-demo` creates four verified demo members in Hyderabad, with a match, a chat and a pending like. It runs
+  automatically in the local Docker stack.
+- `Otp:DemoCode` gives the listed demo numbers the fixed code 123456. It is allowed only in Development and Testing;
+  staging and production refuse to start with it set.
+- Guide: `docs/local-testing.md`.
+
 ## Privacy decisions (2026-12-05)
 
 Owner's starting proposals for counsel, now built.

@@ -72,22 +72,11 @@ public sealed class VerificationTestKit(ApiFixture fixture, WebApplicationFactor
 
     public async Task<Guid> CaseIdAsync()
     {
-        var me = await Member.Http.GetFromJsonAsync<JsonElement>("/v1/me");
-        _ = me;
-        var queue = await Reviewer.GetFromJsonAsync<JsonElement>("/admin/v1/verifications?view=all&pageSize=100");
-        var name = (await Member.Http.GetFromJsonAsync<JsonElement>("/v1/me")).GetProperty("identity").GetProperty("name").GetString();
-        _ = name;
-        // The member's own case id comes from its documents; find it via the detail of each queued case.
-        foreach (var item in queue.GetProperty("items").EnumerateArray())
-        {
-            var detail = await Reviewer.GetFromJsonAsync<JsonElement>($"/admin/v1/verifications/{item.GetProperty("id").GetGuid()}");
-            if (detail.GetProperty("memberId").GetGuid() == Member.MemberId)
-            {
-                return item.GetProperty("id").GetGuid();
-            }
-        }
-
-        throw new InvalidOperationException("case not found");
+        // Straight from the database: the shared test database holds many cases, more than one page of the queue.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SecondChapter.Infrastructure.Persistence.AppDbContext>();
+        return await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleOrDefaultAsync(
+            db.VerificationCases.Where(c => c.MemberId == Member.MemberId).Select(c => (Guid?)c.Id)) ?? throw new InvalidOperationException("case not found");
     }
 
     public async Task RunQueuedDocumentDeletionsAsync()

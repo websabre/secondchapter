@@ -186,6 +186,13 @@ if (seedAt >= 0)
     return;
 }
 
+// `dotnet SecondChapter.Api.dll seed-demo`: four demo members for trying the app by hand, Development only.
+if (args.Any(a => a.Equals("seed-demo", StringComparison.OrdinalIgnoreCase)))
+{
+    Environment.ExitCode = await SecondChapter.Api.Features.Dev.DemoSeed.RunAsync(app.Services, app.Environment, app.Logger);
+    return;
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseServiceDefaults();

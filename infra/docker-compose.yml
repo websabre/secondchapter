@@ -62,6 +62,17 @@ services:
       postgres: { condition: service_healthy }
     restart: "no"
 
+  # Demo members for trying the app by hand (Development only; safe to re-run). See docs/local-testing.md.
+  seed-demo:
+    image: second-chapter-api:local
+    command: ["dotnet", "SecondChapter.Api.dll", "seed-demo"]
+    environment:
+      <<: *dotnet-env
+      Jobs__Enabled: "false"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
   api:
     image: second-chapter-api:local
     environment:
@@ -73,6 +84,7 @@ services:
       - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
     depends_on:
       migrate: { condition: service_completed_successfully }
+      seed-demo: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }
       s3: { condition: service_started }
 

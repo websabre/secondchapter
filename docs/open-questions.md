@@ -20,6 +20,8 @@ the date and decision.
 
 ## Raised in M9 (pilot)
 
+- [ ] Gap found 2026-12-05: the admin console has no page to create, change or remove staff accounts. The rules
+      say the seeded admin creates the others, and the runbook assumes it. Needed before reviewers start; build it?
 - [ ] Alert channel: which tool (Slack, Google Chat or Discord incoming webhook), and who is on it? A
       separate channel for production?
 - [ ] Uptime monitor: Uptime Kuma on a second small machine, or a hosted free tier? It must run outside the

@@ -29,6 +29,9 @@ infra/scripts/smoke.sh
 - Admin: http://localhost:8090 (seed admin from `infra/.env`; you will be asked to set up an authenticator app)
 - Postgres on 127.0.0.1:5440, Valkey on 127.0.0.1:6380 (non-default ports to avoid clashes)
 
+**Trying it by hand:** [docs/local-testing.md](docs/local-testing.md). It lists the demo members, who sign in with
+code `123456` (Development only), and the admin console sign-in.
+
 Promo site: `cd apps/web && npm ci && npm run dev`.
 Mobile (emulator talks to the host as 10.0.2.2): `cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080 --dart-define=APP_ENV=local`.
 
