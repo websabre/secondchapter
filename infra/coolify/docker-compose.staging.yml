@@ -66,6 +66,7 @@ services:
       Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
       Cors__SiteOrigins__0: ${SITE_ORIGIN:-}
       StaffAudit__IpRetentionDays: ${STAFF_IP_RETENTION_DAYS:-365}
+      Retention__AccountingRecordsYears: ${RETENTION_ACCOUNTING_RECORDS_YEARS:-8}
       Otp__Pepper: ${OTP_PEPPER:?set OTP_PEPPER}
       Otp__UseFakeSender: ${OTP_USE_FAKE_SENDER:-false}
       Auth__JwtSigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
@@ -81,7 +82,6 @@ services:
       Documents__SecretKey: ${DOCUMENTS_S3_SECRET_KEY:-}
       Documents__MasterKeys__k1: ${DOCUMENTS_MASTER_KEY_K1:-}
       Documents__CurrentKeyId: ${DOCUMENTS_CURRENT_KEY_ID:-k1}
-      Documents__RejectedRetentionDays: ${DOCUMENTS_REJECTED_RETENTION_DAYS:-30}
       Verification__IdentityProvider: ${VERIFICATION_IDENTITY_PROVIDER:-none}
       Messages__Keys__m1: ${MESSAGES_KEY_M1:?set MESSAGES_KEY_M1}
       Support__ResponseHours: ${SUPPORT_RESPONSE_HOURS:-24}

@@ -30,6 +30,12 @@ public sealed class MemberDeletionJob(
         }
 
         await db.WaitlistEntries.Where(w => w.Phone == member.Phone).ExecuteDeleteAsync(ct);
+        // Payments: attempts where no money moved are deleted; paid or refunded ones are accounting records, kept
+        // detached from the person (no member id) for the period the CA confirms. The privacy policy says so.
+        var now = clock.GetUtcNow();
+        await db.Payments.Where(p => p.MemberId == memberId && p.PaidAt == null).ExecuteDeleteAsync(ct);
+        await db.Payments.Where(p => p.MemberId == memberId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.MemberId, (Guid?)null).SetProperty(p => p.DetachedAt, now), ct);
         // Other members' notifications about this member (no foreign key: the actor is optional by design).
         await db.Notifications.Where(n => n.ActorId == memberId).ExecuteDeleteAsync(ct);
         db.Members.Remove(member); // cascades: profile, consents, refresh tokens

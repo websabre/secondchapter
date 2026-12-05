@@ -40,7 +40,7 @@ carried a unique marker string.
   with the reason in plain words, and an appeal. Every verification screen runs under Android's FLAG_SECURE.
 - **Deletion (FR-13):**
   - on approval, immediately;
-  - on rejection, after the appeal window (30 days, placeholder);
+  - on rejection, after the appeal window (30 days, placeholder). Changed 2026-12-05: deleted at once, and an appeal needs a fresh upload;
   - replaced documents straight away;
   - an hourly sweep, which also removes stray objects;
   - account deletion erases files first.

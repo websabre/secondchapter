@@ -79,3 +79,11 @@ test('privacy page exists and is clearly marked as a draft', () => {
   const privacy = read('privacy/index.html');
   assert.match(privacy, /Draft for review/);
 });
+
+test('privacy page states the decided app facts', () => {
+  const privacy = read('privacy/index.html');
+  assert.match(privacy, /delete the document as soon as they decide/);
+  assert.match(privacy, /record of that payment/);
+  assert.match(privacy, /European Union/);
+  assert.match(privacy, /internal moderation notes/);
+});

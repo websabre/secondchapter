@@ -639,7 +639,7 @@
         "tags": [
           "Privacy"
         ],
-        "summary": "Your own data as JSON (stub). Limited to a few a day.",
+        "summary": "Your own data as JSON: profile, Chapter Card, matches, your own messages, requests and payments. Other members\u0027 data and internal moderation notes are left out. Limited to a few a day.",
         "operationId": "ExportMyData",
         "responses": {
           "200": {
@@ -2708,6 +2708,7 @@
       },
       "DataExport": {
         "required": [
+          "formatVersion",
           "generatedAt",
           "memberId",
           "phone",
@@ -2720,17 +2721,28 @@
           "verificationStatus",
           "consents",
           "photos",
+          "matches",
+          "myMessages",
+          "messagesTruncated",
           "requestsSent",
           "requestsReceived",
-          "matches",
-          "messagesSent",
           "reports",
           "supportTickets",
           "payments",
+          "plans",
+          "notIncluded",
           "note"
         ],
         "type": "object",
         "properties": {
+          "formatVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "generatedAt": {
             "type": "string",
             "format": "date-time"
@@ -2772,35 +2784,32 @@
               "$ref": "#/components/schemas/ExportItem"
             }
           },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportMatch"
+            }
+          },
+          "myMessages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportMessage"
+            }
+          },
+          "messagesTruncated": {
+            "type": "boolean"
+          },
           "requestsSent": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ExportItem"
+              "$ref": "#/components/schemas/ExportRequest"
             }
           },
           "requestsReceived": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "matches": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "messagesSent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportRequest"
+            }
           },
           "reports": {
             "type": "array",
@@ -2817,7 +2826,19 @@
           "payments": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ExportItem"
+              "$ref": "#/components/schemas/ExportPayment"
+            }
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportPlan"
+            }
+          },
+          "notIncluded": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "note": {
@@ -2980,6 +3001,189 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ExportMatch": {
+        "required": [
+          "matchRef",
+          "createdAt",
+          "state",
+          "openRung",
+          "closedAt",
+          "closedByMe"
+        ],
+        "type": "object",
+        "properties": {
+          "matchRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "openRung": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closedByMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExportMessage": {
+        "required": [
+          "matchRef",
+          "sentAt",
+          "text",
+          "seenAt"
+        ],
+        "type": "object",
+        "properties": {
+          "matchRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string"
+          },
+          "seenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ExportPayment": {
+        "required": [
+          "plan",
+          "amountPaise",
+          "refundedPaise",
+          "status",
+          "createdAt",
+          "paidAt",
+          "termsVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "amountPaise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "refundedPaise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "termsVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ExportPlan": {
+        "required": [
+          "plan",
+          "status",
+          "autoRenew",
+          "startedAt",
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "autoRenew": {
+            "type": "boolean"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ExportRequest": {
+        "required": [
+          "kind",
+          "status",
+          "sentAt",
+          "respondedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "respondedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

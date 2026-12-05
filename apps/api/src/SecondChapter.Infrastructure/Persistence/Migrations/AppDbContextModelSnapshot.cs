@@ -247,6 +247,10 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DetachedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("detached_at");
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -273,7 +277,7 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("idempotency_key");
 
-                    b.Property<Guid>("MemberId")
+                    b.Property<Guid?>("MemberId")
                         .HasColumnType("uuid")
                         .HasColumnName("member_id");
 
@@ -1754,8 +1758,7 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                     b.HasOne("SecondChapter.Domain.Members.Member", null)
                         .WithMany()
                         .HasForeignKey("MemberId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
+                        .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_payments_members_member_id");
                 });
 

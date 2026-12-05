@@ -23,8 +23,17 @@ public sealed class BillingService(AppDbContext db, IOptions<BillingOptions> opt
             return false; // already paid: no second period, no second charge
         }
 
+        if (payment.MemberId is not { } memberId)
+        {
+            // The account was deleted before the gateway confirmed: record the money, start no plan. Staff refund it.
+            await db.SaveChangesAsync(ct);
+            await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.System, "system", "billing.paid_after_deletion", now, $"payment:{payment.Id}",
+                $"plan={payment.PlanCode};paise={payment.AmountPaise}"), cancellationToken: ct);
+            return true;
+        }
+
         var plan = options.Value.Find(payment.PlanCode)!;
-        var current = await db.Subscriptions.Where(s => s.MemberId == payment.MemberId && s.EndsAt > now
+        var current = await db.Subscriptions.Where(s => s.MemberId == memberId && s.EndsAt > now
             && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Cancelled)).OrderByDescending(s => s.EndsAt).FirstOrDefaultAsync(ct);
         if (current is not null && current.PlanCode == plan.Code && plan.Recurring && current.GatewaySubscriptionId == payment.GatewaySubscriptionId)
         {
@@ -32,14 +41,14 @@ public sealed class BillingService(AppDbContext db, IOptions<BillingOptions> opt
         }
         else
         {
-            db.Subscriptions.Add(Subscription.Start(payment.MemberId, plan, payment.Id, payment.GatewaySubscriptionId, now));
+            db.Subscriptions.Add(Subscription.Start(memberId, plan, payment.Id, payment.GatewaySubscriptionId, now));
         }
 
         await db.SaveChangesAsync(ct);
-        await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{payment.MemberId}", "billing.paid", now, $"payment:{payment.Id}",
+        await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{memberId}", "billing.paid", now, $"payment:{payment.Id}",
             $"plan={plan.Code};paise={payment.AmountPaise}"), cancellationToken: ct);
         await counters.IncrementAsync(OpsCounterNames.PaymentPaid);
-        if (await db.Payments.CountAsync(p => p.MemberId == payment.MemberId && p.PaidAt != null, ct) == 1)
+        if (await db.Payments.CountAsync(p => p.MemberId == memberId && p.PaidAt != null, ct) == 1)
         {
             await funnel.RecordAsync(FunnelEvents.FirstPayment, ct);
         }

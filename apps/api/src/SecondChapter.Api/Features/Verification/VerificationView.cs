@@ -73,7 +73,7 @@ public sealed record VerificationView(
             c.ReasonCode,
             c.MessageToMember,
             available && c.MemberCanEdit && identityReady && hasDocument,
-            c.Status == VerificationStatus.Rejected,
+            available && c.Status == VerificationStatus.Rejected && c.HasDocumentsForReview,
             c.IsClearToMatch);
     }
 }

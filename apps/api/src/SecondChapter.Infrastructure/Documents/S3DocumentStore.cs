@@ -27,9 +27,6 @@ public sealed class DocumentsOptions
 
     public string CurrentKeyId { get; set; } = "k1";
 
-    /// <summary>Days a rejected case's documents are kept for an appeal. TODO(counsel): confirm (placeholder).</summary>
-    public int RejectedRetentionDays { get; set; } = 30;
-
     /// <summary>Objects with no live document row are removed once older than this (upload races finish first).</summary>
     public int OrphanGraceHours { get; set; } = 24;
 

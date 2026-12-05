@@ -96,8 +96,11 @@ public class VerificationDomainTests
         Assert.Throws<ArgumentException>(() => c.Reject(Reviewer, "nope", null, Now));
         c.Reject(Reviewer, RejectionReasons.NameMismatch, "  The name differs.  ", Now);
         Assert.Equal("The name differs.", c.MessageToMember);
-        Assert.False(c.Documents.Single().PendingDeletion); // kept for the appeal
+        Assert.All(c.Documents, d => Assert.True(d.PendingDeletion)); // deleted at decision; only the outcome stays
 
+        // An appeal needs a fresh copy, since the earlier one is gone.
+        Assert.Throws<VerificationTransitionException>(() => c.Appeal("My name changed after marriage.", Now));
+        c.AddDocument(Doc(c, DocumentKinds.Decree), Now);
         c.Appeal("My name changed after marriage.", Now);
         Assert.Equal(VerificationStatus.Appealed, c.Status);
         c.StartReview(Reviewer, Now);

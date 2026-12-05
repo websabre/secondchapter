@@ -12,9 +12,8 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.ToTable("payments");
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();
-        // Payments are financial records: kept (with the member id) when an account is deleted is a counsel
-        // question; for now they cascade with the member. TODO(counsel): tax/accounting retention.
-        b.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
+        // Accounting records outlive the account, detached (FR-70 with the CA's retention rule).
+        b.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.SetNull);
         b.Property(x => x.PlanCode).HasMaxLength(30);
         b.Property(x => x.IdempotencyKey).HasMaxLength(64);
         b.HasIndex(x => new { x.MemberId, x.IdempotencyKey }).IsUnique();

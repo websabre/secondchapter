@@ -42,8 +42,8 @@ the date and decision.
 - [ ] Final icon and store artwork (a designer?). Store screenshots come from demo accounts only.
 - [ ] Telugu store text and in-app feedback strings: a native-speaker review. The Telugu short description
       is over Play's 80 characters.
-- [ ] Data safety answers (`docs/store/data-safety.md`) for counsel. In particular, the Play category for
-      the optional "community" field.
+- [ ] Data safety answers (`docs/store/data-safety.md`) for counsel. "Community" is now declared under race
+      and ethnicity and religious beliefs (conservative, 2026-12-05).
 - [ ] Sentry for Flutter (the M6 TODO): add it before the public launch? It changes the Data safety answer.
 - [ ] Feedback prompt timing: 3 days after joining, then at most every 30 days. Confirm.
 - [ ] Pilot testers: who are the ten, and five sample documents clearly marked SAMPLE.
@@ -53,9 +53,10 @@ the date and decision.
 
 ## Raised in M8 (hardening)
 
-- [ ] Counsel: the six items at the end of `docs/security/checklist.md`. They cover retention periods
-      (including backups), payment records after deletion, breach timelines and contacts, Sentry EU as a
-      cross-border transfer, consent wording and purposes, and the scope of the data export.
+- [ ] Counsel: confirm the owner's proposals now built (retention, detached payment records, export scope;
+      `docs/security/checklist.md`), and decide breach timelines and contacts, Sentry EU as data leaving
+      India, consent wording, and the export response time.
+- [ ] Backups: the proposal allows 14 to 30 days; 14 is configured. Keep 14?
 - [ ] Point-in-time restore: accept a recovery point of up to 24 hours (nightly dumps) for the pilot, or add
       WAL-G archiving before launch?
 - [ ] Pilot scale assumed for the load test: 2,000 members, with 200 active at once. Confirm.
@@ -83,8 +84,8 @@ the date and decision.
       re-authorise?
 - [ ] Razorpay: switch on the pre-debit notice for subscriptions, and register the live webhook. The account,
       KYC and keys are done (owner, 2026-12-04).
-- [ ] Payment records after account deletion: today they are deleted with the member. Tax law may require
-      keeping invoices (counsel).
+- [ ] CA: how many years must payment records be kept? Records of deleted accounts are kept detached; the
+      placeholder is 8 years (`RETENTION_ACCOUNTING_RECORDS_YEARS`).
 
 ## Raised in M4–M6
 
@@ -128,8 +129,6 @@ the date and decision.
 - [ ] Telugu copy on the site and in the app was written by the engineer; needs native-speaker review
       before anything public (TODO(content)).
 - [ ] Staff authenticator loss: recovery codes, or admin reset only? (Admin reset planned for M3.)
-- [ ] Counsel: retention period for staff IP addresses before masking (placeholder 365 days,
-      `StaffAudit:IpRetentionDays`).
 - [ ] Counsel: internal privacy notice for reviewers and staff that mentions IP logging on sign-in and
       admin actions.
 - [ ] Tailscale: confirm the current free-plan terms cover our number of staging users.
@@ -143,8 +142,6 @@ the date and decision.
       and a fake exist (`IIdentityCheckProvider`).
 - [ ] M3: OCR provider (`IDocumentOcr`). Self-hosted Tesseract would keep documents in India; Azure
       Document Intelligence and similar services may not.
-- [ ] M3 (counsel): retention window for rejected documents. The placeholder keeps them 30 days for an
-      appeal (`DOCUMENTS_REJECTED_RETENTION_DAYS`). Approved documents are deleted at once.
 - [ ] M3: please confirm the added `info_requested` state (the spec has the action but no state).
 - [ ] M3/M6/M8: key management for document and message-body encryption beyond environment secrets
       (KMS or Vault).
@@ -161,6 +158,17 @@ the date and decision.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-05 — Verification documents are deleted at decision time, approved or rejected; only the outcome and
+  the audit record stay. An appeal needs a fresh upload. (`DOCUMENTS_REJECTED_RETENTION_DAYS` is removed.)
+- 2026-12-05 — Staff IPs kept 365 days; support tickets 12 months (owner proposal for counsel).
+- 2026-12-05 — Payment records are kept after account deletion for accounting, detached from the member, and the
+  privacy page says so. The period is for the CA.
+- 2026-12-05 — The export holds the member's own profile, Chapter Card, matches, own messages, requests and
+  payments; never other members' data or internal moderation notes.
+- 2026-12-05 — Sentry EU is treated as data leaving India in the privacy page and Data safety form.
+- 2026-12-05 — Data safety is declared conservatively; "community" goes under race and ethnicity and religious
+  beliefs.
 
 - 2026-12-04 — Prices include GST: Plus monthly ₹399 (renews automatically, stop any time), Plus week ₹99
   (one-off). All renewal, cancellation and refund clauses are shown before payment, from versioned terms

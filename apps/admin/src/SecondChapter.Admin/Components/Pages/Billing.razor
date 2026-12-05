@@ -59,7 +59,7 @@ else
             {
                 <tr data-testid="payment-@p.Id">
                     <td>@p.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td><a href="/billing?memberId=@p.MemberId">@p.MemberId.ToString()[..8]</a></td>
+                    <td>@if (p.MemberId is { } mid) { <a href="/billing?memberId=@mid">@mid.ToString()[..8]</a> } else { <span title="Kept for accounting after the account was deleted">Deleted account</span> }</td>
                     <td>@p.PlanCode</td>
                     <td>@Labels.Rupees(p.AmountPaise)</td>
                     <td>@Labels.Rupees(p.RefundedPaise)</td>

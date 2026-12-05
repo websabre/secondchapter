@@ -57,7 +57,8 @@ public static class BillingEndpoints
     public sealed record CheckoutRequest(string? Plan, int? TermsVersion);
     public sealed record CheckoutView(Guid PaymentId, string KeyId, string? OrderId, string? SubscriptionId, long AmountPaise, string Currency, string PlanCode);
     public sealed record ConfirmRequest(Guid PaymentId, string? GatewayPaymentId, string? Signature);
-    public sealed record AdminPayment(Guid Id, Guid MemberId, string PlanCode, long AmountPaise, long RefundedPaise, string Status, string? GatewayPaymentId,
+    /// <summary>MemberId is null for a record kept for accounting after the account was deleted.</summary>
+    public sealed record AdminPayment(Guid Id, Guid? MemberId, string PlanCode, long AmountPaise, long RefundedPaise, string Status, string? GatewayPaymentId,
         DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid? SubscriptionId);
     public sealed record RefundRequest(long? AmountPaise, string? Reason);
     public sealed record ExtendRequest(int Days, string? Reason);

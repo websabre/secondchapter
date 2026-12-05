@@ -96,6 +96,14 @@ public class DeletionEndToEndTests(ApiFixture fixture)
         Assert.Empty(await LeftoversAsync(factory, aId, a.Phone));
         await using (var scope = factory.Services.CreateAsyncScope())
         {
+            // The paid record is kept for accounting, detached: no member id, nothing that points back to A.
+            var paid = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Payments.SingleAsync(p => p.GatewayPaymentId == "pay_del");
+            Assert.Null(paid.MemberId);
+            Assert.NotNull(paid.DetachedAt);
+            Assert.NotNull(paid.PaidAt);
+        }
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
             var store = scope.ServiceProvider.GetRequiredService<IDocumentStore>();
             foreach (var key in keys)
             {

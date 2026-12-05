@@ -72,6 +72,7 @@ public class PilotDryRunTests(ApiFixture fixture)
         }
 
         var mine = people.Select(p => p.Id).ToHashSet();
+        var paymentIds = new List<Guid>();
         List<Guid> cases;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -110,6 +111,7 @@ public class PilotDryRunTests(ApiFixture fixture)
             req.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString("N"));
             var checkout = await Json(await p.Client.Http.SendAsync(req));
             var order = checkout.GetProperty("orderId").GetString()!;
+            paymentIds.Add(checkout.GetProperty("paymentId").GetGuid());
             var pay = "pay_pilot_" + Guid.NewGuid().ToString("N");
             (await p.Client.Http.PostAsJsonAsync("/v1/billing/confirm", new
             {
@@ -149,7 +151,9 @@ public class PilotDryRunTests(ApiFixture fixture)
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             Assert.False(await db.Members.AnyAsync(m => mine.Contains(m.Id)));
             Assert.False(await db.Feedback.AnyAsync(f => f.MemberId != null && mine.Contains(f.MemberId.Value)));
-            Assert.False(await db.Payments.AnyAsync(x => mine.Contains(x.MemberId)));
+            Assert.False(await db.Payments.AnyAsync(x => x.MemberId != null && mine.Contains(x.MemberId.Value)));
+            // Accounting records stay, detached from anyone (owner decision 2026-12-05).
+            Assert.Equal(10, await db.Payments.CountAsync(x => x.MemberId == null && x.DetachedAt != null && x.PaidAt != null && paymentIds.Contains(x.Id)));
             Assert.False(await db.Matches.AnyAsync(x => mine.Contains(x.MemberA) || mine.Contains(x.MemberB)));
         }
 

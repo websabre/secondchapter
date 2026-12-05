@@ -71,20 +71,25 @@ One line for each rule in CLAUDE.md and the spec's non-functional requirements. 
 | Load at pilot scale | Done | `docs/ops/load-test.md`: twice pilot scale, read p95 15 ms, no failures. |
 | Breach-response runbook | Done | `docs/security/breach-response.md` (legal timelines for counsel). |
 
-## Open items for counsel
+## Items for counsel
 
-1. Retention periods: notifications 180 days; closed tickets 1 year; resolved reports 2 years; declined or
-   expired requests 1 year; staff IPs 1 year; backups 14 days. Also what the privacy notice must say about
-   backups.
-2. Payment records after account deletion. Today they are deleted with the member; invoices may have to
-   be kept for tax purposes.
-3. Breach-notification timelines and formats (DPDP Rules, CERT-In), and the contacts.
-4. Sending error events to Sentry's EU region with no personal data. Is that acceptable as a cross-border
-   transfer, or should we self-host GlitchTip in India?
-5. The consent wording for account, verification and waitlist, and whether separate consents are needed
-   for analytics (M9) and payments.
-6. Whether the data export must include message text and photo files, and the response time for export
-   requests.
+Owner's starting proposals of 2026-12-05 are built. Counsel confirms or changes them.
+
+1. **Retention (built as proposed).** Verification documents are deleted when the reviewer decides (approve or
+   reject); only the outcome and the audit record stay. Backups 14 days (the proposal allows 14 to 30). Staff
+   IPs 365 days. Support tickets 12 months. Also: notifications 180 days, resolved reports 2 years, declined or
+   expired requests 1 year. Counsel: confirm, and the privacy-notice wording about backups.
+2. **Payment records after deletion (built as proposed).** Paid records are kept for accounting, detached from the
+   member (no member id, no name, no phone), then deleted after `RETENTION_ACCOUNTING_RECORDS_YEARS` (8, a
+   placeholder). The privacy page says so. TODO(CA): the required period.
+3. **Breach timelines and formats** (DPDP Rules, CERT-In) and the contacts: counsel decides.
+4. **Sentry EU is treated as data leaving India.** Events carry no personal data (scrubbed in the app), and the
+   privacy page lists it as processing outside India. Counsel decides whether that is acceptable or whether to
+   self-host GlitchTip in India.
+5. **Consent wording and separate consents** (analytics, payments): counsel decides.
+6. **Export scope (built as proposed).** The member's own profile, Chapter Card, matches (by reference), their own
+   messages, requests and payments. Other members' data and internal moderation notes are left out. Photo files
+   are not in the JSON (on request through support). Counsel: the response time.
 
 ## Sign-off
 

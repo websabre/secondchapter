@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_chapter/services/secure_window.dart';
+import 'package:second_chapter/widgets/common.dart';
 
 import 'support/fake_api.dart';
 
@@ -84,6 +85,12 @@ void main() {
     expect(find.text('We could not verify this'), findsOneWidget);
     expect(find.text('The name on the document does not match your profile.'), findsOneWidget);
     expect(find.text('Message from our team: Please send the decree with your current name.'), findsOneWidget);
+    // The earlier copy was deleted at the decision: the appeal waits for a fresh one.
+    expect(find.byKey(const Key('appeal-needs-document')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('appeal')));
+    expect(tester.widget<BusyButton>(find.byKey(const Key('appeal'))).onPressed, isNull);
+    await tapKey(tester, 'doc-pdf');
+    expect(h.api.uploadedKinds, ['decree']);
     await tester.enterText(find.byKey(const Key('appeal-note')), 'My name changed after the decree.');
     await tapKey(tester, 'appeal');
 

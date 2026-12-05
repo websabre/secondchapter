@@ -44,17 +44,19 @@ public sealed class VerificationDocumentJob(
     }
 
     /// <summary>
-    /// Hourly: finishes pending deletions, deletes documents of rejected cases once the appeal window has
-    /// passed, and removes objects in the bucket that no live document points to (orphans older than a day).
+    /// Hourly: finishes pending deletions, makes sure no decided case keeps a file, and removes objects in the
+    /// bucket that no live document points to (orphans older than a day).
     /// </summary>
     public async Task<int> SweepAsync(CancellationToken ct = default)
     {
         var now = clock.GetUtcNow();
-        var cutoff = now.AddDays(-options.Value.RejectedRetentionDays);
-        var expired = await db.VerificationCases
-            .Where(c => c.Status == VerificationStatus.Rejected && c.DecidedAt < cutoff)
+        // Backstop: a decided case (approved or rejected) never keeps files. Decisions already mark them; this
+        // catches anything left behind, for example by a crash between the decision and the job.
+        var decided = await db.VerificationCases
+            .Where(c => (c.Status == VerificationStatus.Rejected || c.Status == VerificationStatus.Approved)
+                && c.DecidedAt < now.AddHours(-1))
             .ToListAsync(ct);
-        foreach (var c in expired)
+        foreach (var c in decided.Where(c => c.LiveDocuments.Any()))
         {
             c.MarkAllDocumentsForDeletion(now);
         }

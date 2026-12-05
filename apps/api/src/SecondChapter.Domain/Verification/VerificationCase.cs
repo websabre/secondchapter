@@ -171,7 +171,12 @@ public sealed class VerificationCase
     /// <summary>Adds a document. Returns earlier documents of the same kind, which the caller deletes from storage.</summary>
     public IReadOnlyList<VerificationDocument> AddDocument(VerificationDocument document, DateTimeOffset now)
     {
-        RequireMemberCanEdit();
+        // After a rejection the old files are gone (deleted at decision), so an appeal brings a fresh copy.
+        if (Status != VerificationStatus.Rejected)
+        {
+            RequireMemberCanEdit();
+        }
+
         var replaced = _documents.Where(d => d.Kind == document.Kind && d.DeletedAt is null).ToList();
         replaced.ForEach(d => d.MarkForDeletion(now));
         _documents.Add(document);
@@ -180,6 +185,12 @@ public sealed class VerificationCase
     }
 
     public IEnumerable<VerificationDocument> LiveDocuments => _documents.Where(d => d.DeletedAt is null && !d.PendingDeletion);
+
+    /// <summary>What a reviewer needs: the status document, plus the ID photo and selfie when identity goes to a person.</summary>
+    public bool HasDocumentsForReview =>
+        LiveDocuments.Any(d => d.Kind == RequiredDocumentKind(Claim))
+        && (IdentityCheck != IdentityCheckStatus.HumanReview
+            || (LiveDocuments.Any(d => d.Kind == DocumentKinds.IdPhoto) && LiveDocuments.Any(d => d.Kind == DocumentKinds.Selfie)));
 
     public void Submit(DateTimeOffset now)
     {
@@ -245,7 +256,8 @@ public sealed class VerificationCase
         MessageToMember = CleanNote(message);
         DecidedAt = now;
         UpdatedAt = now;
-        // Documents stay until the appeal window ends (retention job), so an appeal can be reviewed.
+        // Delete at decision, keep only the outcome (owner/counsel proposal 2026-12-05). An appeal re-uploads.
+        MarkAllDocumentsForDeletion(now);
     }
 
     public void RequestInfo(Guid reviewerId, string message, DateTimeOffset now)
@@ -262,6 +274,11 @@ public sealed class VerificationCase
         if (Status != VerificationStatus.Rejected)
         {
             throw new VerificationTransitionException("Only a rejected verification can be appealed.");
+        }
+
+        if (!HasDocumentsForReview)
+        {
+            throw new VerificationTransitionException("Add your document again: we deleted the earlier copy when we decided.");
         }
 
         AppealNote = CleanNote(note);
@@ -290,7 +307,7 @@ public sealed class VerificationCase
         UpdatedAt = now;
     }
 
-    /// <summary>Documents of a rejected case are kept for the appeal window, then deleted.</summary>
+    /// <summary>Marks every remaining file for deletion; the document job deletes each one and checks storage.</summary>
     public void MarkAllDocumentsForDeletion(DateTimeOffset now)
     {
         foreach (var d in _documents.Where(d => d.DeletedAt is null))

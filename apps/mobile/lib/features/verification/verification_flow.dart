@@ -216,9 +216,27 @@ class _VerificationFlowState extends State<VerificationFlow> {
           Chip(key: const Key('badge'), avatar: const Icon(Icons.verified, semanticLabel: ''), label: Text(l10n.badgeVerified)),
         ]);
       case 'rejected':
+        final docTitle = v.requiredDocument == 'death_certificate' ? l10n.documentTitleDeath : l10n.documentTitleDecree;
         return step(l10n.statusRejectedTitle, children: [
           Text(_reason(l10n, v.reasonCode), key: const Key('reason'), style: Theme.of(context).textTheme.bodyLarge),
           if (v.message != null) ...[const SizedBox(height: 12), Text(l10n.reviewerMessage(v.message!))],
+          const SizedBox(height: 24),
+          // Documents are deleted at every decision, so an appeal brings a fresh copy.
+          Text(l10n.appealNeedsDocument, key: const Key('appeal-needs-document')),
+          const SizedBox(height: 12),
+          _uploadRow(context, docTitle, v.hasRequiredDocument, v.hasRequiredDocument ? const [] : [
+            (l10n.takePhotoButton, 'doc-camera', () => _upload(v.requiredDocument, state.picker.camera)),
+            (l10n.choosePhotoButton, 'doc-gallery', () => _upload(v.requiredDocument, state.picker.gallery)),
+            (l10n.choosePdfButton, 'doc-pdf', () => _upload(v.requiredDocument, state.picker.pdf)),
+          ]),
+          if (v.identityCheck == 'human_review') ...[
+            const SizedBox(height: 12),
+            _uploadRow(context, l10n.idPhotoLabel, v.documentKinds.contains('id_photo'),
+                v.documentKinds.contains('id_photo') ? const [] : [(l10n.takePhotoButton, 'id-camera', () => _upload('id_photo', () => state.picker.camera()))]),
+            const SizedBox(height: 12),
+            _uploadRow(context, l10n.selfieLabel, v.documentKinds.contains('selfie'),
+                v.documentKinds.contains('selfie') ? const [] : [(l10n.takePhotoButton, 'selfie-camera', () => _upload('selfie', () => state.picker.camera(selfie: true)))]),
+          ],
           const SizedBox(height: 24),
           TextField(key: const Key('appeal-note'), controller: _appealNote, maxLength: 500, maxLines: 3, decoration: InputDecoration(labelText: l10n.appealLabel)),
         ], bottom: BusyButton(key: const Key('appeal'), label: l10n.appealButton, busy: _busy, onPressed: v.canAppeal ? () => _run(() => state.appealVerification(_appealNote.text)) : null));

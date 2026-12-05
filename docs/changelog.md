@@ -1,5 +1,23 @@
 # Changelog
 
+## Privacy decisions (2026-12-05)
+
+Owner's starting proposals for counsel, now built.
+- **Verification documents are deleted at decision time**, on rejection as well as approval. An appeal needs a
+  fresh upload: the app shows the upload rows and keeps "Appeal" off until the document is back.
+  `DOCUMENTS_REJECTED_RETENTION_DAYS` is removed. The sweep job is a backstop for any decided case that still
+  has files after an hour.
+- **Payment records are kept after account deletion**, detached: `payments.member_id` becomes null and
+  `detached_at` is set. Unpaid attempts are deleted. Detached records are deleted after
+  `RETENTION_ACCOUNTING_RECORDS_YEARS` (8, TODO(CA)). The admin Billing page shows "Deleted account". Migration
+  `AccountingRecords`.
+- **Data export, format version 2:** adds matches (by reference), the member's own messages (decrypted, up to
+  10,000), requests sent and received (with no sender on received), payments with the terms version, plans,
+  and a "not included" list. Other members' data and moderation notes are never in it.
+- **Docs:** privacy page (app section: documents, deletion and payment records, backups, export, Sentry in the
+  EU as processing outside India), Data safety ("community" under race and ethnicity and religious beliefs),
+  runbook, security checklist, open questions.
+
 ## Plan terms (2026-12-04)
 
 - **Prices, GST included:**
@@ -118,7 +136,7 @@
     `info_requested`), appeal, revoke.
 - Admin console: a reviewer queue and a case page. Documents can be opened only by the reviewer who claimed
   the case, are never cached, and every view and decision is audited with the IP.
-- Documents are deleted after review: at once on approval, after the appeal window on rejection. Every
+- Documents are deleted after review: at once on approval, after the appeal window on rejection (since 2026-12-05: at once on rejection too). Every
   deletion is checked against storage (404) and recorded. An hourly sweep also removes stray objects.
   Account deletion erases files.
 - The badge shows in `/v1/me` and in the app. Changing identity data after approval revokes the badge.

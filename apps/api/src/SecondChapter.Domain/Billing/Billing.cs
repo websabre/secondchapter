@@ -5,11 +5,22 @@ public sealed record Plan(string Code, int Days, bool Recurring, long PricePaise
 
 public enum PaymentStatus { Created = 1, Paid = 2, Failed = 3, Refunded = 4, PartiallyRefunded = 5 }
 
-/// <summary>One checkout attempt with the gateway. Unique per member idempotency key and per gateway payment id.</summary>
+/// <summary>
+/// One checkout attempt with the gateway. Unique per member idempotency key and per gateway payment id.
+/// Paid and refunded payments are accounting records: when the member deletes their account they are kept, detached
+/// (MemberId becomes null, DetachedAt is set), for the period the CA confirms (Retention:AccountingRecordsYears).
+/// </summary>
 public sealed class Payment
 {
     public Guid Id { get; private set; }
-    public Guid MemberId { get; private set; }
+
+    /// <summary>Null once the member has deleted their account (the record is then detached).</summary>
+    public Guid? MemberId { get; private set; }
+
+    public DateTimeOffset? DetachedAt { get; private set; }
+
+    /// <summary>True for records that must be kept for accounting: money moved (paid, refunded or partly refunded).</summary>
+    public bool IsAccountingRecord => PaidAt is not null;
     public string PlanCode { get; private set; } = default!;
     public long AmountPaise { get; private set; }
     public string IdempotencyKey { get; private set; } = default!;
@@ -27,7 +38,8 @@ public sealed class Payment
 
     private Payment() { }
 
-    public static Payment Create(Guid memberId, Plan plan, string idempotencyKey, DateTimeOffset now, int termsVersion = 1) => new()
+    /// <remarks><paramref name="memberId"/> is null only for a renewal charged after the account was deleted (staff refund it).</remarks>
+    public static Payment Create(Guid? memberId, Plan plan, string idempotencyKey, DateTimeOffset now, int termsVersion = 1) => new()
     {
         TermsVersion = termsVersion,
         Id = Guid.CreateVersion7(now),

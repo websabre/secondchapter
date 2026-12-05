@@ -626,5 +626,6 @@
       "month": {},
       "week": {}
     }
-  }
+  },
+  "appealNeedsDocument": "As we promised, we deleted your document when we decided. To appeal, add it again. We delete it again after the appeal is decided."
 }

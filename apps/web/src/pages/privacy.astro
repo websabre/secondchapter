@@ -25,6 +25,24 @@ import Footer from '../components/Footer.astro';
       <h2 class="text-xl font-bold">How long we keep it, and deleting it</h2>
       <p>You can ask us to delete your details at any time. <!-- TODO(counsel): retention period for waitlist entries; TODO(owner): contact address. --></p>
     </div>
+
+    <h1 class="mt-10 text-3xl font-bold" lang="en">Privacy: the app</h1>
+    <!-- Owner decisions of 2026-12-05. Keep in step with docs/security/checklist.md and docs/store/data-safety.md. -->
+    <div lang="en" class="space-y-4" data-testid="app-privacy">
+      <h2 class="mt-6 text-xl font-bold">Your verification document</h2>
+      <p>A person on our team checks your divorce decree or death certificate. We delete the document as soon as they decide, whether they approve it or not. We keep only the result and a record that the check happened. If you appeal, you upload the document again.</p>
+      <h2 class="text-xl font-bold">Deleting your account</h2>
+      <p>One tap in the app deletes your account. Everything is gone within 24 hours, including your profile, photos, matches and messages.</p>
+      <p>One exception: if you paid for a plan, we must keep a record of that payment (plan, amount, date and status) for our accounts. We remove your name, number and account from it, so it no longer points to you. We delete it when the period the law requires has passed. <!-- TODO(CA): the period; the placeholder is 8 years. --></p>
+      <h2 class="text-xl font-bold">Backups</h2>
+      <p>Our encrypted backups are kept for 14 days. Something you deleted can remain in a backup until it expires. <!-- TODO(counsel): confirm the backup period (14 to 30 days). --></p>
+      <h2 class="text-xl font-bold">Getting a copy of your data</h2>
+      <p>In the app, under Privacy and your data, you can download your profile, your Chapter Card, your matches, the messages you wrote, the requests you sent and received, and your payments. It does not include other members' details or messages, or our internal moderation notes.</p>
+      <h2 class="text-xl font-bold">Where it is kept</h2>
+      <p>Your data is kept on servers in India. One exception: when the app or our server has a technical error, a report of the error is sent to Sentry, our error-tracking service, in the European Union. We remove phone numbers, codes, messages and documents from these reports before they leave, but they are still data processed outside India. <!-- TODO(counsel): confirm this is acceptable, or self-host in India. --></p>
+      <h2 class="text-xl font-bold">How long we keep other records</h2>
+      <p>Support conversations: 12 months. Records of our staff's sign-ins, including their IP addresses: 12 months.</p>
+    </div>
   </article>
   <Footer slot="footer" />
 </Base>

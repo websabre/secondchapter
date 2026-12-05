@@ -68,4 +68,20 @@ public class BillingPageTests(AdminFixture fx)
         Assert.True(res.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Forbidden);
         Assert.DoesNotContain("Reply guarantee", await res.Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task A_payment_kept_after_deletion_shows_as_a_deleted_account()
+    {
+        fx.Api.Json("GET admin/v1/billing/payments", new
+        {
+            items = new[] { new { id = Guid.NewGuid(), memberId = (Guid?)null, planCode = "plus_month", amountPaise = 39900L, refundedPaise = 0L, status = "paid",
+                gatewayPaymentId = "pay_2", createdAt = DateTimeOffset.UtcNow, paidAt = DateTimeOffset.UtcNow, subscriptionId = (Guid?)null } },
+            page = 1, pageSize = 50, total = 1,
+        });
+        fx.Api.Json("GET admin/v1/billing/reply-guarantee", Array.Empty<object>());
+        var (client, _) = await fx.SignedInAsync(StaffRoles.Admin);
+        var html = WebUtility.HtmlDecode(await (await client.GetAsync("/billing")).Content.ReadAsStringAsync());
+        Assert.Contains("Deleted account", html);
+        Assert.Contains("₹399.00", html);
+    }
 }

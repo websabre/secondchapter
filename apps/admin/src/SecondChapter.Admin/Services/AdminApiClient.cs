@@ -220,7 +220,7 @@ public sealed record TicketMessageItem(bool FromStaff, string Body, DateTimeOffs
 public sealed record TicketItem(Guid Id, string Number, string Category, string Status, DateTimeOffset CreatedAt, DateTimeOffset ResponseDueAt,
     int ResponseHours, bool Escalated, Guid? EscalatedTo, List<TicketMessageItem> Messages);
 
-public sealed record PaymentItem(Guid Id, Guid MemberId, string PlanCode, long AmountPaise, long RefundedPaise, string Status,
+public sealed record PaymentItem(Guid Id, Guid? MemberId, string PlanCode, long AmountPaise, long RefundedPaise, string Status,
     string? GatewayPaymentId, DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid? SubscriptionId);
 
 public sealed record GuaranteeItem(Guid MemberId, string MemberName, Guid SubscriptionId, string PlanCode, DateTimeOffset StartedAt,

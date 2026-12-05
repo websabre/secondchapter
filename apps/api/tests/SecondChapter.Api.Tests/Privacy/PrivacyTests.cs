@@ -92,6 +92,18 @@ public class PrivacyTests(ApiFixture fixture)
         var other = await members.CreateAsync("hyderabad", 46, Gender.Man);
         await other.Http.PostAsync($"/v1/discovery/{me.Id}/like", null);
         await me.Http.PostAsync($"/v1/discovery/{other.Id}/pass", null);
+        var third = await members.CreateAsync("hyderabad", 47, Gender.Man);
+        Guid matchId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var match = SecondChapter.Domain.Matching.Match.Create(me.Id, third.Id, DateTimeOffset.UtcNow);
+            db.Matches.Add(match);
+            await db.SaveChangesAsync();
+            matchId = match.Id;
+        }
+        (await me.Http.PostAsJsonAsync($"/v1/matches/{matchId}/messages", new { text = "My own words", clientKey = "m1" })).EnsureSuccessStatusCode();
+        (await third.Http.PostAsJsonAsync($"/v1/matches/{matchId}/messages", new { text = "Their private reply", clientKey = "t1" })).EnsureSuccessStatusCode();
 
         var res = await me.Http.GetAsync("/v1/me/export");
         Assert.Equal("no-store", res.Headers.CacheControl?.ToString());
@@ -99,9 +111,18 @@ public class PrivacyTests(ApiFixture fixture)
         var export = JsonDocument.Parse(raw).RootElement;
         Assert.Equal(me.Id, export.GetProperty("memberId").GetGuid());
         Assert.Equal(me.Name, export.GetProperty("identity").GetProperty("name").GetString());
-        Assert.Equal(1, export.GetProperty("requestsReceived").GetInt32());
+        Assert.Equal(2, export.GetProperty("formatVersion").GetInt32());
+        var received = Assert.Single(export.GetProperty("requestsReceived").EnumerateArray());
+        Assert.Equal("like", received.GetProperty("kind").GetString());
+        Assert.False(received.TryGetProperty("from", out _)); // who sent it is the other member's data
+        Assert.Contains(export.GetProperty("notIncluded").EnumerateArray(), x => x.GetString()!.Contains("moderation", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(other.Name, raw);
         Assert.DoesNotContain(other.Id.ToString(), raw);
+        Assert.Equal(matchId, Assert.Single(export.GetProperty("matches").EnumerateArray()).GetProperty("matchRef").GetGuid());
+        Assert.Equal("My own words", Assert.Single(export.GetProperty("myMessages").EnumerateArray()).GetProperty("text").GetString());
+        Assert.DoesNotContain("Their private reply", raw);
+        Assert.DoesNotContain(third.Name, raw);
+        Assert.DoesNotContain(third.Id.ToString(), raw);
 
         await me.Http.GetAsync("/v1/me/export");
         await me.Http.GetAsync("/v1/me/export");
@@ -168,5 +189,26 @@ public class PrivacyTests(ApiFixture fixture)
         Assert.False(await db.Notifications.AnyAsync(n => n.Id == old.Id));
         Assert.True(await db.Notifications.AnyAsync(n => n.Id == fresh.Id));
         Assert.Contains(await fixture.AuditAsync("retention.run"), a => a.Entry.Detail!.StartsWith("notifications="));
+    }
+
+    [Fact]
+    public async Task Detached_accounting_records_are_kept_until_the_accounting_period_ends()
+    {
+        await using var factory = fixture.CreateFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var plan = new SecondChapter.Domain.Billing.Plan("plus_week", 7, false, 9900);
+        var expired = SecondChapter.Domain.Billing.Payment.Create(null, plan, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow.AddYears(-9));
+        expired.MarkPaid("pay_old_" + Guid.NewGuid().ToString("N")[..8], DateTimeOffset.UtcNow.AddYears(-9));
+        var kept = SecondChapter.Domain.Billing.Payment.Create(null, plan, Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow.AddYears(-2));
+        kept.MarkPaid("pay_kept_" + Guid.NewGuid().ToString("N")[..8], DateTimeOffset.UtcNow.AddYears(-2));
+        db.Payments.AddRange(expired, kept);
+        await db.SaveChangesAsync();
+
+        var result = await scope.ServiceProvider.GetRequiredService<DataRetentionJob>().RunAsync();
+
+        Assert.True(result.AccountingRecords >= 1);
+        Assert.False(await db.Payments.AnyAsync(x => x.Id == expired.Id));
+        Assert.True(await db.Payments.AnyAsync(x => x.Id == kept.Id));
     }
 }

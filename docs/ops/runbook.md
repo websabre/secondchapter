@@ -63,14 +63,15 @@ Console: **Verification queue**, then a case. Only reviewers and admins can open
    | --- | --- | --- |
    | **Approve** | Everything above checks out | n/a. The documents are deleted at once, and the member gets the badge. |
    | **Ask for more information** | It is fixable: a blurred page, a missing page, the wrong document | Write one plain sentence of what to send. No jargon. |
-   | **Reject** | It cannot be fixed by sending a better copy | `document_unreadable`, `document_not_accepted`, `name_mismatch`, `status_not_shown`, `identity_not_confirmed`, or `suspected_forgery` |
+   | **Reject** | It cannot be fixed by sending a better copy. The documents are deleted at once. | `document_unreadable`, `document_not_accepted`, `name_mismatch`, `status_not_shown`, `identity_not_confirmed`, or `suspected_forgery` |
 
-4. **Appeals** come back into the queue marked as an appeal. If you can, give the appeal to a different
-   reviewer from the one who rejected it.
+4. **Appeals** come back into the queue marked as an appeal, with a fresh copy of the document: the member must
+   upload again, because the first copy was deleted when you decided. If you can, give the appeal to a
+   different reviewer from the one who rejected it.
 5. **Suspected forgery:** reject with `suspected_forgery`, then tell an admin, who decides whether to
    suspend. Don't contact the member yourself.
-6. **Never** download, print, photograph or forward a document. The console does not cache them. A rejected
-   case's documents are deleted when the appeal window ends; an approved case's at once.
+6. **Never** download, print, photograph or forward a document. The console does not cache them. Documents are
+   deleted as soon as you decide, whether you approve or reject. Only the outcome and the audit record stay.
 
 ## Support
 
@@ -126,8 +127,11 @@ Console: **Support**. Tickets are numbered **SC-…**. The member was promised a
   - *"Why don't I see anyone?"* Filters are strict and mutual. Suggest widening the age band or the area
     under "Filters".
   - *"Delete my data."* Me, then "Delete my account". Everything is gone within 24 hours. You cannot delete
-    for them from the console.
-  - *"Send me my data."* Me, then "Privacy and your data", then "Get a copy of my data".
+    for them from the console. The one exception: records of payments they made are kept for accounting,
+    with nothing linking them to the person (Billing shows "Deleted account").
+  - *"Send me my data."* Me, then "Privacy and your data", then "Get a copy of my data". It holds their
+    profile, Chapter Card, matches, their own messages, requests and payments. It never holds other members'
+    data or our internal moderation notes. Photo copies are sent on request.
 
 ### Payments, refunds and the reply guarantee
 

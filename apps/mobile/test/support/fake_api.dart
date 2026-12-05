@@ -165,7 +165,8 @@ class FakeApi {
         'reasonCode': reasonCode,
         'message': reviewerMessage,
         'canSubmit': (identityCheck == 'passed' || identityCheck == 'human_review') && uploadedKinds.contains(requiredDocument),
-        'canAppeal': vStatus == 'rejected',
+        'canAppeal': vStatus == 'rejected' && uploadedKinds.contains(requiredDocument)
+            && (identityCheck != 'human_review' || (uploadedKinds.contains('id_photo') && uploadedKinds.contains('selfie'))),
         'clearToMatch': vStatus == 'approved',
       };
 

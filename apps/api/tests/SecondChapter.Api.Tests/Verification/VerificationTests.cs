@@ -81,9 +81,9 @@ public class VerificationTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task Rejection_shows_a_reason_and_appeal_path_and_documents_wait_for_the_appeal_window()
+    public async Task Rejection_deletes_the_documents_at_once_and_an_appeal_brings_a_fresh_copy()
     {
-        await using var factory = fixture.CreateFactory(internalPort: 0, settings: new Dictionary<string, string>(NoCooldown) { ["Documents:RejectedRetentionDays"] = "0" });
+        await using var factory = fixture.CreateFactory(internalPort: 0, settings: new Dictionary<string, string>(NoCooldown));
         var kit = new VerificationTestKit(fixture, factory);
         await kit.SubmittedAsync();
         await kit.ReviewerAsync();
@@ -98,26 +98,36 @@ public class VerificationTests(ApiFixture fixture)
         Assert.Equal("rejected", v.GetProperty("status").GetString());
         Assert.Equal("document_unreadable", v.GetProperty("reasonCode").GetString());
         Assert.Equal("The photo is blurred. Please send a clearer one.", v.GetProperty("message").GetString());
-        Assert.True(v.GetProperty("canAppeal").GetBoolean());
+        Assert.Equal(0, v.GetProperty("documents").GetArrayLength()); // gone at decision
+        Assert.False(v.GetProperty("canAppeal").GetBoolean()); // until a fresh copy is added
 
+        // The document job deletes the files straight away and checks storage.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<VerificationDocumentJob>().SweepAsync();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.All(await db.VerificationDocuments.Where(d => d.CaseId == caseId).ToListAsync(), d => Assert.NotNull(d.DeletionVerifiedAt));
+        }
+
+        Assert.Equal("invalid_state", await CodeOf(await kit.Member.Http.PostAsJsonAsync("/v1/verification/appeal", new { note = "It is the court's copy." })));
+        (await kit.UploadAsync("decree", kit.Pdf(), "application/pdf")).EnsureSuccessStatusCode();
+        Assert.True((await kit.Member.Http.GetFromJsonAsync<JsonElement>("/v1/verification")).GetProperty("canAppeal").GetBoolean());
         var appealed = await kit.Member.Http.PostAsJsonAsync("/v1/verification/appeal", new { note = "It is the court's original copy." });
         Assert.Equal("appealed", (await Json(appealed)).GetProperty("status").GetString());
         var queue = await kit.Reviewer.GetFromJsonAsync<JsonElement>("/admin/v1/verifications");
         Assert.Contains(queue.GetProperty("items").EnumerateArray(), i => i.GetProperty("id").GetGuid() == caseId && i.GetProperty("status").GetString() == "appealed");
 
-        // While appealed the documents stay; the retention sweep only takes rejected cases past the window.
-        await using var scope = factory.Services.CreateAsyncScope();
-        var sweep = scope.ServiceProvider.GetRequiredService<VerificationDocumentJob>();
-        await sweep.SweepAsync();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.True(await db.VerificationDocuments.AnyAsync(d => d.CaseId == caseId && d.DeletedAt == null));
-
-        // Appeal reviewed and rejected again: past the window, the sweep deletes the files.
+        // The appeal is decided too: the fresh copy is deleted at that decision as well.
         await kit.Reviewer.PostAsync($"/admin/v1/verifications/{caseId}/claim", null);
         await kit.Reviewer.PostAsJsonAsync($"/admin/v1/verifications/{caseId}/reject", new { reason = "status_not_shown" });
-        await sweep.SweepAsync();
-        db.ChangeTracker.Clear();
-        Assert.All(await db.VerificationDocuments.Where(d => d.CaseId == caseId).ToListAsync(), d => Assert.NotNull(d.DeletionVerifiedAt));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<VerificationDocumentJob>().SweepAsync();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var docs = await db.VerificationDocuments.Where(d => d.CaseId == caseId).ToListAsync();
+            Assert.Equal(2, docs.Count);
+            Assert.All(docs, d => Assert.NotNull(d.DeletionVerifiedAt));
+        }
     }
 
     [Fact]
