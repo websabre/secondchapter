@@ -105,7 +105,7 @@ Widget _bottomBar(_Copy c, int selected) => NavigationBar(
 
 // ---------------------------------------------------------------- screen 1: a suggestion card
 
-Widget suggestionScreen(TokenCandidate k, _Copy c) => Builder(builder: (context) {
+Widget _suggestionScreen(TokenCandidate k, _Copy c) => Builder(builder: (context) {
       final text = Theme.of(context).textTheme;
       return Scaffold(
         appBar: _topBar(k, c, c.t('Suggestions', 'సూచనలు')),
@@ -184,7 +184,7 @@ Widget suggestionScreen(TokenCandidate k, _Copy c) => Builder(builder: (context)
 
 // ---------------------------------------------------------------- screen 2: a match and the Reveal Ladder
 
-Widget matchScreen(TokenCandidate k, _Copy c) => Builder(builder: (context) {
+Widget _matchScreen(TokenCandidate k, _Copy c) => Builder(builder: (context) {
       final text = Theme.of(context).textTheme;
       Widget rung(int n, String title, String status, {required String state, Widget? action, bool last = false}) {
         final open = state == 'open', next = state == 'next';
@@ -281,7 +281,7 @@ Widget matchScreen(TokenCandidate k, _Copy c) => Builder(builder: (context) {
 
 // ---------------------------------------------------------------- screen 3: Plus
 
-Widget planScreen(TokenCandidate k, _Copy c) => Builder(builder: (context) {
+Widget _planScreen(TokenCandidate k, _Copy c) => Builder(builder: (context) {
       final text = Theme.of(context).textTheme;
       Widget plan(String name, String price, String note, bool selected) => Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -401,10 +401,10 @@ void main() {
   final render = Platform.environment['RENDER_PREVIEWS'] == '1';
 
   final sheets = <String, (String, Widget Function(TokenCandidate, _Copy), _Copy)>{
-    '1-suggestion-card-en': ('Suggestions tab: one suggestion (English, 100% text)', suggestionScreen, const _Copy(false)),
-    '2-match-reveal-ladder-en': ('A match and the Reveal Ladder (English, 100% text)', matchScreen, const _Copy(false)),
-    '3-plus-plan-en': ('Plus plan screen, after the pilot (English, 100% text)', planScreen, const _Copy(false)),
-    '4-suggestion-card-te': ('Suggestions tab in Telugu (100% text; Telugu needs native review)', suggestionScreen, const _Copy(true)),
+    '1-suggestion-card-en': ('Suggestions tab: one suggestion (English, 100% text)', _suggestionScreen, const _Copy(false)),
+    '2-match-reveal-ladder-en': ('A match and the Reveal Ladder (English, 100% text)', _matchScreen, const _Copy(false)),
+    '3-plus-plan-en': ('Plus plan screen, after the pilot (English, 100% text)', _planScreen, const _Copy(false)),
+    '4-suggestion-card-te': ('Suggestions tab in Telugu (100% text; Telugu needs native review)', _suggestionScreen, const _Copy(true)),
   };
 
   for (final entry in sheets.entries) {
