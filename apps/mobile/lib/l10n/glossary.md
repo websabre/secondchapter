@@ -54,6 +54,8 @@ One word for each idea, used everywhere: in the app, the promo site and support 
 | Plus | Plus / ప్లస్ | Both spellings appear in existing copy; the Telugu ARB mostly uses ప్లస్. Pick one at review. | needs native review |
 | preview (before sending a file) | ముందుగా చూడండి | Document preview | needs native review |
 | appeal | అప్పీల్ | Kept as the English word, common in Telugu usage | needs native review |
+| community | సామాజిక వర్గం | Optional field and filter only; never required | needs native review |
+| who sees this | ఇది ఎవరు చూస్తారు | The rung chooser | needs native review |
 | GST included | జీఎస్టీతో కలిపి | | needs native review |
 
 ## Strings added in the redesign, waiting for native review
@@ -84,5 +86,13 @@ Slice B (Clear-to-Match):
 - `appealIntro`, `appealTitle`, `appealSendButton`
 - `documentNameDecree`, `documentNameDeath`
 - `statusApprovedBody` (changed: names the new badge)
+
+Slice C (profile):
+- `profilePartsDone`, `profileNoRush`, `sectionStatusDone`, `sectionStatusTodo`, `sectionStatusFix`, `sectionStatusReview`, `sectionStatusNone`, `visibilitySubtitle`
+- `previewProfileButton`, `cityHelper`, `familyNameHelper`, `communityHelper`, `questionProgress`
+- `rungWhoSees`, `rungChange`, `rungLocked`, `rungSheetTitle`, `nonNegotiablesLimit`
+- `photosWhoSees`, `photoTipJustYou`, `photoTipRecent`, `photoPreviewTitle`, `photoUseButton`, `photosMax`, `deletePhotoConfirmTitle`, `deletePhotoConsequence`, `ownPhotoLabel`
+- `previewProfileTitle`, `previewProfileBody`, `previewRungLabel`, `previewHiddenCount`, `previewActivityNote`, `previewFamilyName`, `previewPhone`, `previewCommunity`
+- changed: `profileComplete`, `familyNameLabel`, `communityLabel` (the who-sees part moved to the helper line)
 
 Each slice adds its own new keys to this list.

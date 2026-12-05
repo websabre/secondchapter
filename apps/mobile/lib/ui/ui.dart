@@ -7,6 +7,7 @@ export 'components/buttons.dart';
 export 'components/chat.dart';
 export 'components/choices.dart';
 export 'components/feedback.dart';
+export 'components/forms.dart';
 export 'components/inputs.dart';
 export 'components/page.dart';
 export 'components/profile.dart';

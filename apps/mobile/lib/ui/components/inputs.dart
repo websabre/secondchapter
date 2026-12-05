@@ -26,6 +26,7 @@ class InputField extends StatelessWidget {
     this.fieldKey,
     this.prefixText,
     this.textCapitalization = TextCapitalization.none,
+    this.showCounter = false,
   });
 
   final String label;
@@ -49,6 +50,9 @@ class InputField extends StatelessWidget {
   /// Fixed text before the value, e.g. '+91 '.
   final String? prefixText;
   final TextCapitalization textCapitalization;
+
+  /// Shows "12/140" under the field when [maxLength] is set.
+  final bool showCounter;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +95,7 @@ class InputField extends StatelessWidget {
                         ),
                   prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                   helperText: error == null ? helper : null,
-                  counterText: maxLength == null ? null : '',
+                  counterText: maxLength == null || showCounter ? null : '',
                   // Red outline when there is an error; the words (with an icon) come from FieldError below.
                   enabledBorder: error == null ? null : inputTheme.errorBorder,
                   focusedBorder: error == null ? null : inputTheme.focusedErrorBorder,

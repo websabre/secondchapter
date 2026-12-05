@@ -86,6 +86,12 @@ has goldens in English and Telugu at 100% and 200%.
 | `QuoteCard` | B | n/a | The text |
 | `UploadSlot` | B | to do (tip and buttons), done (tick and "Added") | One group: label, then "Added" or the tip; then the buttons |
 | `FilePreview` | B | photo, PDF, picture that can't be drawn | "Your photo, preview", or "PDF chosen" |
+| `OptionList` | C | single (radio) or multiple (tick boxes); options switched off at a limit | Each row: "label, radio button" or "checkbox", checked or not |
+| `PickerField` | C | empty with hint, chosen; opens a sheet of choices | "Label, value, button", with the helper |
+| `SectionRow` | C | with state in words; attention ("Needs a change", with an icon) | "Title, state", button |
+| `RungChooser` | C | open (with Change and its sheet), locked (with the reason) | "Who sees this, step", then "Change", button |
+| `ModerationBanner` | C | waiting, approved, not approved (with reason), appeal sent | Live region: the state, and the reason |
+| `FieldRow` | C | n/a | "Question, answer", read together |
 
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`

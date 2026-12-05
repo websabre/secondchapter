@@ -57,6 +57,33 @@ class FakeApi {
   final photos = <Map<String, dynamic>>[];
   Map<String, Object?>? lastCardSaved;
 
+  /// The next N `GET /v1/me/profile` calls fail with 503.
+  int profileFailures = 0;
+
+  /// The rungs asked for on `GET /v1/me/profile/preview`, in order.
+  final previewRungs = <int>[];
+
+  /// A simplified copy of the server's ProfileProjection: what a match sees at [rung].
+  Map<String, dynamic> preview(int rung) {
+    bool visible(String field) => rung >= 4 || (rungs[field] ?? 4) <= rung;
+    return {
+      'memberId': 'me', 'firstName': name ?? '', 'age': 51,
+      'city': details['city'] == null ? null : (details['city'] == 'visakhapatnam' ? 'Visakhapatnam' : 'Hyderabad'),
+      'state': null, 'languages': details['languages'], 'verified': vStatus == 'approved', 'openRung': rung,
+      'fields': [
+        for (final e in card.entries)
+          if (e.value != null && !(e.value is List && (e.value as List).isEmpty) && visible(e.key))
+            {'field': e.key, 'value': e.value is List ? null : '${e.value}', 'values': e.value is List ? e.value : null},
+        if (oneLine['status'] == 'approved' && visible('one_line')) {'field': 'one_line', 'value': oneLine['text'], 'values': null},
+      ],
+      'photos': rung < 1 ? [] : [for (final p in photos) if (p['status'] == 'approved') {'id': p['id'], 'variant': rung >= 2 ? 'clear' : 'blurred'}],
+      'familyName': rung >= 3 ? details['familyName'] : null,
+      'phone': rung >= 3 ? '+91 90000 00005' : null,
+      'community': rung >= 4 ? details['community'] : null,
+      'lastActiveAt': null, 'replyRatePercent': null,
+    };
+  }
+
   List<String> get missing => [
         if (details['city'] == null) 'details',
         for (final f in ['marital_status', 'children', 'living_arrangement', 'relocation']) if (card[f] == null) f,
@@ -405,7 +432,15 @@ class FakeApi {
           {'code': 'visakhapatnam', 'name': 'Visakhapatnam', 'state': 'AP'},
         ]);
       case 'GET /v1/me/profile':
+        if (profileFailures > 0) {
+          profileFailures--;
+          return _problem(503, 'unavailable');
+        }
         return _json(200, profile());
+      case 'GET /v1/me/profile/preview':
+        final rung = int.parse(request.url.queryParameters['rung'] ?? '0');
+        previewRungs.add(rung);
+        return _json(200, preview(rung));
       case 'PUT /v1/me/profile/details':
         details = {'familyName': body['familyName'], 'city': body['city'], 'languages': body['languages'], 'community': body['community']};
         return _json(200, profile());

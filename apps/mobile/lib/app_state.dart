@@ -334,6 +334,10 @@ class AppState extends ChangeNotifier {
 
   Future<MyProfile> appealOneLine(String note) => _profile(api.post('/v1/me/profile/one-line/appeal', {'note': note}));
 
+  /// What a match sees of the member at [rung] (0 to 4): the server's own projection, so it can't disagree with
+  /// discovery or the match screen.
+  Future<Map<String, dynamic>> previewProfile(int rung) => api.get('/v1/me/profile/preview?rung=$rung');
+
   Future<MyProfile> saveVisibility(Map<String, int> rungs) => _profile(api.put('/v1/me/profile/visibility', rungs));
 
   Future<MyProfile> uploadPhoto(PickedFile file) => _profile(api.upload('/v1/me/profile/photos', const {}, file.bytes, file.contentType));

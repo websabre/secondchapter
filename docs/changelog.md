@@ -1,5 +1,23 @@
 # Changelog
 
+## Mobile slice C: Profile (2026-12-05)
+
+- The profile screens are rebuilt from the design system. Guide: `docs/ui/screens/C-profile.md`.
+- **My profile** shows each part's state in words (Done, Not filled in yet, Needs a change, Waiting for review,
+  Nothing added yet), "N of 4 parts filled in" and "Add the rest when you are ready." A loading error offers Try
+  again.
+- **The Chapter Card** is one question per screen, "Question N of M", with **Who sees this** and Change under each
+  answer. Marital status is always shown and says why. "What matters most" switches off the other choices at 5.
+- **See it as a match sees it:** a new screen shows your own card at steps 0 to 4 of the Reveal Ladder, from the
+  server's own projection.
+- **Photos** go through a preview (Use this photo, Take again or Choose again). Delete asks first. A photo that
+  isn't approved shows the reason and an appeal.
+- **The one line** has its own Who sees this, and its review state in a banner.
+- **Details:** the city is picked from a sheet, and the languages are large tick rows. Each field says who sees it.
+- New components: `OptionList`, `PickerField`, `SectionRow`, `RungChooser`, `ModerationBanner` and `FieldRow`.
+- 76 goldens and 19 accessibility guideline checks.
+- No API change. The app now calls `GET /v1/me/profile/preview`, which already existed.
+
 ## Mobile slice B: Clear-to-Match (2026-12-05)
 
 - The verification flow is rebuilt from the design system. Guide: `docs/ui/screens/B-clear-to-match.md`.

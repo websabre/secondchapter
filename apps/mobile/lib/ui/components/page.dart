@@ -17,6 +17,7 @@ class StepPage extends StatelessWidget {
     this.subtitle,
     this.body,
     this.step,
+    this.stepLabel,
     this.onBack,
     this.topActions = const [],
     this.children = const [],
@@ -32,6 +33,9 @@ class StepPage extends StatelessWidget {
 
   /// (current, total) for the progress line; null hides it.
   final (int, int)? step;
+
+  /// Replaces "Step N of M" under the bar, e.g. "Question 2 of 6".
+  final String? stepLabel;
   final VoidCallback? onBack;
   final List<Widget> topActions;
   final List<Widget> children;
@@ -61,7 +65,7 @@ class StepPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (step != null) ...[
-                      StepProgress(current: step!.$1, total: step!.$2),
+                      StepProgress(current: step!.$1, total: step!.$2, label: stepLabel),
                       const SizedBox(height: AppSpace.xl),
                     ],
                     Semantics(header: true, child: Text(title, style: text.headlineSmall)),

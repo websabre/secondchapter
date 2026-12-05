@@ -176,15 +176,18 @@ class LanguageSwitch extends StatelessWidget {
 /// Where the member is in a multi-step flow (onboarding, verification, Chapter Card): "Step 2 of 5" and a bar.
 /// Progress is saved at every step, so this also tells a returning member where they left off.
 class StepProgress extends StatelessWidget {
-  const StepProgress({super.key, required this.current, required this.total});
+  const StepProgress({super.key, required this.current, required this.total, this.label});
 
   final int current;
   final int total;
 
+  /// Replaces "Step N of M", e.g. "Question 2 of 6".
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final label = l10n.stepProgress(current, total);
+    final label = this.label ?? l10n.stepProgress(current, total);
     return Semantics(
       label: label,
       excludeSemantics: true,

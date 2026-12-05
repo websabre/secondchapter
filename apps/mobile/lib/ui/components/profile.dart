@@ -32,7 +32,9 @@ class PhotoTile extends StatelessWidget {
       PhotoReveal.blurred => (Icons.blur_on, l10n.photoBlurred),
       PhotoReveal.clear => null,
     };
-    Widget picture = image == null ? const _PhotoPlaceholder() : Image(image: image!, fit: BoxFit.cover);
+    Widget picture = image == null
+        ? const _PhotoPlaceholder()
+        : Image(image: image!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const _PhotoPlaceholder()); // offline or gone: never an error box
     if (reveal == PhotoReveal.blurred) {
       picture = ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: _blurSigma, sigmaY: _blurSigma), child: picture);
     }
@@ -156,6 +158,7 @@ class ProfileCard extends StatelessWidget {
     this.oneLine,
     this.onTap,
     this.actions = const [],
+    this.showActivity = true,
   });
 
   final String name;
@@ -168,6 +171,9 @@ class ProfileCard extends StatelessWidget {
   final int? replyRate;
   final String? oneLine;
   final VoidCallback? onTap;
+
+  /// False hides last active and reply rate, e.g. on the member's own preview, where they aren't known.
+  final bool showActivity;
 
   /// Usually a PrimaryButton and a SecondaryButton, stacked.
   final List<Widget> actions;
@@ -200,8 +206,10 @@ class ProfileCard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (verified) const VerifiedBadge(),
-            ActiveBadge(daysAgo: activeDaysAgo),
-            ReplyRateChip(percent: replyRate),
+            if (showActivity) ...[
+              ActiveBadge(daysAgo: activeDaysAgo),
+              ReplyRateChip(percent: replyRate),
+            ],
           ],
         ),
         if (oneLine != null && oneLine!.isNotEmpty) ...[

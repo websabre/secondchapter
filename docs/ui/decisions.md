@@ -41,5 +41,8 @@ Approved by the owner ("please go ahead with slice B"), 2026-12-05.
 
 ## Slice B (Clear-to-Match)
 
-Built and waiting for the owner's review: `screens/B-clear-to-match.md`, with screens in `screens/B/`. Includes
-decision 9 (the release-build check for test-mode copy).
+Approved by the owner ("please go ahead with slice C"), 2026-12-05.
+
+## Slice C (Profile)
+
+Built and waiting for the owner's review: `screens/C-profile.md`, with screens in `screens/C/`.
