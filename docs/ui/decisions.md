@@ -1,0 +1,31 @@
+# UI redesign: owner decisions
+
+## Checkpoint 1 (audit), 2026-12-05
+
+1. **Bottom bar.** Suggestions, Requests, Chats, Me.
+   - The app opens on Suggestions.
+   - The heart icon is replaced (Suggestions uses a compass).
+   - Notifications move to a labelled "Updates" button in the top bar of each tab.
+2. **Payments.** The Plus UI treats the payment method as a swappable component, not tied to Razorpay. Play
+   Billing becomes its own milestone before Play submission.
+3. **API, additive only.** One commit each, with tests and OpenAPI:
+   - `pilotEndsAt` on the plan screen;
+   - a filter-preview count (a number only, rate-limited);
+   - `lastMessage` and `unread` on the match list (participants only);
+   - `minAppVersion` and `maintenance` on `/v1/status`.
+4. **Chat offline.** "Not sent. Tap to try again", keeping the typed text. No outbox yet.
+5. **Dependencies.**
+   - Bundle Noto Sans and Noto Sans Telugu, only the weights used (Regular and SemiBold).
+   - Add `share_plus` for the export: show a readable summary first, warn before sharing, delete the temporary
+     file afterwards.
+6. **Onboarding progress** is kept in app-private storage and cleared after submit or sign-out.
+7. **Badge text** is "Marital status verified", with the detail on tap.
+8. **Pass label** matches the real behaviour: a pass hides the person for 90 days (`Pass.Lifetime`). The button is
+   "Not now", with "Not now hides {name} for 3 months" under it.
+9. **Release build test.** A test fails if test-mode copy ("Test mode", "Simulate") can appear in a release build.
+10. **Filters.** The age range uses from/to steppers instead of a slider.
+11. **The Me tab** is grouped into sections.
+
+## Checkpoint 2 (token sets)
+
+Waiting for the owner's pick: A or B (`tokens.md`).
