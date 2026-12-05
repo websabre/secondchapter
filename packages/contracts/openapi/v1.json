@@ -1325,6 +1325,37 @@
         }
       }
     },
+    "/v1/discovery/filters/preview": {
+      "post": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "How many live profiles these filters would show. A number only; nothing is saved. Rate-limited.",
+        "operationId": "PreviewFilters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/discovery/today": {
       "get": {
         "tags": [
@@ -3218,6 +3249,22 @@
           },
           "contactMe": {
             "type": "boolean"
+          }
+        }
+      },
+      "FilterPreview": {
+        "required": [
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

@@ -16,6 +16,10 @@ public static class MemberRateLimits
     public const string Uploads = "member-uploads";
     public const string Checkout = "member-checkout";
 
+    /// <summary>The live count on the filter sheet: a number only, but narrow filters could be used to probe who
+    /// exists, so it is limited per member.</summary>
+    public const string FilterPreview = "member-filter-preview";
+
     private static readonly (string Name, int Permit, TimeSpan Window)[] Defaults =
     [
         (ChatSend, 30, TimeSpan.FromMinutes(1)),
@@ -24,6 +28,7 @@ public static class MemberRateLimits
         (Support, 30, TimeSpan.FromDays(1)),
         (Uploads, 30, TimeSpan.FromHours(1)),
         (Checkout, 10, TimeSpan.FromMinutes(10)),
+        (FilterPreview, 60, TimeSpan.FromMinutes(10)),
     ];
 
     public static void AddMemberPolicies(this RateLimiterOptions o, IConfiguration config)

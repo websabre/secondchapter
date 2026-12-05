@@ -138,6 +138,11 @@ staff account exists.
 - **Connection pools** are bounded by `DependencyInjection.PostgresConnectionString`: the API 40, Hangfire 10,
   the admin 10. The total stays under Postgres's 100.
 - **Recurring jobs:** `data-retention` runs daily at 03:15 UTC (`RetentionOptions`).
+- **Filter count preview** (`POST /v1/discovery/filters/preview`, UI checkpoint 1 decision 3): returns
+  `{ count }` for filters still being edited, through the same `CandidatesAsync` as the plan screen's live count.
+  The filter is built in memory and never added to the context, so nothing is saved and today's list is kept.
+  It needs the badge and has its own per-member limit (`member-filter-preview`, 60 per 10 minutes), because
+  narrow filters could be used to probe who exists.
 - **Pause:** `MemberStatus.Paused` is hidden by `DiscoveryService.Visible()`. Today and likes refuse paused
   members.
 - **Backups:** the `backup` service image is in `infra/backup`; see `docs/ops/backup-restore.md`.

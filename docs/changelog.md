@@ -1,5 +1,14 @@
 # Changelog
 
+## API: filter count preview (2026-12-05)
+
+- New `POST /v1/discovery/filters/preview`: the same body as `PUT /v1/discovery/filters`, returns `{ "count": n }`.
+  A number only. Nothing is saved. Same rules as the suggestions (verified, active in 14 days, strict and mutual
+  filters, same state). Needs the badge. Rate-limited per member (`RateLimits:member-filter-preview`, default 60
+  per 10 minutes). Additive; approved in UI checkpoint 1, decision 3.
+- OpenAPI updated. Tests: `FilterPreviewTests` (count matches what saving shows, nothing saved, badge needed,
+  validation, rate limit).
+
 ## Mobile slice C: Profile (2026-12-05)
 
 - The profile screens are rebuilt from the design system. Guide: `docs/ui/screens/C-profile.md`.

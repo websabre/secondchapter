@@ -26,6 +26,9 @@ public static class MatchingEndpoints
         d.MapGet("/filters", GetFiltersAsync).WithName("GetFilters").Produces<FilterView>();
         d.MapPut("/filters", SetFiltersAsync).WithName("SetFilters")
             .WithSummary("Strict filters. Results always stay in the state of the search city.").Produces<FilterView>();
+        d.MapPost("/filters/preview", PreviewFiltersAsync).WithName("PreviewFilters")
+            .WithSummary("How many live profiles these filters would show. A number only; nothing is saved. Rate-limited.")
+            .RequireRateLimiting(MemberRateLimits.FilterPreview).Produces<FilterPreview>();
         d.MapGet("/today", TodayAsync).WithName("TodaysMatches")
             .WithSummary("Up to 10 curated suggestions for today. Only verified members active in the last 14 days.")
             .Produces<IReadOnlyList<ProfileProjection.ProfileCard>>();
@@ -58,6 +61,7 @@ public static class MatchingEndpoints
     public sealed record FilterView(string City, int RadiusKm, int AgeMin, int AgeMax, string[] Languages, string Children, string? Community,
         IReadOnlyList<string> CitiesInRange);
     public sealed record FilterRequest(string? City, int RadiusKm, int AgeMin, int AgeMax, string[]? Languages, string? Children, string? Community);
+    public sealed record FilterPreview(int Count);
     public sealed record LikeResult(string Status, Guid? MatchId);
     public sealed record RequestItem(Guid Id, string Kind, string Direction, string Status, DateTimeOffset SentAt, DateTimeOffset? SeenAt,
         DateTimeOffset? RespondedAt, DateTimeOffset ExpiresAt, Guid? MatchId, ProfileProjection.ProfileCard? Other);
@@ -100,6 +104,28 @@ public static class MatchingEndpoints
         await db.DailyMatches.Where(x => x.MemberId == me.Id && x.Date == svc.Today).ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
         return TypedResults.Ok(View(f));
+    }
+
+    private static async Task<IResult> PreviewFiltersAsync(FilterRequest r, HttpContext http, DiscoveryService svc, CancellationToken ct)
+    {
+        var me = CurrentMember.From(http);
+        if (await RequireVerified(me, svc, ct) is { } denied)
+        {
+            return denied;
+        }
+
+        var f = svc.Unsaved(me);
+        try
+        {
+            f.Set(r.City ?? string.Empty, r.RadiusKm, r.AgeMin, r.AgeMax, r.Languages,
+                ProfileProjection.Parse<ChildrenFilter>(r.Children) ?? ChildrenFilter.Any, r.Community);
+        }
+        catch (ArgumentException ex)
+        {
+            return ApiErrors.BadRequest(ApiErrors.Validation, ex.Message);
+        }
+
+        return TypedResults.Ok(new FilterPreview(await svc.PreviewCountAsync(me, f, ct)));
     }
 
     private static async Task<IResult> TodayAsync(HttpContext http, DiscoveryService svc, CancellationToken ct)

@@ -25,7 +25,7 @@ One line for each rule in CLAUDE.md and the spec's non-functional requirements. 
 | OTP stored only as a hash; 5-minute expiry; 5 attempts, then a lock | Done | Auth API tests. |
 | OTP limits by phone, device and IP; a daily cap against SMS pumping; app attestation before sending | Done for limits and cap; **Open** for attestation | Auth tests. Production attestation (Play Integrity) fails closed until it is implemented. |
 | No passwords for members; refresh tokens rotate and can be revoked; reuse is detected | Done | Auth tests. |
-| Rate limits everywhere | Done | A global limit per member and per IP. Per-action limits on chat, likes, reports, support, uploads, checkout and export. OTP and waitlist limits. `PrivacyTests`. |
+| Rate limits everywhere | Done | A global limit per member and per IP. Per-action limits on chat, likes, reports, support, uploads, checkout, export and the filter count preview (60 per 10 minutes). OTP and waitlist limits. `PrivacyTests`. |
 | 18+ gate; under-18 sign-ups are blocked and only the block is recorded | Done | `AccountTests`. |
 
 ## Staff and admin

@@ -110,6 +110,14 @@ public sealed class DiscoveryService(AppDbContext db, TimeProvider clock,
     /// <summary>FR-80: how many live profiles match the member's filters right now (shown before payment).</summary>
     public async Task<int> LiveMatchingCountAsync(Member me, CancellationToken ct) => (await CandidatesAsync(me, Today, ct)).Count;
 
+    /// <summary>The same count for filters the member is still editing (the filter sheet). Nothing is saved: the
+    /// filter is built in memory and never added to the context.</summary>
+    public async Task<int> PreviewCountAsync(Member me, SearchFilter unsaved, CancellationToken ct) =>
+        (await CandidatesAsync(me, Today, ct, unsaved)).Count;
+
+    /// <summary>A filter that is never stored, for <see cref="PreviewCountAsync"/>.</summary>
+    public SearchFilter Unsaved(Member me) => SearchFilter.Default(me.Id, me.Profile.CityCode ?? "hyderabad", 35);
+
     private async Task<List<Guid>> ComputeAsync(Member me, DateOnly today, CancellationToken ct)
     {
         var picked = (await CandidatesAsync(me, today, ct)).Take(await DailyLimitAsync(me.Id, ct)).ToList();
@@ -122,10 +130,15 @@ public sealed class DiscoveryService(AppDbContext db, TimeProvider clock,
         return picked;
     }
 
-    private async Task<List<Guid>> CandidatesAsync(Member me, DateOnly today, CancellationToken ct)
+    private async Task<List<Guid>> CandidatesAsync(Member me, DateOnly today, CancellationToken ct, SearchFilter? unsaved = null)
     {
-        var filter = await FilterForAsync(me, ct);
-        await db.SaveChangesAsync(ct);
+        var filter = unsaved;
+        if (filter is null)
+        {
+            filter = await FilterForAsync(me, ct);
+            await db.SaveChangesAsync(ct);
+        }
+
         var myCard = await db.ChapterCards.AsNoTracking().SingleOrDefaultAsync(c => c.MemberId == me.Id, ct);
         var myAge = me.Profile.DateOfBirth is { } d ? MemberProfile.AgeOn(d, today) : 0;
         var want = me.Profile.Gender == Gender.Woman ? Gender.Man : Gender.Woman;
