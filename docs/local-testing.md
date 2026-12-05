@@ -20,10 +20,13 @@ then created again on the next `up`.
 ## 2. Start the app
 
 ```bash
-flutter emulators --launch Medium_Phone_API_36.1
+flutter emulators --launch Second_Chapter   # or any emulator with 2 GB or more free
 cd apps/mobile
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080 --dart-define=APP_ENV=local
 ```
+
+If the install fails with `INSTALL_FAILED_INSUFFICIENT_STORAGE`, the emulator is full: the debug app needs about
+350 MB free to install. Use an emulator with more storage, or remove apps you no longer need from it.
 
 `10.0.2.2` is how the Android emulator reaches your laptop. On a real phone on the same Wi-Fi, use your laptop's IP
 instead, for example `http://192.168.1.20:8080`.
