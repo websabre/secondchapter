@@ -14,6 +14,7 @@ void main() {
     api: ApiClient(baseUrl: config.apiBaseUrl),
     session: SecureSessionStore(),
     settings: PrefsSettingsStore(),
+    drafts: SecureOnboardingDraftStore(),
     biometric: DeviceBiometricUnlock(),
     config: config,
   );

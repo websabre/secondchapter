@@ -24,6 +24,8 @@ class InputField extends StatelessWidget {
     this.textInputAction,
     this.enabled = true,
     this.fieldKey,
+    this.prefixText,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   final String label;
@@ -43,6 +45,10 @@ class InputField extends StatelessWidget {
 
   /// Key for the inner TextField, so tests and screens can enter text into it.
   final Key? fieldKey;
+
+  /// Fixed text before the value, e.g. '+91 '.
+  final String? prefixText;
+  final TextCapitalization textCapitalization;
 
   @override
   Widget build(BuildContext context) {
@@ -71,9 +77,19 @@ class InputField extends StatelessWidget {
                 onChanged: onChanged,
                 onSubmitted: onSubmitted,
                 textInputAction: textInputAction,
+                textCapitalization: textCapitalization,
                 style: text.bodyLarge,
                 decoration: InputDecoration(
                   hintText: hint,
+                  // prefixIcon, not prefixText: Flutter hides prefixText until the field has focus, and the
+                  // member should see "+91" before they start typing.
+                  prefixIcon: prefixText == null
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsetsDirectional.only(start: AppSpace.l, end: AppSpace.xs),
+                          child: Text(prefixText!, style: text.bodyLarge),
+                        ),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                   helperText: error == null ? helper : null,
                   counterText: maxLength == null ? null : '',
                   // Red outline when there is an error; the words (with an icon) come from FieldError below.

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -31,12 +32,45 @@ class SecureSessionStore implements SessionStore {
   }
 }
 
-/// Plain preferences: chosen language and the biometric opt-in.
+/// Plain preferences: chosen language, the biometric opt-in, and whether the opt-in was offered.
 abstract class SettingsStore {
   Future<String?> language();
   Future<void> setLanguage(String code);
   Future<bool> biometricEnabled();
   Future<void> setBiometricEnabled(bool value);
+  Future<bool> biometricOffered();
+  Future<void> setBiometricOffered(bool value);
+}
+
+/// Onboarding answers not yet sent (name, gender, date of birth and the step), so a member can close the app
+/// and come back where they left off (UI decision 6). Personal data, so it lives in encrypted storage on the
+/// phone only, and is deleted when the identity is saved, on sign-out, on the under-18 block and on deletion.
+abstract class OnboardingDraftStore {
+  Future<Map<String, String>> read();
+  Future<void> write(Map<String, String> draft);
+  Future<void> clear();
+}
+
+class SecureOnboardingDraftStore implements OnboardingDraftStore {
+  final _storage = const FlutterSecureStorage();
+  static const _key = 'onboarding_draft';
+
+  @override
+  Future<Map<String, String>> read() async {
+    final raw = await _storage.read(key: _key);
+    if (raw == null) return {};
+    try {
+      return (jsonDecode(raw) as Map<String, dynamic>).map((k, v) => MapEntry(k, '$v'));
+    } on FormatException {
+      return {};
+    }
+  }
+
+  @override
+  Future<void> write(Map<String, String> draft) => _storage.write(key: _key, value: jsonEncode(draft));
+
+  @override
+  Future<void> clear() => _storage.delete(key: _key);
 }
 
 class PrefsSettingsStore implements SettingsStore {
@@ -53,6 +87,12 @@ class PrefsSettingsStore implements SettingsStore {
 
   @override
   Future<void> setBiometricEnabled(bool value) async => (await _prefs).setBool('biometric', value);
+
+  @override
+  Future<bool> biometricOffered() async => (await _prefs).getBool('biometric_offered') ?? false;
+
+  @override
+  Future<void> setBiometricOffered(bool value) async => (await _prefs).setBool('biometric_offered', value);
 }
 
 String newUuidV4() {
@@ -80,10 +120,11 @@ class MemorySessionStore implements SessionStore {
 }
 
 class MemorySettingsStore implements SettingsStore {
-  MemorySettingsStore({this.lang, this.biometric = false});
+  MemorySettingsStore({this.lang, this.biometric = false, this.offered = false});
 
   String? lang;
   bool biometric;
+  bool offered;
 
   @override
   Future<String?> language() async => lang;
@@ -96,4 +137,23 @@ class MemorySettingsStore implements SettingsStore {
 
   @override
   Future<void> setBiometricEnabled(bool value) async => biometric = value;
+
+  @override
+  Future<bool> biometricOffered() async => offered;
+
+  @override
+  Future<void> setBiometricOffered(bool value) async => offered = value;
+}
+
+class MemoryOnboardingDraftStore implements OnboardingDraftStore {
+  Map<String, String> value = {};
+
+  @override
+  Future<Map<String, String>> read() async => Map.of(value);
+
+  @override
+  Future<void> write(Map<String, String> draft) async => value = Map.of(draft);
+
+  @override
+  Future<void> clear() async => value = {};
 }

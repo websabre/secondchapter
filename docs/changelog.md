@@ -1,5 +1,24 @@
 # Changelog
 
+## Mobile slice A: first run and sign-in (2026-12-05)
+
+- Language, Welcome (new: four trust points), phone, code, consent, name, gender, date of birth, the fingerprint
+  offer and unlock, rebuilt from the design system on one shared layout (`StepPage`). Guide:
+  `docs/ui/screens/A-first-run.md`.
+- **Consent:** one unticked box now turns Continue on, and a loading error offers Try again.
+- **"Step N of 4"** on consent, name, gender and date of birth.
+- **Onboarding progress** is kept in encrypted storage on the phone and resumes after a restart. It is cleared
+  on Finish, on sign-out and on deletion.
+- **A one-time offer** to lock the app with the fingerprint or screen lock, after the first sign-in on a phone
+  that has one.
+- **Fix:** turning the app lock on failed silently, here and on the Me screen, because the unlock prompt had an
+  empty reason.
+- Sending errors (WhatsApp failed, wait, offline) now show as a banner, and only a bad number marks the phone
+  field. The +91 prefix is always visible.
+- 48 new goldens (12 screens, English and Telugu, 100% and 200% text). New Telugu copy is listed in the glossary
+  for native review.
+- No API change.
+
 ## Mobile design system (2026-12-05)
 
 - Token set A, "Teal and marigold", chosen at checkpoint 2. It lives in `apps/mobile/lib/ui/tokens.dart`, and

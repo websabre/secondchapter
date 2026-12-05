@@ -121,7 +121,7 @@ class HomeScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.biometricSwitch),
             value: state.biometricEnabled,
-            onChanged: state.setBiometric,
+            onChanged: (on) => state.setBiometric(on, l10n.biometricReason),
           ),
         const SizedBox(height: 16),
         OutlinedButton(key: const Key('logout'), onPressed: state.logout, child: Text(l10n.logoutButton)),

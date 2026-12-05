@@ -26,6 +26,7 @@ class FakeApi {
   String? lastIdentityDob;
   bool deleted = false;
   bool loggedOut = false;
+  int consentTextFailures = 0;
 
   // Verification (M3)
   bool verificationAvailable = true;
@@ -345,6 +346,10 @@ class FakeApi {
       case 'GET /v1/me':
         return _json(200, me());
       case 'GET /v1/consents/account':
+        if (consentTextFailures > 0) {
+          consentTextFailures--;
+          return _problem(503, 'unavailable');
+        }
         return _json(200, {
           'purpose': 'account',
           'version': 1,
@@ -459,14 +464,22 @@ class FakeApi {
 }
 
 class Harness {
-  Harness({String? language = 'en', bool biometric = false, String? refreshToken, bool biometricAvailable = true})
-      : settings = MemorySettingsStore(lang: language, biometric: biometric),
+  Harness({
+    String? language = 'en',
+    bool biometric = false,
+    String? refreshToken,
+    bool biometricAvailable = true,
+    bool biometricOffered = false,
+    MemoryOnboardingDraftStore? drafts,
+  })  : settings = MemorySettingsStore(lang: language, biometric: biometric, offered: biometricOffered),
+        drafts = drafts ?? MemoryOnboardingDraftStore(),
         session = MemorySessionStore()..refresh = refreshToken,
         bio = FakeBiometricUnlock(available: biometricAvailable);
 
   final api = FakeApi();
   final MemorySettingsStore settings;
   final MemorySessionStore session;
+  final MemoryOnboardingDraftStore drafts;
   final FakeBiometricUnlock bio;
   final picker = FakeDocumentPicker();
   final realtime = FakeRealtime();
@@ -481,6 +494,7 @@ class Harness {
     picker: picker,
     realtime: realtime,
     payments: payments,
+    drafts: drafts,
   );
 
   /// A signed-in, onboarded member landing on Home.

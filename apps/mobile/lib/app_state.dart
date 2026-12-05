@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +11,7 @@ import 'services/realtime.dart';
 import 'services/stores.dart';
 
 /// Where the member is in the app. One task per screen; the root shows the screen for the stage.
-enum Stage { loading, chooseLanguage, signedOut, locked, consent, identity, home, underage, deleted }
+enum Stage { loading, chooseLanguage, signedOut, locked, consent, identity, offerBiometric, home, underage, deleted }
 
 class Me {
   Me.fromJson(Map<String, dynamic> j)
@@ -128,7 +129,9 @@ class AppState extends ChangeNotifier {
     DocumentPicker? picker,
     Realtime? realtime,
     PaymentLauncher? payments,
+    OnboardingDraftStore? drafts,
   })  : picker = picker ?? DeviceDocumentPicker(),
+        drafts = drafts ?? SecureOnboardingDraftStore(),
         payments = payments ?? RazorpayLauncher(),
         realtime = realtime ?? SignalRRealtime() {
     this.realtime.events.listen((e) {
@@ -148,6 +151,7 @@ class AppState extends ChangeNotifier {
   final DocumentPicker picker;
   final Realtime realtime;
   final PaymentLauncher payments;
+  final OnboardingDraftStore drafts;
   int unreadNotifications = 0;
   static final _random = Random.secure();
   Verification? verification;
@@ -160,12 +164,17 @@ class AppState extends ChangeNotifier {
   bool biometricEnabled = false;
   bool biometricAvailable = false;
 
+  /// The app lock is offered once per phone, after the first code sign-in reaches Home.
+  bool biometricOffered = false;
+  bool _offerBiometricAtHome = false;
+
   String get languageCode => locale?.languageCode ?? 'en';
 
   Future<void> start() async {
     final lang = await settings.language();
     biometricEnabled = await settings.biometricEnabled();
     biometricAvailable = await biometric.isAvailable();
+    biometricOffered = await settings.biometricOffered();
     if (lang == null) {
       _go(Stage.chooseLanguage);
       return;
@@ -220,6 +229,7 @@ class AppState extends ChangeNotifier {
       'language': languageCode,
     }, auth: false);
     await _useTokens(body['tokens'] as Map<String, dynamic>);
+    _offerBiometricAtHome = true;
     await _loadMe();
   }
 
@@ -259,6 +269,7 @@ class AppState extends ChangeNotifier {
         '${dateOfBirth.month.toString().padLeft(2, '0')}-${dateOfBirth.day.toString().padLeft(2, '0')}';
     try {
       final body = await api.put('/v1/me/identity', {'name': name, 'gender': gender, 'dateOfBirth': dob});
+      await drafts.clear();
       _applyMe(body);
     } on ApiException catch (e) {
       if (e.code == 'underage') {
@@ -269,12 +280,22 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> setBiometric(bool enabled) async {
-    if (enabled && !await biometric.unlock('')) return; // confirm the person can unlock before turning it on
+  /// [reason] is the line the system unlock prompt shows; Android refuses an empty one.
+  Future<void> setBiometric(bool enabled, String reason) async {
+    if (enabled && !await biometric.unlock(reason)) return; // confirm the person can unlock before turning it on
     biometricEnabled = enabled;
     await settings.setBiometricEnabled(enabled);
     notifyListeners();
   }
+
+  /// The one-time offer after the first sign-in: "Yes" turns the lock on (after one successful unlock), and
+  /// either way the member goes Home.
+  Future<void> acceptBiometricOffer(String reason) async {
+    await setBiometric(true, reason);
+    _go(Stage.home);
+  }
+
+  void declineBiometricOffer() => _go(Stage.home);
 
   Future<void> logout() async {
     final refresh = await session.readRefreshToken();
@@ -523,11 +544,20 @@ class AppState extends ChangeNotifier {
   void _applyMe(Map<String, dynamic> body) {
     me = Me.fromJson(body);
     realtime.connect(api.baseUrl, () async => api.accessToken ?? '');
+    // Onboarding still open means this is the account's first sign-in, even if the app was closed in between,
+    // so the app lock is offered when Home is reached.
+    if (me!.needsConsent || me!.needsIdentity) _offerBiometricAtHome = true;
     if (me!.needsConsent) {
       _go(Stage.consent);
     } else if (me!.needsIdentity) {
       _go(Stage.identity);
+    } else if (_offerBiometricAtHome && biometricAvailable && !biometricEnabled && !biometricOffered) {
+      _offerBiometricAtHome = false;
+      biometricOffered = true;
+      unawaited(settings.setBiometricOffered(true));
+      _go(Stage.offerBiometric);
     } else {
+      _offerBiometricAtHome = false;
       _go(Stage.home);
     }
   }
@@ -536,6 +566,7 @@ class AppState extends ChangeNotifier {
     api.accessToken = null;
     me = null;
     await session.writeRefreshToken(null);
+    await drafts.clear();
     biometricEnabled = false;
     await settings.setBiometricEnabled(false);
   }

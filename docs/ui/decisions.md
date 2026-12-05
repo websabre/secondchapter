@@ -31,6 +31,10 @@
 The owner chose **A, Teal and marigold**, as recommended. Set B and the candidate preview test are deleted. The
 renders stay in `tokens/` as the record of the choice.
 
-## Checkpoint 3 (design system)
+## Checkpoint 3 (design system), 2026-12-05
 
-Waiting for the owner's approval of the gallery (`design-system.md`, `gallery/`).
+Approved by the owner ("please go ahead"). Slices start with A.
+
+## Slice A (first run and sign-in)
+
+Built and waiting for the owner's review: `screens/A-first-run.md`, with screenshots in `screens/A/`.

@@ -94,12 +94,15 @@ class PlanCard extends StatelessWidget {
 /// English or Telugu (Hindi next). Each language is written in its own script, so people find theirs even
 /// when the app is in the other language. [compact] is the top-bar form: one button naming the other language.
 class LanguageSwitch extends StatelessWidget {
-  const LanguageSwitch({super.key, required this.current, required this.onChanged, this.compact = false});
+  const LanguageSwitch({super.key, required this.current, required this.onChanged, this.compact = false, this.keyPrefix = 'language-'});
 
-  /// 'en' or 'te'.
-  final String current;
+  /// 'en' or 'te'; null when nothing is chosen yet (first run).
+  final String? current;
   final ValueChanged<String> onChanged;
   final bool compact;
+
+  /// Key of each full-size choice is keyPrefix + code.
+  final String keyPrefix;
 
   static const languages = ['en', 'te'];
 
@@ -142,7 +145,7 @@ class LanguageSwitch extends StatelessWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                key: Key('language-$code'),
+                key: Key('$keyPrefix$code'),
                 onTap: () => onChanged(code),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: AppSize.button + AppSpace.l),

@@ -741,5 +741,57 @@
   "ageToLabel": "Age to",
   "@ageToLabel": {
     "description": "Filter: oldest age, chosen with a number stepper."
+  },
+  "welcomePointVerified": "Everyone you are shown has been checked by a person on our team: free to marry.",
+  "@welcomePointVerified": {
+    "description": "Welcome trust point 1 (screen A2)."
+  },
+  "welcomePointControl": "You decide what each match sees, and when.",
+  "@welcomePointControl": {
+    "description": "Welcome trust point 2: the Reveal Ladder."
+  },
+  "welcomePointFreeChat": "Chatting with someone who also said yes is always free.",
+  "@welcomePointFreeChat": {
+    "description": "Welcome trust point 3: chat with a mutual match is never paid."
+  },
+  "welcomePointDelete": "Delete means deleted. Your documents are removed after the check.",
+  "@welcomePointDelete": {
+    "description": "Welcome trust point 4: deletion and document deletion after review."
+  },
+  "welcomeStart": "Get started",
+  "@welcomeStart": {
+    "description": "Main button on the Welcome screen."
+  },
+  "consentCheck": "I have read this and I agree",
+  "@consentCheck": {
+    "description": "Unticked checkbox under the consent text; Continue stays off until it is ticked."
+  },
+  "consentSeparateNote": "Verification has its own consent. We ask when you start it.",
+  "@consentSeparateNote": {
+    "description": "Under the account consent: explains that purposes are asked separately."
+  },
+  "dobExample": "For example: 5 / 3 / 1972",
+  "@dobExample": {
+    "description": "Under the date of birth fields: day / month / year."
+  },
+  "unlockBody": "Use your fingerprint or screen lock to open Second Chapter.",
+  "@unlockBody": {
+    "description": "Line on the unlock screen."
+  },
+  "biometricOfferTitle": "Lock the app with your fingerprint?",
+  "@biometricOfferTitle": {
+    "description": "One-time offer after the first sign-in on this phone."
+  },
+  "biometricOfferBody": "Keep your chats private: Second Chapter will ask for your fingerprint or screen lock each time it opens. You can change this any time under Me.",
+  "@biometricOfferBody": {
+    "description": "Explains the app lock. Without it the app opens without asking."
+  },
+  "biometricOfferYes": "Yes, lock it",
+  "@biometricOfferYes": {
+    "description": "Turns on the fingerprint or screen-lock unlock."
+  },
+  "biometricOfferLater": "Not now",
+  "@biometricOfferLater": {
+    "description": "Skips the offer; it is not asked again on this phone."
   }
 }

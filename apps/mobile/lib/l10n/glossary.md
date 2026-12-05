@@ -46,6 +46,9 @@ One word for each idea, used everywhere: in the app, the promo site and support 
 | try again | మళ్లీ ప్రయత్నించండి | | needs native review |
 | cancel | రద్దు చేయండి | | needs native review |
 | close | మూసివేయండి | | needs native review |
+| get started | ప్రారంభించండి | Welcome | needs native review |
+| fingerprint or screen lock | వేలిముద్ర లేదా స్క్రీన్ లాక్ | The app lock | needs native review |
+| not now | ఇప్పుడు కాదు | | needs native review |
 | step N of M | Mలో Nవ దశ | | needs native review |
 | age from · age to | వయస్సు నుండి · వయస్సు వరకు | Filter steppers | needs native review |
 | Plus | Plus / ప్లస్ | Both spellings appear in existing copy; the Telugu ARB mostly uses ప్లస్. Pick one at review. | needs native review |
@@ -62,5 +65,12 @@ Design system (checkpoint 3):
 - `rungCount`, `rungSharedSoFar`, `rungNothingShared`, `rungNext`
 - `photoLocked`, `photoBlurred`, `photoOf`
 - `ageFromLabel`, `ageToLabel`
+
+Slice A (first run and sign-in):
+- `welcomePointVerified`, `welcomePointControl`, `welcomePointFreeChat`, `welcomePointDelete`, `welcomeStart`
+- `consentCheck`, `consentSeparateNote`
+- `dobExample`
+- `unlockBody`
+- `biometricOfferTitle`, `biometricOfferBody`, `biometricOfferYes`, `biometricOfferLater`
 
 Each slice adds its own new keys to this list.

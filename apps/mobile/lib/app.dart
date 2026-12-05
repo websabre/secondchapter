@@ -36,6 +36,7 @@ class _SecondChapterAppState extends State<SecondChapterApp> {
         listenable: widget.state,
         builder: (context, _) => MaterialApp(
           onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+          debugShowCheckedModeBanner: false, // it covers the language button in debug builds
           theme: AppTheme.light(),
           locale: widget.state.locale, // null follows the phone (Telugu phones open in Telugu)
           supportedLocales: supportedAppLocales,
@@ -67,6 +68,7 @@ class _Root extends StatelessWidget {
       Stage.locked => const UnlockScreen(key: ValueKey('unlock')),
       Stage.consent => const ConsentScreen(key: ValueKey('consent')),
       Stage.identity => const IdentityFlow(key: ValueKey('identity')),
+      Stage.offerBiometric => const BiometricOfferScreen(key: ValueKey('offer-biometric')),
       Stage.home => const HomeShell(key: ValueKey('home')),
       Stage.underage => MessageScreen(key: const ValueKey('underage'), title: l10n.underageTitle, body: l10n.underageBody),
       Stage.deleted => MessageScreen(

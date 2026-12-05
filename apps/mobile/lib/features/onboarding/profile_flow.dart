@@ -4,9 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
+import '../../ui/ui.dart';
 import '../../widgets/common.dart';
 
-/// Consent with purpose limits: the exact wording from the server, in the member's language.
+/// Onboarding after sign-in has four steps: consent, then name, gender and date of birth.
+const onboardingSteps = 4;
+
+/// Screen A5: consent with purpose limits. The server's exact wording in the member's language, then one box
+/// that is never ticked in advance; Continue stays off until the member ticks it.
 class ConsentScreen extends StatefulWidget {
   const ConsentScreen({super.key});
 
@@ -16,28 +21,34 @@ class ConsentScreen extends StatefulWidget {
 
 class _ConsentScreenState extends State<ConsentScreen> {
   ConsentText? _consent;
+  Object? _loadError;
   Object? _error;
+  bool _ticked = false;
   bool _busy = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_consent == null && _error == null) _load();
+  void initState() {
+    super.initState();
+    _load();
   }
 
   Future<void> _load() async {
+    setState(() => _loadError = null);
     try {
-      final c = await AppScope.of(context).consentText();
+      final c = await AppScope.read(context).consentText();
       if (mounted) setState(() => _consent = c);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted) setState(() => _loadError = e);
     }
   }
 
   Future<void> _agree() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      await AppScope.of(context).grantConsent(_consent!.version);
+      await AppScope.read(context).grantConsent(_consent!.version);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -49,22 +60,53 @@ class _ConsentScreenState extends State<ConsentScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final l10n = AppLocalizations.of(context);
-    return StepScaffold(
+    final text = Theme.of(context).textTheme;
+    final consent = _consent;
+    return StepPage(
       title: l10n.consentTitle,
-      bottom: BusyButton(key: const Key('agree'), label: l10n.consentAgree, busy: _busy || _consent == null, onPressed: _agree),
+      step: const (1, onboardingSteps),
+      topActions: const [LanguageButton()],
+      primary: consent == null
+          ? null
+          : PrimaryButton(key: const Key('agree'), label: l10n.continueButton, busy: _busy, onPressed: _ticked ? _agree : null),
       children: [
-        if (_consent == null && _error == null) Text(l10n.consentLoading),
-        if (_consent != null)
-          Text(_consent!.text[state.languageCode] ?? _consent!.text['en']!,
-              key: const Key('consent-text'), style: Theme.of(context).textTheme.bodyLarge),
-        ErrorText(_error == null ? null : errorMessage(l10n, _error!)),
+        if (_loadError != null)
+          ErrorState(
+            message: errorMessage(l10n, _loadError!),
+            offline: _loadError is ApiException && (_loadError as ApiException).isNetwork,
+            onRetry: _load,
+          )
+        else if (consent == null)
+          const LoadingSkeleton(rows: 2)
+        else ...[
+          Container(
+            padding: const EdgeInsets.all(AppSpace.l),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              border: Border.all(color: AppColors.divider),
+            ),
+            child: Text(consent.text[state.languageCode] ?? consent.text['en']!, key: const Key('consent-text'), style: text.bodyLarge),
+          ),
+          const SizedBox(height: AppSpace.m),
+          Text(l10n.consentSeparateNote, style: text.bodySmall),
+          const SizedBox(height: AppSpace.xl),
+          CheckRow(
+            key: const Key('consent-check'),
+            label: l10n.consentCheck,
+            value: _ticked,
+            onChanged: (v) => setState(() => _ticked = v),
+          ),
+          if (_error != null) FieldError(errorMessage(l10n, _error!)),
+        ],
       ],
     );
   }
 }
 
-/// FR-02: name, gender and date of birth, one per screen, set only by the member. Kept in this widget's
-/// state, so switching language mid-way loses nothing.
+/// FR-02, screens A6 to A8: name, gender and date of birth, one per screen, set only by the member and sent once
+/// at Finish. Every step is saved in encrypted storage on the phone (AppState.drafts), so closing the app
+/// and coming back resumes here. The widget keeps its own state, so switching language mid-way loses nothing.
 class IdentityFlow extends StatefulWidget {
   const IdentityFlow({super.key});
 
@@ -81,6 +123,54 @@ class _IdentityFlowState extends State<IdentityFlow> {
   String? _gender;
   String? _error;
   bool _busy = false;
+  final _errorKey = GlobalKey();
+
+  /// Shows an error and scrolls it into view: at large text sizes it can sit below the fold.
+  void _showError(String message) {
+    setState(() => _error = message);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _errorKey.currentContext;
+      if (target != null && target.mounted) Scrollable.ensureVisible(target, duration: AppMotion.of(target));
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    final d = await AppScope.read(context).drafts.read();
+    if (!mounted || d.isEmpty) return;
+    setState(() {
+      _name.text = d['name'] ?? '';
+      _gender = d['gender'];
+      _day.text = d['day'] ?? '';
+      _month.text = d['month'] ?? '';
+      _year.text = d['year'] ?? '';
+      final step = int.tryParse(d['step'] ?? '') ?? 0;
+      // Never resume past a step whose answer is missing.
+      _step = step >= 1 && _name.text.trim().isEmpty ? 0 : (step >= 2 && _gender == null ? 1 : step.clamp(0, 2));
+    });
+  }
+
+  Future<void> _save() => AppScope.read(context).drafts.write({
+        'step': '$_step',
+        'name': _name.text,
+        'gender': ?_gender,
+        'day': _day.text,
+        'month': _month.text,
+        'year': _year.text,
+      });
+
+  void _goTo(int step) {
+    setState(() {
+      _error = null;
+      _step = step;
+    });
+    _save();
+  }
 
   @override
   void dispose() {
@@ -99,19 +189,21 @@ class _IdentityFlowState extends State<IdentityFlow> {
 
   Future<void> _finish() async {
     final l10n = AppLocalizations.of(context);
+    await _save();
     final dob = _dob();
     if (dob == null) {
-      setState(() => _error = l10n.errorInvalidDob);
+      _showError(l10n.errorInvalidDob);
       return;
     }
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await AppScope.of(context).setIdentity(_name.text.trim(), _gender!, dob);
+      await AppScope.read(context).setIdentity(_name.text.trim(), _gender!, dob);
     } on ApiException catch (e) {
-      if (mounted && e.code != 'underage') setState(() => _error = errorMessage(l10n, e));
+      if (mounted && e.code != 'underage') _showError(errorMessage(l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -120,80 +212,88 @@ class _IdentityFlowState extends State<IdentityFlow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final big = Theme.of(context).textTheme.titleLarge;
 
     switch (_step) {
       case 0:
-        return StepScaffold(
+        return StepPage(
           title: l10n.nameTitle,
           body: l10n.nameBody,
-          bottom: FilledButton(
+          step: const (2, onboardingSteps),
+          topActions: const [LanguageButton()],
+          primary: PrimaryButton(
             key: const Key('name-next'),
-            onPressed: () => _name.text.trim().isEmpty
-                ? setState(() => _error = l10n.errorInvalidName)
-                : setState(() {
-                    _error = null;
-                    _step = 1;
-                  }),
-            child: Text(l10n.continueButton),
+            label: l10n.continueButton,
+            onPressed: () => _name.text.trim().isEmpty ? setState(() => _error = l10n.errorInvalidName) : _goTo(1),
           ),
           children: [
-            TextField(
-              key: const Key('name'),
+            InputField(
+              label: l10n.nameLabel,
+              fieldKey: const Key('name'),
               controller: _name,
+              error: _error,
               textCapitalization: TextCapitalization.words,
               autofillHints: const [AutofillHints.name],
               inputFormatters: [LengthLimitingTextInputFormatter(80)],
-              style: big,
-              decoration: InputDecoration(labelText: l10n.nameLabel),
             ),
-            ErrorText(_error),
           ],
         );
       case 1:
-        return StepScaffold(
+        return StepPage(
           title: l10n.genderTitle,
-          onBack: () => setState(() => _step = 0),
+          step: const (3, onboardingSteps),
+          onBack: () => _goTo(0),
+          topActions: const [LanguageButton()],
           children: [
             for (final (value, label) in [('woman', l10n.genderWoman), ('man', l10n.genderMan)]) ...[
-              OutlinedButton(
+              SecondaryButton(
                 key: Key('gender-$value'),
-                onPressed: () => setState(() {
+                label: label,
+                onPressed: () {
                   _gender = value;
-                  _step = 2;
-                }),
-                child: Text(label),
+                  _goTo(2);
+                },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.l),
             ],
           ],
         );
       default:
-        Widget part(TextEditingController c, String label, int max, String key) => Expanded(
-              flex: max == 4 ? 2 : 1,
-              child: TextField(
-                key: Key(key),
-                controller: c,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(max)],
-                style: big,
-                decoration: InputDecoration(labelText: label),
-              ),
+        // Side by side at normal text sizes; stacked when text is large, so labels like సంవత్సరం never break.
+        final stacked = MediaQuery.textScalerOf(context).scale(AppType.body) > AppType.body * 1.5;
+        Widget part(TextEditingController c, String label, int max, String key) => InputField(
+              label: label,
+              fieldKey: Key(key),
+              controller: c,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(max)],
             );
-        return StepScaffold(
+        final day = part(_day, l10n.dobDay, 2, 'dob-day');
+        final month = part(_month, l10n.dobMonth, 2, 'dob-month');
+        final year = part(_year, l10n.dobYear, 4, 'dob-year');
+        final fields = stacked
+            ? Column(children: [day, const SizedBox(height: AppSpace.l), month, const SizedBox(height: AppSpace.l), year])
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(flex: 2, child: day),
+                  const SizedBox(width: AppSpace.m),
+                  Expanded(flex: 2, child: month),
+                  const SizedBox(width: AppSpace.m),
+                  Expanded(flex: 3, child: year),
+                ],
+              );
+        return StepPage(
           title: l10n.dobTitle,
           body: l10n.dobBody,
-          onBack: () => setState(() => _step = 1),
-          bottom: BusyButton(key: const Key('finish'), label: l10n.finishButton, busy: _busy, onPressed: _finish),
+          step: const (4, onboardingSteps),
+          onBack: () => _goTo(1),
+          topActions: const [LanguageButton()],
+          primary: PrimaryButton(key: const Key('finish'), label: l10n.finishButton, busy: _busy, onPressed: _finish),
           children: [
-            Row(children: [
-              part(_day, l10n.dobDay, 2, 'dob-day'),
-              const SizedBox(width: 12),
-              part(_month, l10n.dobMonth, 2, 'dob-month'),
-              const SizedBox(width: 12),
-              part(_year, l10n.dobYear, 4, 'dob-year'),
-            ]),
-            ErrorText(_error),
+            fields,
+            const SizedBox(height: AppSpace.s),
+            Text(l10n.dobExample, style: Theme.of(context).textTheme.bodySmall),
+            if (_error != null) FieldError(_error!, key: _errorKey),
           ],
         );
     }
@@ -210,10 +310,10 @@ class MessageScreen extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => StepScaffold(
+  Widget build(BuildContext context) => StepPage(
         title: title,
         body: body,
-        bottom: action == null ? null : FilledButton(key: const Key('message-action'), onPressed: onAction, child: Text(action!)),
-        children: const [],
+        topActions: const [LanguageButton()],
+        primary: action == null ? null : PrimaryButton(key: const Key('message-action'), label: action!, onPressed: onAction),
       );
 }

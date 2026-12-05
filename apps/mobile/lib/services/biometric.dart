@@ -41,6 +41,8 @@ class FakeBiometricUnlock implements BiometricUnlock {
 
   @override
   Future<bool> unlock(String reason) async {
+    // The real plugin asserts a non-empty reason (the system prompt's text); fail the same way in tests.
+    if (reason.isEmpty) throw ArgumentError.value(reason, 'reason', 'must not be empty');
     prompts++;
     return succeeds;
   }

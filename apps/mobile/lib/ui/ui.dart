@@ -8,6 +8,7 @@ export 'components/chat.dart';
 export 'components/choices.dart';
 export 'components/feedback.dart';
 export 'components/inputs.dart';
+export 'components/page.dart';
 export 'components/profile.dart';
 export 'components/scaled_icon.dart';
 export 'components/sheets.dart';

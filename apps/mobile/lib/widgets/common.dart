@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/api_client.dart';
+import '../ui/ui.dart';
 
-/// One task per screen: a title, a short line of help, the content, and one main button at the bottom.
+/// One task per screen. Kept for the screens not yet redesigned; it is the design system's StepPage with the
+/// language button, so they already share its layout.
 class StepScaffold extends StatelessWidget {
   const StepScaffold({super.key, required this.title, this.body, required this.children, this.bottom, this.onBack});
 
@@ -15,63 +17,24 @@ class StepScaffold extends StatelessWidget {
   final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        leading: onBack == null ? null : BackButton(onPressed: onBack),
-        automaticallyImplyLeading: false,
-        actions: const [LanguageButton()],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(header: true, child: Text(title, style: theme.textTheme.headlineMedium)),
-                    if (body != null) ...[
-                      const SizedBox(height: 12),
-                      Text(body!, style: theme.textTheme.bodyLarge),
-                    ],
-                    const SizedBox(height: 24),
-                    ...children,
-                  ],
-                ),
-              ),
-            ),
-            if (bottom != null) Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 24), child: bottom),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StepPage(
+        title: title,
+        body: body,
+        onBack: onBack,
+        topActions: const [LanguageButton()],
+        primary: bottom,
+        children: children,
+      );
 }
 
-/// Shows the other language's name in that language; switching keeps everything typed on screen.
+/// Names the other language in that language; switching keeps everything typed on screen.
 class LanguageButton extends StatelessWidget {
   const LanguageButton({super.key});
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Semantics(
-        button: true,
-        label: l10n.switchLanguageHint,
-        excludeSemantics: true,
-        child: TextButton(
-          key: const Key('switch-language'),
-          onPressed: () => state.switchLanguage(state.languageCode == 'te' ? 'en' : 'te'),
-          child: Text(l10n.switchLanguage, style: Theme.of(context).textTheme.labelLarge),
-        ),
-      ),
-    );
+    return LanguageSwitch(current: state.languageCode, compact: true, onChanged: state.switchLanguage);
   }
 }
 
