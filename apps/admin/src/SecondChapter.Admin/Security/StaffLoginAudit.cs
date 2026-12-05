@@ -19,4 +19,9 @@ public sealed class StaffLoginAudit(IAuditWriter writer, TimeProvider clock, IHt
             : AuditLogEntry.Create(AuditActorType.Staff, ActorFor(user), action, clock.GetUtcNow(), ActorFor(user), detail);
         return writer.AppendAsync(entry, http.HttpContext?.Connection.RemoteIpAddress?.ToString(), ct);
     }
+
+    /// <summary>An admin's action on another staff account. Detail never holds passwords or codes.</summary>
+    public Task RecordActionAsync(string action, Guid actorId, StaffUser target, string? detail = null, CancellationToken ct = default) =>
+        writer.AppendAsync(AuditLogEntry.Create(AuditActorType.Staff, $"staff:{actorId}", action, clock.GetUtcNow(), ActorFor(target), detail),
+            http.HttpContext?.Connection.RemoteIpAddress?.ToString(), ct);
 }

@@ -46,3 +46,5 @@ button.danger { background: var(--error); }
 img.mod-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: .375rem; }
 .card.overdue { border-color: var(--error); border-width: 2px; }
 blockquote { border-left: 4px solid var(--border); margin: .5rem 0; padding: .25rem .75rem; }
+.notice { border: 2px solid #1b5e20; border-radius: 8px; padding: 1rem; margin: 1rem 0; background: #f1f8e9; }
+.notice code { font-size: 1.4rem; letter-spacing: 0.05em; user-select: all; }

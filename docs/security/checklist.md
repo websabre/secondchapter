@@ -33,6 +33,7 @@ One line for each rule in CLAUDE.md and the spec's non-functional requirements. 
 | Item | Status | Evidence |
 | --- | --- | --- |
 | Identity with email, password and a mandatory authenticator; no self-registration; seeded first admin; lockout; 20-minute sessions | Done | `StaffLoginTests`. |
+| Admins manage staff: one-time password replaced after the code step, roles, remove access (sessions end within 5 minutes), authenticator and password resets, never on your own account; all audited | Done | `StaffManagementTests`. |
 | Roles: reviewer, support, admin, enforced in the console and again in the API | Done | Role tests on every admin page and endpoint. |
 | Every admin sign-in and action is audited (append-only), with the staff IP | Done | A database trigger blocks UPDATE and DELETE. Audit assertions in each milestone's tests. |
 | Staff IPs masked after the retention period | Done | `StaffIpRetentionJob` (365 days, TODO counsel). |

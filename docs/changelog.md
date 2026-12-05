@@ -1,5 +1,19 @@
 # Changelog
 
+## Staff management (2026-12-05)
+
+- Admin console **Staff** page (admins only): add a person with a role, change roles, remove or give back access,
+  unlock, reset the authenticator, reset the password. Nobody can do these to their own account, so an admin
+  always remains.
+- New staff and password resets get a one-time password, shown once and never stored, logged or put in a URL. After
+  the authenticator step the person must choose their own password before the console opens.
+- Removing access switches the account off (`staff.users.disabled_at`) rather than deleting it, because audit
+  records refer to it. Sign-in is refused with the same message as a wrong password, and open sessions end within
+  5 minutes. Migration `StaffManagement`.
+- "Change my password" for every staff member.
+- Audit actions: `staff.created`, `staff.role_changed`, `staff.disabled`, `staff.enabled`, `staff.2fa.reset`,
+  `staff.password.reset`, `staff.password.changed`.
+
 ## Local demo accounts (2026-12-05)
 
 - `seed-demo` creates four verified demo members in Hyderabad, with a match, a chat and a pending like. It runs

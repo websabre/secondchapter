@@ -67,10 +67,11 @@ From the console you can:
 - approve verification for 9000000005 after it submits (Verification queue);
 - handle Reports, Support tickets and photo Moderation;
 - see Billing, Operations, Feedback and the Waitlist;
-- read the last code sent to any non-demo number (Test codes).
+- read the last code sent to any non-demo number (Test codes);
+- add, change and remove staff accounts (Staff).
 
-The console has no page yet for creating more staff accounts (reviewer, support). The seeded admin can do
-everything, so use it for local testing.
+To try the reviewer or support views, add a person under **Staff**. Copy the one-time password it shows, then
+sign in as them in a private browser window. They set up their own authenticator and choose a password.
 
 ## 5. Things to try
 

@@ -68,7 +68,8 @@ public sealed class LoginModel(SignInManager<StaffUser> signIn, UserManager<Staf
             return Page();
         }
 
-        await audit.RecordAsync(AuditActions.StaffLoginFailed, user, result.IsNotAllowed ? "not_allowed" : "bad_password");
+        // A switched-off account gets the same message as a wrong password: it reveals nothing to someone guessing.
+        await audit.RecordAsync(AuditActions.StaffLoginFailed, user, user.IsDisabled ? "disabled" : result.IsNotAllowed ? "not_allowed" : "bad_password");
         ErrorMessage = InvalidMessage;
         return Page();
     }

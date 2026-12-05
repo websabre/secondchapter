@@ -1,0 +1,183 @@
+@page "/staff"
+@attribute [Authorize(Policy = SecondChapter.Admin.Security.StaffPolicies.AdminOnly)]
+@using System.Security.Claims
+@using SecondChapter.Admin.Security
+@using SecondChapter.Application.Staff
+@inject StaffDirectory Directory
+@inject NavigationManager Nav
+
+@* Admin only: add staff, change roles, remove or give back access, reset authenticators and passwords. Each action is audited. *@
+
+<PageTitle>Staff · Second Chapter</PageTitle>
+<h1>Staff</h1>
+@if (Done is not null) { <p class="ok" role="status">@Done</p> }
+@if (_error is not null) { <p class="error" role="alert">@_error</p> }
+
+@if (_oneTime is not null)
+{
+    <section class="notice" role="status" data-testid="one-time-password">
+        <h2>One-time password for @_oneTimeFor</h2>
+        <p><code>@_oneTime</code></p>
+        <p>This is shown only now. Give it to the person in person or by phone, never in a chat or email with their email address. At their first sign-in they set up an authenticator app, then choose their own password; this one stops working then.</p>
+    </section>
+}
+
+<h2>Add a person</h2>
+<form method="post" @onsubmit="Create" @formname="create" class="stack">
+    <AntiforgeryToken />
+    <label for="name">Name</label>
+    <input id="name" name="DisplayName" required maxlength="80" autocomplete="off" />
+    <label for="email">Work email</label>
+    <input id="email" name="Email" type="email" required maxlength="200" autocomplete="off" />
+    <label for="role">Role</label>
+    <select id="role" name="Role" required>
+        <option value="@StaffRoles.Reviewer">Reviewer: verification queue only</option>
+        <option value="@StaffRoles.Support">Support: moderation, reports, tickets, billing extensions</option>
+        <option value="@StaffRoles.Admin">Admin: everything, including staff and refunds</option>
+    </select>
+    <button type="submit">Add</button>
+</form>
+<p class="hint">Give each person the smallest role that does their job.</p>
+
+<h2>Everyone</h2>
+<table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+        @foreach (var s in _rows)
+        {
+            var self = s.Id == _me;
+            <tr data-testid="staff-@s.Id">
+                <td>@s.DisplayName @if (self) { <span class="hint">(you)</span> }</td>
+                <td>@s.Email</td>
+                <td>
+                    @if (self || s.Disabled)
+                    {
+                        @s.Role
+                    }
+                    else
+                    {
+                        <form method="post" @onsubmit="ChangeRole" @formname="@($"role-{s.Id}")" class="inline">
+                            <AntiforgeryToken /><input type="hidden" name="StaffId" value="@s.Id" />
+                            <label for="role-@s.Id" class="sr-only">Role for @s.DisplayName</label>
+                            <select id="role-@s.Id" name="Role">
+                                @foreach (var r in StaffRoles.All)
+                                {
+                                    <option value="@r" selected="@(r == s.Role)">@r</option>
+                                }
+                            </select>
+                            <button type="submit">Change</button>
+                        </form>
+                    }
+                </td>
+                <td>@Status(s)</td>
+                <td>
+                    @if (!self)
+                    {
+                        @if (s.Disabled)
+                        {
+                            <form method="post" @onsubmit="Enable" @formname="@($"enable-{s.Id}")" class="inline">
+                                <AntiforgeryToken /><input type="hidden" name="StaffId" value="@s.Id" />
+                                <button type="submit">Give access back</button>
+                            </form>
+                        }
+                        else
+                        {
+                            @if (s.LockedOut)
+                            {
+                                <form method="post" @onsubmit="Enable" @formname="@($"enable-{s.Id}")" class="inline">
+                                    <AntiforgeryToken /><input type="hidden" name="StaffId" value="@s.Id" />
+                                    <button type="submit">Unlock</button>
+                                </form>
+                            }
+                            <form method="post" @onsubmit="ResetPassword" @formname="@($"password-{s.Id}")" class="inline">
+                                <AntiforgeryToken /><input type="hidden" name="StaffId" value="@s.Id" />
+                                <button type="submit">Reset password</button>
+                            </form>
+                            @if (s.AuthenticatorSet)
+                            {
+                                <form method="post" @onsubmit="ResetAuthenticator" @formname="@($"authenticator-{s.Id}")" class="inline">
+                                    <AntiforgeryToken /><input type="hidden" name="StaffId" value="@s.Id" />
+                                    <button type="submit">Reset authenticator</button>
+                                </form>
+                            }
+                            <form method="post" @onsubmit="Disable" @formname="@($"disable-{s.Id}")" class="inline">
+                                <AntiforgeryToken /><input type="hidden" name="StaffId" value="@s.Id" />
+                                <button type="submit" data-testid="disable">Remove access</button>
+                            </form>
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<p class="hint">Remove access the day someone leaves. Their account is switched off, not deleted, because the audit log refers to it; any open session ends within 5 minutes. To change your own role or access, ask another admin. To change your own password, use <a href="/account/change-password">Change my password</a>.</p>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [SupplyParameterFromForm] private string? DisplayName { get; set; }
+    [SupplyParameterFromForm] private string? Email { get; set; }
+    [SupplyParameterFromForm] private string? Role { get; set; }
+    [SupplyParameterFromForm] private Guid? StaffId { get; set; }
+
+    private List<StaffRow> _rows = [];
+    private Guid _me;
+    private string? _error;
+    private string? _oneTime;
+    private string? _oneTimeFor;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthState is null ? null : (await AuthState).User;
+        _me = Guid.TryParse(user?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : Guid.Empty;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => _rows = await Directory.ListAsync();
+
+    private static string Status(StaffRow s) =>
+        s.Disabled ? "Access removed"
+        : s.LockedOut ? "Locked after failed sign-ins"
+        : !s.AuthenticatorSet ? "Waiting for first sign-in"
+        : s.MustChangePassword ? "Must choose a new password"
+        : "Active";
+
+    private async Task Create()
+    {
+        var result = await Directory.CreateAsync(_me, DisplayName, Email, Role);
+        await ShowAsync(result, null, DisplayName);
+    }
+
+    private async Task ChangeRole() => await ShowAsync(await Directory.ChangeRoleAsync(_me, StaffId ?? Guid.Empty, Role), "Role changed. They sign in again within 5 minutes.");
+    private async Task Disable() => await ShowAsync(await Directory.DisableAsync(_me, StaffId ?? Guid.Empty), "Access removed.");
+    private async Task Enable() => await ShowAsync(await Directory.EnableAsync(_me, StaffId ?? Guid.Empty), "Access given back.");
+    private async Task ResetAuthenticator() => await ShowAsync(await Directory.ResetAuthenticatorAsync(_me, StaffId ?? Guid.Empty), "Authenticator reset. They set it up again at their next sign-in.");
+
+    private async Task ResetPassword()
+    {
+        var name = _rows.FirstOrDefault(r => r.Id == StaffId)?.DisplayName;
+        await ShowAsync(await Directory.ResetPasswordAsync(_me, StaffId ?? Guid.Empty), null, name);
+    }
+
+    private async Task ShowAsync(StaffResult result, string? done, string? name = null)
+    {
+        if (!result.Ok)
+        {
+            _error = result.Error;
+            await LoadAsync();
+            return;
+        }
+
+        if (result.OneTimePassword is { } password)
+        {
+            // Rendered in this response only: never in a URL, a log or the database.
+            _oneTime = password;
+            _oneTimeFor = name;
+            await LoadAsync();
+            return;
+        }
+
+        Nav.NavigateTo("/staff?done=" + Uri.EscapeDataString(done ?? "Saved."));
+    }
+}

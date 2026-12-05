@@ -75,10 +75,18 @@ public sealed class EnrollAuthenticatorModel(
         await users.SetTwoFactorEnabledAsync(user, true); // also rotates the security stamp
         await audit.RecordAsync(AuditActions.StaffAuthenticatorEnrolled, user);
 
+        await audit.RecordAsync(AuditActions.StaffLoginSucceeded, user, "mfa;after_enrolment");
+        if (user.MustChangePassword)
+        {
+            // One-time password from an admin: only the change-password page opens until it is replaced.
+            await signIn.SignInWithClaimsAsync(user, isPersistent: false,
+                [new Claim(StaffPolicies.MfaClaimType, StaffPolicies.PasswordChangeClaimValue)]);
+            return RedirectToPage("/Account/ChangePassword");
+        }
+
         // Re-issue the session with amr=mfa so the console opens.
         await signIn.SignInWithClaimsAsync(user, isPersistent: false,
             [new Claim(StaffPolicies.MfaClaimType, StaffPolicies.MfaClaimValue)]);
-        await audit.RecordAsync(AuditActions.StaffLoginSucceeded, user, "mfa;after_enrolment");
 
         return LocalRedirect(SafeReturnUrl.Resolve(ReturnUrl, Url));
     }

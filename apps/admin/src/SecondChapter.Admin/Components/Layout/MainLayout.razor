@@ -19,10 +19,12 @@
                 <a href="/verification">Verification queue</a>
             </AuthorizeView>
             <AuthorizeView Policy="@SecondChapter.Admin.Security.StaffPolicies.AdminOnly" Context="admin">
+                <a href="/staff">Staff</a>
                 <a href="/test-codes">Test codes</a>
             </AuthorizeView>
         </nav>
         <span class="who">@context.User.Identity?.Name</span>
+        <a href="/account/change-password">Change my password</a>
         <a href="/account/logout">Sign out</a>
     </AuthorizeView>
 </header>

@@ -22,9 +22,15 @@ public static class StaffPolicies
     /// <summary>Staff management and revocations. Always combined with the MFA requirement.</summary>
     public const string AdminOnly = "staff-admin";
 
+    /// <summary>The change-password page: after the code step, including the forced change (no console access yet).</summary>
+    public const string PasswordChange = "staff-password-change";
+
     /// <summary>Identity adds amr=mfa only after a successful authenticator-code sign-in.</summary>
     public const string MfaClaimType = "amr";
     public const string MfaClaimValue = "mfa";
+
+    /// <summary>Code step passed but a password change is due: only the change-password page opens.</summary>
+    public const string PasswordChangeClaimValue = "mfa_password_change_due";
 }
 
 public static class StaffIdentityExtensions
@@ -50,6 +56,7 @@ public static class StaffIdentityExtensions
                 o.SignIn.RequireConfirmedAccount = false; // staff are created by an admin, never self-registered
             })
             .AddEntityFrameworkStores<AppDbContext>()
+            .AddSignInManager<StaffSignInManager>()
             .AddDefaultTokenProviders();
 
         services.ConfigureApplicationCookie(o =>
@@ -86,9 +93,12 @@ public static class StaffIdentityExtensions
             // MFA requirement. Use these named policies, which always include it.
             .AddPolicy(StaffPolicies.SupportOrAdmin, p => p.Combine(MfaPolicy()).RequireRole(StaffRoles.Support, StaffRoles.Admin))
             .AddPolicy(StaffPolicies.ReviewerOrAdmin, p => p.Combine(MfaPolicy()).RequireRole(StaffRoles.Reviewer, StaffRoles.Admin))
-            .AddPolicy(StaffPolicies.AdminOnly, p => p.Combine(MfaPolicy()).RequireRole(StaffRoles.Admin));
+            .AddPolicy(StaffPolicies.AdminOnly, p => p.Combine(MfaPolicy()).RequireRole(StaffRoles.Admin))
+            .AddPolicy(StaffPolicies.PasswordChange, p => p.RequireAuthenticatedUser()
+                .RequireClaim(StaffPolicies.MfaClaimType, StaffPolicies.MfaClaimValue, StaffPolicies.PasswordChangeClaimValue));
 
         services.AddScoped<StaffLoginAudit>();
+        services.AddScoped<StaffDirectory>();
         return services;
     }
 

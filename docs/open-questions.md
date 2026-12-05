@@ -20,8 +20,6 @@ the date and decision.
 
 ## Raised in M9 (pilot)
 
-- [ ] Gap found 2026-12-05: the admin console has no page to create, change or remove staff accounts. The rules
-      say the seeded admin creates the others, and the runbook assumes it. Needed before reviewers start; build it?
 - [ ] Alert channel: which tool (Slack, Google Chat or Discord incoming webhook), and who is on it? A
       separate channel for production?
 - [ ] Uptime monitor: Uptime Kuma on a second small machine, or a hosted free tier? It must run outside the
@@ -130,7 +128,6 @@ the date and decision.
 
 - [ ] Telugu copy on the site and in the app was written by the engineer; needs native-speaker review
       before anything public (TODO(content)).
-- [ ] Staff authenticator loss: recovery codes, or admin reset only? (Admin reset planned for M3.)
 - [ ] Counsel: internal privacy notice for reviewers and staff that mentions IP logging on sign-in and
       admin actions.
 - [ ] Tailscale: confirm the current free-plan terms cover our number of staging users.
@@ -160,6 +157,10 @@ the date and decision.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-05 — Staff management is built: admins add staff with a one-time password (replaced by the person after
+  the authenticator step), change roles, remove or give back access, and reset authenticators and passwords. A lost
+  authenticator is handled by an admin reset; there are no recovery codes.
 
 - 2026-12-05 — Verification documents are deleted at decision time, approved or rejected; only the outcome and
   the audit record stay. An appeal needs a fresh upload. (`DOCUMENTS_REJECTED_RETENTION_DAYS` is removed.)

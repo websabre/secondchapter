@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.Security.Claims;
 using SecondChapter.Admin.Security;
 using SecondChapter.Domain.Auditing;
 using SecondChapter.Infrastructure.Staff;
@@ -46,6 +47,14 @@ public sealed class LoginWith2faModel(SignInManager<StaffUser> signIn, StaffLogi
         if (result.Succeeded)
         {
             await audit.RecordAsync(AuditActions.StaffLoginSucceeded, user, "mfa");
+            if (user.MustChangePassword)
+            {
+                // One-time password from an admin: only the change-password page opens until it is replaced.
+                await signIn.SignInWithClaimsAsync(user, isPersistent: false,
+                    [new Claim(StaffPolicies.MfaClaimType, StaffPolicies.PasswordChangeClaimValue)]);
+                return RedirectToPage("/Account/ChangePassword");
+            }
+
             return LocalRedirect(SafeReturnUrl.Resolve(ReturnUrl, Url));
         }
 

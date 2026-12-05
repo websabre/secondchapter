@@ -170,8 +170,18 @@ with member ids) at the weekly review.
 
 ## Admins
 
-- **Staff accounts.** No one signs up for themselves. Create each account with the smallest role:
-  `reviewer` for the queue only, `support`, or `admin`. Remove accounts the day someone leaves.
+- **Staff accounts** (console: **Staff**). No one signs up for themselves.
+  - **Add a person** with the smallest role that does the job: `reviewer` for the queue only, `support`, or
+    `admin`. The console shows a one-time password **once**. Give it in person or by phone, never in a message
+    that also has their email. At their first sign-in they set up an authenticator app and then choose their own
+    password, so you never know a working one.
+  - **Someone leaves:** Remove access the same day. The account is switched off, not deleted, because the audit log
+    refers to it. Any open session ends within 5 minutes.
+  - **Lost or new phone:** Reset authenticator. They set it up again at the next sign-in.
+  - **Forgotten password:** Reset password, then give the new one-time password as above.
+  - **Locked after 5 wrong attempts:** it unlocks by itself after 15 minutes, or click Unlock.
+  - You can't change your own role or access; ask another admin. Keep at least two admins so one can help the
+    other. Change your own password with "Change my password" at the top of the console.
 - **Alerts.** These arrive in the team channel; see the response table below. After any change to the alert
   channel, use Operations, then **Send test alert**.
 - **Health report.** Operations, then **Run today's report now**, if the 08:00 report did not arrive.

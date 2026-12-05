@@ -11,4 +11,11 @@ public static class AuditActions
     public const string StaffAuthenticatorEnrolled = "staff.2fa.enrolled";
     public const string StaffLoggedOut = "staff.logout";
     public const string StaffSeeded = "staff.seeded";
+    public const string StaffCreated = "staff.created";
+    public const string StaffRoleChanged = "staff.role_changed";
+    public const string StaffDisabled = "staff.disabled";
+    public const string StaffEnabled = "staff.enabled";
+    public const string StaffAuthenticatorReset = "staff.2fa.reset";
+    public const string StaffPasswordReset = "staff.password.reset";
+    public const string StaffPasswordChanged = "staff.password.changed";
 }
