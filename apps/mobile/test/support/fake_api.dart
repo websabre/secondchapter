@@ -208,6 +208,9 @@ class FakeApi {
   /// Slice G: sends fail offline this many times; every clientKey sent; the match ended; the list fails;
   /// messages returned only when `before` is given; and every `before` asked.
   int sendOffline = 0;
+
+  /// Slice H: a full export, shaped like the API's DataExport.
+  Map<String, dynamic>? exportPayload;
   final sentClientKeys = <String>[];
   bool chatEnded = false;
   int messageListFailures = 0;
@@ -285,7 +288,7 @@ class FakeApi {
         return _json(200, consentRecords);
       case 'GET /v1/me/export':
         exports++;
-        return _json(200, {'memberId': 'me', 'identity': {'name': name}, 'note': 'This is your data as we hold it today.'});
+        return _json(200, exportPayload ?? {'memberId': 'me', 'identity': {'name': name}, 'note': 'This is your data as we hold it today.'});
       case 'GET /v1/feedback/prompt':
         return _json(200, {'show': feedbackShow, 'context': feedbackContext});
       case 'POST /v1/feedback':

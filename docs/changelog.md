@@ -1,5 +1,23 @@
 # Changelog
 
+## Mobile slice H: Me and settings (2026-12-06)
+
+- **Me is grouped into sections**: Your profile, Safety and help, Settings, Account. Each row has an icon, and its
+  state is in words ("Language · English", "Paused") (decision 11). Guide: `docs/ui/screens/H-settings.md`.
+- **Notifications** says where updates appear and what we tell you about. It has no switches: there are no phone
+  notifications yet. **Language** has its own screen.
+- **Who sees what** can be reached from Me.
+- **Pause** asks first and lists what happens. Turning it off is one tap.
+- **A copy of your data** opens a readable summary (counts and dates; the phone shown as `•••• 0001`) instead of raw
+  JSON. **Share as a file** warns first, then deletes the file. share_plus's copy is deleted when you leave the
+  screen (decision 5).
+- **Delete my account** opens a screen with what happens (hidden at once, deleted within 24 hours, can't be undone,
+  renewal stops, payment records kept without name or number), then asks once more. **Keep my account** backs out.
+- New components: `SectionHeading`, `SwitchRow`. `SectionRow` gains `icon` and `destructive`.
+- New dependencies: `share_plus` and `path_provider` (BSD-3-Clause). No API change.
+- 60 goldens (`d0-me-tab` regenerated for the new Me) and 15 accessibility checks. 9 new widget tests
+  (`test/settings_test.dart`); `privacy_test.dart` and `sign_in_test.dart` updated where the flow gained a step.
+
 ## Mobile slice G: Chat (2026-12-06)
 
 - **Your message appears at once** as Sending…, then Sent, then Seen. Guide: `docs/ui/screens/G-chat.md`.

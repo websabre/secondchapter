@@ -123,6 +123,13 @@ has goldens in English and Telugu at 100% and 200%.
 - `DayDivider`: a day line in a conversation, read as a heading.
 - `PrimaryButton.expand` (default true): false only beside another control, such as Send next to the chat box.
 
+**Changed in slice H** (`components/forms.dart`):
+- `SectionRow` gains an optional leading `icon` and a `destructive` style (red title and icon), used only for
+  Delete my account.
+- `SectionHeading`: a section title inside a list, read as a heading.
+- `SwitchRow`: a labelled on/off row, at least 48dp, with an optional helper line. Read as "Unlock with fingerprint
+  or screen lock, switch, off". Replaces Material's `SwitchListTile` on Me.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

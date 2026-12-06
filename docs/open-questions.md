@@ -18,6 +18,15 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in the UI redesign (slice H), 2026-12-06
+
+- [ ] **Picker copies left in the app cache (security).** The photo picker and the document picker copy each chosen
+      file into the app's private cache, and the app never deletes those copies. A decree or death certificate stays
+      on the phone after upload: the emulator still held slice B's `demo-decree.pdf`. Proposed fix, as its own small
+      commit: delete the picked file once the upload succeeds or is cancelled, and clear both picker folders on
+      sign-out and on account deletion, with a test. Engineering; needs the owner's OK because it is a behaviour
+      change outside the presentation slices.
+
 ## Raised in the UI redesign (slice E), 2026-12-06
 
 - [ ] **`label()` generator.** `lib/widgets/labels.dart` says it is generated, but the script isn't in the repo,

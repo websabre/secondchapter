@@ -125,4 +125,15 @@ Slice G (chat):
 - `chatEarlier`, `chatWarning`, `chatTextKept`
 - `beCareful` now appears only in the component gallery; the chat uses `chatWarning`
 
+Slice H (Me and settings):
+- `meBody`, `meSectionProfile`, `meSectionSafety`, `meSectionAccount`, `whoSeesWhat`, `statePaused`
+- `notificationsSettingsTitle`, `notificationsWhere`, `notificationsWhat`, `notificationsLater`, `notificationsInApp`, `openUpdatesButton`
+- `languageTitle`, `languageBody`
+- `accountActive`, `pauseOffButton`, `pauseConfirmTitle`, `pauseWhat1` to `pauseWhat3`
+- `exportTitle`, `exportBody`, `exportLoad`, `exportShare`, `exportShareTitle`, `exportShareWarning`, `exportShareConfirm`
+- `exportName`, `exportPhone`, `exportSince`, `exportVerification`, `exportVerified`, `exportNotVerified`, `exportAnswers`, `exportPhotos`, `exportMatches`, `exportMessages`, `exportRequestsSent`, `exportRequestsReceived`, `exportReports`, `exportTickets`, `exportPayments`, `exportConsents`
+- `deleteTitle`, `deleteWhat1` to `deleteWhat5`, `keepAccountButton`
+- changed: `consentAccountNote` ("To withdraw this, delete your account. It is the last item in Me.")
+- no longer used: `homeBody` (Me uses `meBody`). Left in the ARB files until the clean-up pass
+
 Each slice adds its own new keys to this list.

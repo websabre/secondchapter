@@ -162,13 +162,24 @@ class PickerField extends StatelessWidget {
 }
 
 /// A row on a hub screen: a title, its state in words (never colour alone) and a chevron. [attention] adds a
-/// warning icon beside the state, for "Needs a change".
+/// warning icon beside the state, for "Needs a change". [icon] leads the row (decorative: the title says it all).
+/// [destructive] draws the title in red, for Delete my account.
 class SectionRow extends StatelessWidget {
-  const SectionRow({super.key, required this.title, required this.onTap, this.state, this.attention = false});
+  const SectionRow({
+    super.key,
+    required this.title,
+    required this.onTap,
+    this.state,
+    this.attention = false,
+    this.icon,
+    this.destructive = false,
+  });
 
   final String title;
   final String? state;
   final bool attention;
+  final IconData? icon;
+  final bool destructive;
   final VoidCallback onTap;
 
   @override
@@ -191,11 +202,15 @@ class SectionRow extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpace.l),
               child: Row(
                 children: [
+                  if (icon != null) ...[
+                    ExcludeSemantics(child: ScaledIcon(icon!, color: destructive ? AppColors.error : AppColors.primary)),
+                    const SizedBox(width: AppSpace.m),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: text.titleMedium),
+                        Text(title, style: destructive ? text.titleMedium!.copyWith(color: AppColors.error) : text.titleMedium),
                         if (state != null) ...[
                           const SizedBox(height: AppSpace.xs),
                           Row(
@@ -353,6 +368,75 @@ class FieldRow extends StatelessWidget {
             Text(label, style: text.bodyMedium!.copyWith(color: AppColors.inkMuted)),
             Text(value, style: text.bodyLarge),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A section title in a long list (the Me tab), read as a heading.
+class SectionHeading extends StatelessWidget {
+  const SectionHeading({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: AppSpace.l, bottom: AppSpace.s),
+        child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+      );
+}
+
+/// A labelled on/off row, at least 48dp, with an optional helper line. The label, helper and state read as one:
+/// "Unlock with fingerprint, switch, on". Tapping anywhere on the row switches it.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({super.key, required this.title, required this.value, required this.onChanged, this.helper});
+
+  final String title;
+  final String? helper;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.m),
+      child: MergeSemantics(
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            side: const BorderSide(color: AppColors.divider),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onChanged == null ? null : () => onChanged!(!value),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSize.button),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.l, vertical: AppSpace.m),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: text.titleMedium),
+                          if (helper != null) ...[
+                            const SizedBox(height: AppSpace.xs),
+                            Text(helper!, style: text.bodyMedium!.copyWith(color: AppColors.inkMuted)),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s),
+                    Switch(value: value, onChanged: onChanged),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

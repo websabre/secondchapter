@@ -64,5 +64,16 @@ Built with no API change. Approved by the owner ("please go ahead with slice G")
 
 ## Slice G (Chat)
 
-Built and waiting for the owner's review: `screens/G-chat.md`, with screens in `screens/G/`. Includes decision 4
-("Not sent. Tap to try again"). No API change.
+Built with no API change, including decision 4 ("Not sent. Tap to try again"). Approved by the owner ("go ahead
+with slice H"), 2026-12-06.
+
+## Slice H (Me and settings)
+
+Built and waiting for the owner's review: `screens/H-settings.md`, with screens in `screens/H/`. Includes decision
+5 (a readable summary, a warning before sharing, and the file deleted afterwards) and decision 11 (Me in sections).
+No API change. Dependencies: `share_plus` and `path_provider`, both BSD-3-Clause.
+
+- **H-Q1, notification switches.** None are shown, because there are no phone notifications to switch. They come
+  with push.
+- **H-Q2, "cancel the Play subscription".** The delete screen says renewal stops instead, because payment is
+  Razorpay (decision 2). The Play link comes with the Play Billing milestone.

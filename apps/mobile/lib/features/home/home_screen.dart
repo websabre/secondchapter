@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../services/api_client.dart';
 import '../../ui/ui.dart';
 import '../../widgets/common.dart';
 import '../billing/plan_screen.dart';
@@ -10,128 +9,104 @@ import '../feedback/feedback_screen.dart';
 import '../messaging/messaging_screens.dart';
 import '../privacy/privacy_screen.dart';
 import '../profile/profile_screens.dart';
+import '../settings/settings_screens.dart';
 import '../verification/verification_flow.dart';
 import 'updates_button.dart';
 
-/// Placeholder home after sign-in: greeting and account settings (biometric unlock, sign out, delete).
-/// Verification (M3), profile and matches (M4/M5) are added here.
+// Slice H (docs/ui/screens/H-settings.md): the Me tab, grouped into sections (checkpoint 1, decision 11).
+
+/// H1: the member's own hub. Your profile, Safety and help, Settings, Account.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
-
-  Future<void> _confirmDelete(BuildContext context) async {
-    final state = AppScope.of(context);
-    final l10n = AppLocalizations.of(context);
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.deleteConfirmTitle),
-        content: Text(l10n.deleteConfirmBody),
-        actions: [
-          TextButton(key: const Key('delete-cancel'), onPressed: () => Navigator.pop(dialogContext, false), child: Text(l10n.cancelButton)),
-          FilledButton(key: const Key('delete-yes'), onPressed: () => Navigator.pop(dialogContext, true), child: Text(l10n.deleteConfirmYes)),
-        ],
-      ),
-    );
-    if (yes != true) return;
-    try {
-      await state.deleteAccount();
-    } on ApiException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(l10n, e))));
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return StepScaffold(
+    final nav = Navigator.of(context);
+    void open(Widget screen) => nav.push(MaterialPageRoute<void>(builder: (_) => screen));
+    final paused = state.me?.status == 'paused';
+    return StepPage(
       title: l10n.homeTitle(state.me?.name ?? ''),
-      body: l10n.homeBody,
+      body: l10n.meBody,
       topActions: const [UpdatesButton(), LanguageButton()],
       wrapActions: true,
       children: [
         if (state.me?.clearToMatch ?? false)
           const Align(alignment: AlignmentDirectional.centerStart, child: VerifiedBadge(key: Key('home-badge')))
-        else
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(l10n.verifyCardTitle, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(l10n.verifyCardBody),
-                const SizedBox(height: 16),
-                FilledButton(
-                  key: const Key('open-verification'),
-                  onPressed: () async {
-                    state.verification = null;
-                    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VerificationFlow()));
-                  },
-                  child: Text((state.me?.verificationStatus ?? 'not_started') == 'not_started' ? l10n.verifyStartButton : l10n.verifyContinueButton),
-                ),
-              ]),
-            ),
+        else ...[
+          AppBanner(kind: BannerKind.info, title: l10n.verifyCardTitle, message: l10n.verifyCardBody),
+          const SizedBox(height: AppSpace.m),
+          PrimaryButton(
+            key: const Key('open-verification'),
+            label: (state.me?.verificationStatus ?? 'not_started') == 'not_started' ? l10n.verifyStartButton : l10n.verifyContinueButton,
+            onPressed: () {
+              state.verification = null;
+              open(const VerificationFlow());
+            },
           ),
-        const SizedBox(height: 16),
-        OutlinedButton(
+        ],
+        SectionHeading(title: l10n.meSectionProfile),
+        SectionRow(
           key: const Key('open-profile'),
-          onPressed: () {
+          icon: Icons.person_outline,
+          title: l10n.profileButton,
+          onTap: () {
             state.profile = null;
-            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+            open(const ProfileScreen());
           },
-          child: Text(l10n.profileButton),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          key: const Key('open-plans'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlanScreen())),
-          child: Text(l10n.plansButton),
+        SectionRow(
+          key: const Key('open-visibility'),
+          icon: Icons.visibility_outlined,
+          title: l10n.whoSeesWhat,
+          onTap: () async {
+            await state.loadProfile(); // the screen edits the profile's rungs
+            open(const VisibilityScreen());
+          },
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          key: const Key('open-support'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen())),
-          child: Text(l10n.supportTitle),
+        SectionRow(key: const Key('open-plans'), icon: Icons.workspace_premium_outlined, title: l10n.plansButton, onTap: () => open(const PlanScreen())),
+        SectionHeading(title: l10n.meSectionSafety),
+        SectionRow(key: const Key('open-support'), icon: Icons.support_agent, title: l10n.supportTitle, onTap: () => open(const SupportScreen())),
+        SectionRow(key: const Key('open-my-reports'), icon: Icons.flag_outlined, title: l10n.myReportsTitle, onTap: () => open(const MyReportsScreen())),
+        SectionRow(key: const Key('open-feedback'), icon: Icons.rate_review_outlined, title: l10n.feedbackButton, onTap: () => open(const FeedbackScreen())),
+        SectionHeading(title: l10n.settingsTitle),
+        SectionRow(
+          key: const Key('open-notification-settings'),
+          icon: Icons.notifications_none,
+          title: l10n.notificationsSettingsTitle,
+          state: l10n.notificationsInApp,
+          onTap: () => open(const NotificationSettingsScreen()),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          key: const Key('open-my-reports'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MyReportsScreen())),
-          child: Text(l10n.myReportsTitle),
+        SectionRow(
+          key: const Key('open-language'),
+          icon: Icons.translate,
+          title: l10n.languageTitle,
+          state: state.languageCode == 'te' ? 'తెలుగు' : 'English',
+          onTap: () => open(const LanguageSettingsScreen()),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
+        SectionRow(
           key: const Key('open-privacy'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
-          child: Text(l10n.privacyButton),
+          icon: Icons.lock_outline,
+          title: l10n.privacyButton,
+          state: paused ? l10n.statePaused : null,
+          onTap: () => open(const PrivacyScreen()),
         ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          key: const Key('open-feedback'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FeedbackScreen())),
-          child: Text(l10n.feedbackButton),
-        ),
-        const Divider(height: 32),
-        Text(l10n.settingsTitle, style: theme.textTheme.titleLarge),
         if (state.biometricAvailable)
-          SwitchListTile(
+          SwitchRow(
             key: const Key('biometric-switch'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.biometricSwitch),
+            title: l10n.biometricSwitch,
             value: state.biometricEnabled,
             onChanged: (on) => state.setBiometric(on, l10n.biometricReason),
           ),
-        const SizedBox(height: 16),
-        OutlinedButton(key: const Key('logout'), onPressed: state.logout, child: Text(l10n.logoutButton)),
-        const SizedBox(height: 32),
-        TextButton(
+        SectionHeading(title: l10n.meSectionAccount),
+        SectionRow(key: const Key('logout'), icon: Icons.logout, title: l10n.logoutButton, onTap: state.logout),
+        SectionRow(
           key: const Key('delete-account'),
-          style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-          onPressed: () => _confirmDelete(context),
-          child: Text(l10n.deleteAccountButton),
+          icon: Icons.delete_outline,
+          title: l10n.deleteAccountButton,
+          destructive: true,
+          onTap: () => open(const DeleteAccountScreen()),
         ),
       ],
     );
