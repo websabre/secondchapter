@@ -45,6 +45,7 @@ One line for each rule in CLAUDE.md and the spec's non-functional requirements. 
 | --- | --- | --- |
 | Verification documents: encrypted, reviewer-only, every access logged, deleted after review | Done | M3 tests: storage 404 after deletion; only the reviewer who claimed the case can open it. |
 | Withdrawing verification consent erases the documents | Done | `PrivacyTests`. |
+| No copy of a picked document or photo stays on the phone | Done (2026-12-06) | The app deletes the pickers' cache copies as soon as it has read the file, and again on start, sign-out and account deletion. `test/picker_cache_test.dart`; checked on the emulator. |
 | Chat bodies encrypted at rest | Done | M6 tests. |
 | No phone numbers, document content, chat text or tokens in logs, Sentry or analytics | Done | Sentry scrubber tests and log-capture assertions (M0, M3, M6). The M9 analytics carry no content. |
 | Photos: EXIF and GPS stripped; FLAG_SECURE on photo and verification screens | Done | M4 tests; the app's `SecureScreen`. |

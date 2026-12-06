@@ -183,10 +183,9 @@ share, so the data file stayed on the phone. Our own file was deleted, but the c
 when you leave the screen, and any leftover on the next visit. On the emulator: a leftover was cleared on opening the
 screen, the copy stayed while the share sheet was open, and it was gone after Back. The test covers both.
 
-**Found, not fixed (outside this slice):** the photo picker and the document picker leave their copies in the app's
-cache, including the demo decree from slice B (`cache/file_picker/…/demo-decree.pdf`). The cache is private to the
-app, but the rule is that verification documents are deleted. Listed in `docs/open-questions.md` with a proposed
-fix.
+**Found, fixed in a separate commit:** the photo picker and the document picker left their copies in the app's
+cache, including the demo decree from slice B (`cache/file_picker/…/demo-decree.pdf`). See the changelog entry
+"Mobile: picker copies deleted from the phone".
 
 **Not done on the emulator:** pausing, deleting the account and sharing to a real app. Each would change the shared
 demo account. `privacy_test.dart`, `settings_test.dart` and `sign_in_test.dart` cover them against the fake API.

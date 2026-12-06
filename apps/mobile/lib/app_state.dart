@@ -171,6 +171,7 @@ class AppState extends ChangeNotifier {
   String get languageCode => locale?.languageCode ?? 'en';
 
   Future<void> start() async {
+    unawaited(picker.clearCopies()); // copies left by a pick the app was closed during
     final lang = await settings.language();
     biometricEnabled = await settings.biometricEnabled();
     biometricAvailable = await biometric.isAvailable();
@@ -585,6 +586,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _clearSession() async {
+    await picker.clearCopies();
     api.accessToken = null;
     me = null;
     await session.writeRefreshToken(null);

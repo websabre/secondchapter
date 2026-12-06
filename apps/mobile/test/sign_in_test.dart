@@ -372,6 +372,7 @@ void main() {
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
     await openMe(tester);
+    final clearsBefore = h.picker.clears;
 
     await tester.ensureVisible(find.byKey(const Key('delete-account')));
     await tester.tap(find.byKey(const Key('delete-account')));
@@ -386,6 +387,7 @@ void main() {
     expect(find.text('Your account is being deleted'), findsOneWidget);
     expect(h.api.deleted, isTrue);
     expect(h.session.refresh, isNull);
+    expect(h.picker.clears, greaterThan(clearsBefore)); // picker copies are deleted with the account
   });
 
   testWidgets('sign out returns to the phone screen', (tester) async {
@@ -397,12 +399,14 @@ void main() {
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
     await openMe(tester);
+    expect(h.picker.clears, 1); // on start, for copies left by an interrupted pick
     await tester.ensureVisible(find.byKey(const Key('logout')));
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();
 
     expect(find.text('Your mobile number'), findsOneWidget);
     expect(h.api.loggedOut, isTrue);
+    expect(h.picker.clears, 2); // and on sign-out
   });
 
   for (final lang in ['en', 'te']) {

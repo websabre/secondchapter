@@ -1,5 +1,17 @@
 # Changelog
 
+## Mobile: picker copies deleted from the phone (2026-12-06)
+
+- The photo and document pickers copy each chosen file into the app's cache, and the app never deleted those copies,
+  so a decree or death certificate stayed on the phone after upload (found while checking slice H). Now the app
+  deletes them as soon as it has read the file, before the preview, and again on app start, sign-out and account
+  deletion, for a pick that was interrupted.
+- file_picker's own `clearTemporaryFiles()`; image_picker has none, so `sweepImagePickerCopies` removes only its
+  `scaled_*`, `<uuid>/` and `<uuid>…` entries and leaves the rest of the cache alone.
+- On the emulator: start removed the slice B demo decree and four photo copies; after a real gallery pick, the cache
+  was already empty while the preview showed.
+- Tests: `test/picker_cache_test.dart` (3), and the sign-out and delete tests check the clear. No API change.
+
 ## Mobile slice H: Me and settings (2026-12-06)
 
 - **Me is grouped into sections**: Your profile, Safety and help, Settings, Account. Each row has an icon, and its
