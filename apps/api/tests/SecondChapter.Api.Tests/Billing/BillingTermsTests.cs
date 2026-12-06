@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -93,6 +94,39 @@ public class BillingTermsTests(ApiFixture fixture)
         var discovery = scope.ServiceProvider.GetRequiredService<SecondChapter.Api.Features.Matching.DiscoveryService>();
         Assert.Equal(25, await discovery.DailyLimitAsync(woman.Id, CancellationToken.None));
         Assert.Equal(25, await discovery.DailyLimitAsync(man.Id, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("2100-01-31T18:30:00Z", true)] // a future end date is shown
+    [InlineData("2001-01-31T18:30:00Z", false)] // a past one is not
+    [InlineData("", false)] // unset, as the env examples ship
+    public async Task The_pilot_end_date_is_shown_only_while_the_pilot_runs_and_it_is_ahead(string until, bool shown)
+    {
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string>
+        {
+            ["Features:FreePlusForAll"] = "true",
+            ["Features:FreePlusUntil"] = until,
+        });
+        var m = await new Members(factory).CreateAsync("guntur", 38, Gender.Woman);
+        var screen = await m.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
+        if (shown)
+        {
+            Assert.Equal(DateTimeOffset.Parse(until, CultureInfo.InvariantCulture), screen.GetProperty("pilotEndsAt").GetDateTimeOffset());
+        }
+        else
+        {
+            Assert.Equal(JsonValueKind.Null, screen.GetProperty("pilotEndsAt").ValueKind);
+        }
+    }
+
+    [Fact]
+    public async Task No_pilot_end_date_once_the_pilot_is_off()
+    {
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string> { ["Features:FreePlusUntil"] = "2100-01-31T18:30:00Z" });
+        var m = await new Members(factory).CreateAsync("guntur", 38, Gender.Woman);
+        var screen = await m.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
+        Assert.False(screen.GetProperty("freePlusForAll").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, screen.GetProperty("pilotEndsAt").ValueKind);
     }
 
     [Fact]

@@ -40,6 +40,9 @@ During the pilot every member gets Plus at no charge, whatever their gender (`FE
 - The plan screen says so, shows the prices that will apply after the pilot, and says nothing is charged unless the
   member chooses a plan.
 - Checkout is closed (`plus_free_now`).
+- The end date, once set (`FEATURE_FREE_PLUS_UNTIL`), is shown on the plan screen as "free for everyone until
+  {date}". Without it the screen shows no date. Setting the date does not end the pilot; switching
+  `FEATURE_FREE_PLUS_FOR_ALL` off does.
 - Before the pilot ends, tell every member in the app at least 14 days ahead. TODO(owner): confirm the notice period.
 
 ## Renewal (Plus monthly)

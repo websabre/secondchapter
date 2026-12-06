@@ -73,6 +73,12 @@ public sealed class FeatureFlags
     /// </summary>
     public bool FreePlusForAll { get; set; }
 
+    /// <summary>
+    /// When the free-Plus pilot is planned to end, shown to members as <c>pilotEndsAt</c>. Information only: it does
+    /// not switch <see cref="FreePlusForAll"/> off. Unset (or past) means no date is shown. TODO(owner): pilot length.
+    /// </summary>
+    public DateTimeOffset? FreePlusUntil { get; set; }
+
     /// <summary>Plus: more daily suggestions.</summary>
     public bool ExtraSuggestions { get; set; } = true;
 

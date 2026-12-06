@@ -4282,7 +4282,8 @@
           "termsVersion",
           "replyGuaranteeDays",
           "replyGuaranteeMinContacts",
-          "renewalReminderDays"
+          "renewalReminderDays",
+          "pilotEndsAt"
         ],
         "type": "object",
         "properties": {
@@ -4356,6 +4357,13 @@
               "string"
             ],
             "format": "int32"
+          },
+          "pilotEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

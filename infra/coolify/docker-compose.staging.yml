@@ -96,6 +96,7 @@ services:
       Billing__TermsVersion: ${BILLING_TERMS_VERSION:-1}
       Features__PaidPlans: ${FEATURE_PAID_PLANS:-false}
       Features__FreePlusForAll: ${FEATURE_FREE_PLUS_FOR_ALL:-false}
+      Features__FreePlusUntil: ${FEATURE_FREE_PLUS_UNTIL:-}
       Features__ExtraSuggestions: ${FEATURE_EXTRA_SUGGESTIONS:-true}
       Features__ReplyGuarantee: ${FEATURE_REPLY_GUARANTEE:-true}
       Alerts__WebhookUrl: ${ALERT_WEBHOOK_URL:-}

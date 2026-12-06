@@ -49,10 +49,12 @@ public static class BillingEndpoints
 
     /// <summary>
     /// Everything the member needs before paying (FR-80). The app renders the terms from these values, so the clauses always
-    /// match the real price; <c>TermsVersion</c> must be echoed back at checkout.
+    /// match the real price; <c>TermsVersion</c> must be echoed back at checkout. <c>PilotEndsAt</c> is set only while
+    /// Plus is free for everyone and an end date in the future is configured.
     /// </summary>
     public sealed record PlanScreen(bool Available, IReadOnlyList<PlanView> Plans, int LiveMatchingProfiles, IReadOnlyList<string> AlwaysFree, CurrentPlan? Current,
-        bool FreePlusForAll, bool PricesIncludeGst, int TermsVersion, int ReplyGuaranteeDays, int ReplyGuaranteeMinContacts, int RenewalReminderDays);
+        bool FreePlusForAll, bool PricesIncludeGst, int TermsVersion, int ReplyGuaranteeDays, int ReplyGuaranteeMinContacts, int RenewalReminderDays,
+        DateTimeOffset? PilotEndsAt);
 
     public sealed record CheckoutRequest(string? Plan, int? TermsVersion);
     public sealed record CheckoutView(Guid PaymentId, string KeyId, string? OrderId, string? SubscriptionId, long AmountPaise, string Currency, string PlanCode);
@@ -81,6 +83,7 @@ public static class BillingEndpoints
         var unlocks = Unlocks(f);
         var o = billing.Value;
         var renews = current is { Status: SubscriptionStatus.Active, AutoRenew: true };
+        var pilot = f.FreePlusForAll && f.ExtraSuggestions;
         return new PlanScreen(
             f.PaidPlans && !f.FreePlusForAll && unlocks.Count > 0,
             o.Plans().Select(p => new PlanView(p.Code, p.Days, p.Recurring, p.PricePaise, "INR", unlocks)).ToList(),
@@ -88,12 +91,13 @@ public static class BillingEndpoints
             ["chat_with_matches", "likes", "requests_tracker", "reveal_ladder", $"daily_suggestions_{f.FreeDailySuggestions}"],
             current is null ? null : new CurrentPlan(current.Id, current.PlanCode, SecondChapter.Api.Features.Profile.ProfileProjection.Snake(current.Status), current.AutoRenew,
                 current.StartedAt, current.EndsAt, renews ? current.EndsAt : null, renews ? o.Find(current.PlanCode)?.PricePaise : null),
-            f.FreePlusForAll && f.ExtraSuggestions,
+            pilot,
             PricesIncludeGst: true,
             o.TermsVersion,
             ReplyGuaranteeWindowDays,
             o.GuaranteeMinContacts,
-            o.RenewalReminderDays);
+            o.RenewalReminderDays,
+            pilot && f.FreePlusUntil > now ? f.FreePlusUntil : null);
     }
 
     private static async Task<IResult> PlansAsync(HttpContext http, AppDbContext db, DiscoveryService discovery, IOptions<BillingOptions> billing,

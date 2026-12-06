@@ -1,5 +1,13 @@
 # Changelog
 
+## API: pilot end date on the plan screen (2026-12-06)
+
+- `GET /v1/billing/plans` adds `pilotEndsAt`: the planned end of the free-Plus pilot, from the new optional setting
+  `Features:FreePlusUntil` (`FEATURE_FREE_PLUS_UNTIL`). It is set only while Plus is free for everyone and the date
+  is ahead, otherwise null. It is information only and doesn't end the pilot. Additive; checkpoint 1, decision 3.
+- The env examples leave it empty (TODO(owner): pilot length). OpenAPI updated. Tests: 4 new cases in
+  `BillingTermsTests`.
+
 ## Mobile: picker copies deleted from the phone (2026-12-06)
 
 - The photo and document pickers copy each chosen file into the app's cache, and the app never deleted those copies,
