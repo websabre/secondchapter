@@ -1,5 +1,22 @@
 # Changelog
 
+## Mobile slice I: Plus (2026-12-06)
+
+- **Choose, then pay.** Each plan is a card with its price, GST included and the renewal in words. Nothing is chosen
+  at first; the pinned Pay button names the amount and the renewal. Guide: `docs/ui/screens/I-plus.md`.
+- **What Plus adds** is listed once; **the live count** is a banner (a warning at 0). A member who isn't yet verified
+  is told Plus adds nothing until the badge, not "no profiles match".
+- **Our reply promise** in three short lines, using the server's numbers. All eight clauses stay under Before you
+  pay.
+- **A running plan** shows when it renews and for how much. **Stop renewal** is one tap, with "You keep Plus until
+  {date}, and nothing more is charged." **Help with a payment** opens Support.
+- **Pilot:** "Plus is free for everyone until {date}" from `pilotEndsAt`, or "during the pilot" without a date.
+- Payment results are banners, and the page scrolls back so they are seen. A failed load offers Try again (before,
+  it spun forever).
+- Payment still goes through `PaymentLauncher` (Razorpay; decision 2). No new component or dependency.
+- 64 goldens and 16 accessibility checks. 9 new widget tests (`test/plus_test.dart`); `billing_test.dart` updated
+  for the choose step and the title "Plus".
+
 ## API: pilot end date on the plan screen (2026-12-06)
 
 - `GET /v1/billing/plans` adds `pilotEndsAt`: the planned end of the free-Plus pilot, from the new optional setting

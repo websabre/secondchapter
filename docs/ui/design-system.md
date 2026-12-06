@@ -130,6 +130,9 @@ has goldens in English and Telugu at 100% and 200%.
 - `SwitchRow`: a labelled on/off row, at least 48dp, with an optional helper line. Read as "Unlock with fingerprint
   or screen lock, switch, off". Replaces Material's `SwitchListTile` on Me.
 
+**Used in slice I:** `PlanCard` as designed, one choice among plans, with its feature list left empty (Plus's
+unlocks are listed once above the cards). No new component.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

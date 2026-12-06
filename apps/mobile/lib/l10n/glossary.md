@@ -136,4 +136,10 @@ Slice H (Me and settings):
 - changed: `consentAccountNote` ("To withdraw this, delete your account. It is the last item in Me.")
 - no longer used: `homeBody` (Me uses `meBody`). Left in the ARB files until the clean-up pass
 
+Slice I (Plus):
+- `plusTitle`, `plusBody`, `planWhatPlusAdds`, `planChooseTitle`, `planMonthNote`, `planWeekNote`
+- `planPromiseTitle`, `planPromise1`, `planPromise2`, `planPromise3`
+- `planStopHelp`, `planHelpButton`, `planFreeUntilTitle`, `planWhatYouHave`, `planUnverifiedBody`
+- no longer used on the plan screen: `planTitle`, `planUnlocks`, `planRecurring`, `planOneOff` (the screen uses `plusTitle`, `planWhatPlusAdds` and the card notes). Left in the ARB files until the clean-up pass
+
 Each slice adds its own new keys to this list.

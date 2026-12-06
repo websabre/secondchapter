@@ -129,6 +129,8 @@ class FakeApi {
   Map<String, dynamic>? lastConfirm;
   bool confirmRejects = false;
   bool freePlusForAll = false;
+  String? pilotEndsAt;
+  int plansStatus = 200;
   int termsVersion = 1;
   final checkoutTermsVersions = <Object?>[];
 
@@ -147,6 +149,7 @@ class FakeApi {
         'replyGuaranteeDays': 14,
         'replyGuaranteeMinContacts': 3,
         'renewalReminderDays': 3,
+        'pilotEndsAt': pilotEndsAt,
       };
 
   // Matching (M5)
@@ -300,6 +303,7 @@ class FakeApi {
         feedbackShow = false;
         return http.Response('', 204);
       case 'GET /v1/billing/plans':
+        if (plansStatus != 200) return _problem(plansStatus, 'server_error');
         return _json(200, planScreen());
       case 'POST /v1/billing/checkout':
         final key = request.headers['Idempotency-Key'];

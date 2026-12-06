@@ -17,6 +17,12 @@ Future<void> openPlans(WidgetTester tester, Harness h) async {
   await tapKey(tester, 'open-plans');
 }
 
+/// Choose the plan, then tap its Pay button (slice I: choose, then pay).
+Future<void> pay(WidgetTester tester, String code) async {
+  await tapKey(tester, 'plan-$code');
+  await tapKey(tester, 'plan-buy-$code');
+}
+
 Future<void> seen(WidgetTester tester, Finder f) async {
   await tester.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
   expect(f, findsOneWidget);
@@ -30,11 +36,14 @@ void main() {
     await openPlans(tester, h);
 
     await seen(tester, find.text('12 verified, active profiles match your filters right now.'));
-    await seen(tester, find.text('₹399 a month, GST included. Renews automatically every month until you stop it.'));
-    await seen(tester, find.descendant(of: find.byKey(const Key('plan-plus_month')), matching: find.text('25 suggestions a day')));
-    await seen(tester, find.text('Pay ₹399 · renews monthly'));
-    await seen(tester, find.text('₹99 for 7 days, GST included. Does not renew.'));
-    await seen(tester, find.text('Pay ₹99'));
+    await seen(tester, find.text('a month, GST included. Renews every month until you stop it.'));
+    expect(find.text('₹399'), findsOneWidget);
+    await seen(tester, find.text('25 suggestions a day'));
+    await tapKey(tester, 'plan-plus_month');
+    expect(find.text('Pay ₹399 · renews monthly'), findsOneWidget);
+    await seen(tester, find.text('for 7 days, GST included. Does not renew.'));
+    await tapKey(tester, 'plan-plus_week');
+    expect(find.text('Pay ₹99'), findsOneWidget);
     await seen(tester, find.text('Chat with your matches'));
     await seen(tester, find.text('10 suggestions a day'));
     expect(h.payments.opened, isEmpty);
@@ -43,7 +52,7 @@ void main() {
   testWidgets('paying sends the gateway result to the server, and stopping renewal is one tap', (tester) async {
     final h = verified();
     await openPlans(tester, h);
-    await tapKey(tester, 'plan-buy-plus_month');
+    await pay(tester, 'plus_month');
 
     expect(h.api.idempotencyKeys.single, hasLength(32));
     expect(h.payments.opened.single['subscriptionId'], 'sub_1');
@@ -62,11 +71,11 @@ void main() {
     final h = verified();
     h.payments.next = const PaymentResult.cancelled();
     await openPlans(tester, h);
-    await tapKey(tester, 'plan-buy-plus_week');
+    await pay(tester, 'plus_week');
     expect(find.text('Payment not completed. You were not charged.'), findsOneWidget);
 
     h.payments.next = const PaymentResult.failed();
-    await tapKey(tester, 'plan-buy-plus_week');
+    await pay(tester, 'plus_week');
     expect(find.textContaining("didn't go through and you were not charged"), findsOneWidget);
     expect(h.api.lastConfirm, isNull);
     expect(h.api.idempotencyKeys.toSet(), hasLength(2));
@@ -85,6 +94,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openPlans(tester, h);
+    await tapKey(tester, 'plan-plus_week');
     expect(find.text('₹99 చెల్లించండి'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -111,10 +121,10 @@ void main() {
     final h = verified();
     await openPlans(tester, h);
     h.api.termsVersion = 2;
-    await tapKey(tester, 'plan-buy-plus_week');
+    await pay(tester, 'plus_week');
     expect(h.payments.opened, isEmpty);
     expect(find.text('The plan terms have changed. Please read them again before paying.'), findsOneWidget);
-    await tapKey(tester, 'plan-buy-plus_week'); // the reloaded screen carries version 2
+    await pay(tester, 'plus_week'); // the reloaded screen carries version 2
     expect(h.api.checkoutTermsVersions, [1, 2]);
     expect(h.payments.opened, hasLength(1));
   });
@@ -137,7 +147,7 @@ void main() {
     await tapKey(tester, 'open-notifications');
     await tester.tap(find.text('Your Plus renews soon. See the date and amount, or stop renewal'));
     await tester.pumpAndSettle();
-    expect(find.text('Plans'), findsWidgets);
+    expect(find.text('Plus'), findsWidgets); // slice I: the screen is called Plus
     expect(find.byKey(const Key('plan-live-count')), findsOneWidget);
   });
 }

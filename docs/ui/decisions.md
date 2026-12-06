@@ -69,11 +69,25 @@ with slice H"), 2026-12-06.
 
 ## Slice H (Me and settings)
 
-Built and waiting for the owner's review: `screens/H-settings.md`, with screens in `screens/H/`. Includes decision
-5 (a readable summary, a warning before sharing, and the file deleted afterwards) and decision 11 (Me in sections).
-No API change. Dependencies: `share_plus` and `path_provider`, both BSD-3-Clause.
+Built with no API change, including decision 5 (a readable summary, a warning before sharing, and the file deleted
+afterwards) and decision 11 (Me in sections). Dependencies: `share_plus` and `path_provider`, both BSD-3-Clause.
+Approved by the owner ("fix the picker cache and go ahead with slice I"), 2026-12-06. The picker-cache fix is its
+own commit (e685820).
 
 - **H-Q1, notification switches.** None are shown, because there are no phone notifications to switch. They come
   with push.
 - **H-Q2, "cancel the Play subscription".** The delete screen says renewal stops instead, because payment is
   Razorpay (decision 2). The Play link comes with the Play Billing milestone.
+
+## Slice I (Plus)
+
+Built and waiting for the owner's review: `screens/I-plus.md`, with screens in `screens/I/`. Includes decision 2
+(Razorpay through the swappable `PaymentLauncher`; Play Billing later) and decision 3 (`pilotEndsAt`, API commit
+1816248). No dependency.
+
+- **I-Q1, the reply guarantee during the pilot.** "What you have now" lists the server's unlocks, including the reply
+  guarantee, which promises a free period or a refund to people paying nothing. Kept as the server sends it, because
+  the slice is presentation only. Options: (a) leave it out of the unlocks while the pilot is on (a small API change);
+  (b) keep it as it is.
+- **I-Q2, the pilot end date.** `FEATURE_FREE_PLUS_UNTIL` is empty until you choose the pilot length. Until then the
+  banner says "during the pilot".
