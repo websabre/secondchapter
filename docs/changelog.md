@@ -1,5 +1,10 @@
 # Changelog
 
+## Mobile: string clean-up (2026-12-06)
+
+- Removed 18 strings that no screen reads any more from the English and Telugu files. They're listed in
+  `apps/mobile/lib/l10n/glossary.md`. No visible change; all goldens unchanged.
+
 ## Mobile slice K: System states (2026-12-06)
 
 - The app reads `/v1/status` when it opens, and again when it comes back to the foreground (at most once a

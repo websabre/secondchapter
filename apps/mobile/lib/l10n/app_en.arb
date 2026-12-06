@@ -12,17 +12,6 @@
   "@helloBody": {
     "description": "Short line under the heading."
   },
-  "serverChecking": "Checking the connection…",
-  "serverConnected": "Connected to the server ({environment})",
-  "@serverConnected": {
-    "description": "Shown when the API answered. environment is development, staging or production.",
-    "placeholders": {
-      "environment": {
-        "type": "String"
-      }
-    }
-  },
-  "serverUnreachable": "We can't reach the server. Check your internet connection and try again.",
   "tryAgain": "Try again",
   "switchLanguage": "తెలుగు",
   "@switchLanguage": {
@@ -103,8 +92,6 @@
   "errorNetwork": "No internet connection. Please check and try again.",
   "errorGeneric": "Something went wrong. Please try again.",
   "consentTitle": "Before we begin",
-  "consentAgree": "I agree",
-  "consentLoading": "Loading…",
   "nameTitle": "What is your name?",
   "nameBody": "Use the name you want matches to see. Only you can change it.",
   "nameLabel": "Your name",
@@ -129,7 +116,6 @@
       }
     }
   },
-  "homeBody": "Your account is ready. Verification and matches are coming next.",
   "settingsTitle": "Settings",
   "biometricSwitch": "Unlock with fingerprint or screen lock",
   "biometricReason": "Unlock Second Chapter",
@@ -148,7 +134,6 @@
   "verifyCardBody": "Only verified members see matches. It takes a few minutes.",
   "verifyStartButton": "Start verification",
   "verifyContinueButton": "Continue verification",
-  "badgeVerified": "Clear-to-Match verified",
   "verifyTitle": "Verification",
   "verifyConsentTitle": "How verification works",
   "claimTitle": "Which describes you?",
@@ -277,7 +262,6 @@
   "rung_3": "After name and phone are shared",
   "rung_4": "Only on your full card",
   "visibilityBody": "Choose when each answer becomes visible to a match. Marital status is always shown: it is what you are verified for.",
-  "addPhotoButton": "Add a photo",
   "photosBody": "Up to 6 photos. A person checks each one before others see it. Location data is removed.",
   "deletePhotoButton": "Delete",
   "status_pending": "Waiting for review",
@@ -292,7 +276,6 @@
   "reason_inappropriate": "It is not suitable for Second Chapter.",
   "appealPhotoButton": "I think this is a mistake: appeal",
   "oneLineHint": "Up to 140 characters. No phone numbers or links.",
-  "previewButton": "See how others see you",
   "tabToday": "Suggestions",
   "tabRequests": "Requests",
   "tabMatches": "Chats",
@@ -360,7 +343,6 @@
   "requestsTitle": "Requests",
   "receivedTab": "Received",
   "sentTab": "Sent",
-  "requestsEmpty": "Nothing here yet.",
   "kind_like": "Interest",
   "kind_number_request": "Number request",
   "kind_message": "Message",
@@ -370,8 +352,6 @@
   "rstatus_declined": "Declined",
   "rstatus_expired": "Expired",
   "rstatus_withdrawn": "Withdrawn",
-  "acceptButton": "Accept",
-  "declineButton": "Decline",
   "historySent": "Sent {when}",
   "@historySent": {
     "placeholders": {
@@ -413,8 +393,6 @@
   "stopSharingButton": "Stop sharing",
   "closeMatchButton": "End this match",
   "blockButton": "Block",
-  "blockConfirm": "Block this person? Neither of you will see the other again.",
-  "phoneLabelShort": "Phone",
   "chatButton": "Chat",
   "chatHint": "Write a message",
   "sendButton": "Send",
@@ -452,14 +430,6 @@
   "rr_underage": "Under 18",
   "rr_other": "Something else",
   "myReportsTitle": "My reports",
-  "reportOpen": "We are looking into it. Answer by {when}.",
-  "@reportOpen": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "ro_no_action": "We checked and found nothing against our rules.",
   "ro_warned": "We warned the member.",
   "ro_content_removed": "We removed the message.",
@@ -493,11 +463,9 @@
   "tc_payments": "Payments",
   "tc_other": "Something else",
   "plansButton": "Plans and payment",
-  "planTitle": "Plans",
   "planLiveCount": "{count, plural, =0{No verified, active profiles match your filters right now. Change your filters before you pay.} =1{1 verified, active profile matches your filters right now.} other{{count} verified, active profiles match your filters right now.}}",
   "planNotAvailable": "Plans aren't on sale yet. Everything below stays free.",
   "planAlwaysFree": "Always free",
-  "planUnlocks": "What you get",
   "planRecurring": "{price} a month, GST included. Renews automatically every month until you stop it.",
   "planOneOff": "{price} for {days} days, GST included. Does not renew.",
   "planBuy": "Pay {price}",
@@ -546,7 +514,6 @@
   "consentWithdrawVerificationTitle": "Withdraw verification consent?",
   "consentWithdrawVerificationBody": "Your verification and any documents are deleted, and your profile is hidden until you verify again.",
   "exportButton": "Get a copy of my data",
-  "exportReady": "Your data, as we hold it today",
   "consent_account": "Using Second Chapter",
   "consent_verification": "Checking your marital status",
   "consent_waitlist": "Waitlist",

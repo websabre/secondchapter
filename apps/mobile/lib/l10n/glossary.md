@@ -118,7 +118,7 @@ Slice F (requests):
 - `acceptLikeButton`, `acceptNumberButton`, `declineRequestButton`, `declineTitle`, `declineLikeBody`, `declineNumberBody`, `declineConfirm`
 - `acceptedLikeNotice`, `acceptedNumberNotice`, `declinedNotice`, `requestAlreadyAnswered`, `openChatButton`
 - `requestsEmptyTitle`, `requestsEmptyBody`, `sentEmptyTitle`, `sentEmptyBody`, `showMoreButton`
-- no longer used: `requestsEmpty`, `acceptButton`, `declineButton`; `kind_*` stays in the `label()` table only. Left in the ARB files until a clean-up pass, so no translation is lost
+- `kind_*` stays in the `label()` table only. `requestsEmpty`, `acceptButton` and `declineButton` were removed in the clean-up pass
 
 Slice G (chat):
 - `chatSafetyButton`, `chatSafetyTitle`, `chatSafetyBody`, `reportPerson`, `blockPerson`
@@ -134,13 +134,13 @@ Slice H (Me and settings):
 - `exportName`, `exportPhone`, `exportSince`, `exportVerification`, `exportVerified`, `exportNotVerified`, `exportAnswers`, `exportPhotos`, `exportMatches`, `exportMessages`, `exportRequestsSent`, `exportRequestsReceived`, `exportReports`, `exportTickets`, `exportPayments`, `exportConsents`
 - `deleteTitle`, `deleteWhat1` to `deleteWhat5`, `keepAccountButton`
 - changed: `consentAccountNote` ("To withdraw this, delete your account. It is the last item in Me.")
-- no longer used: `homeBody` (Me uses `meBody`). Left in the ARB files until the clean-up pass
+- `homeBody` was removed in the clean-up pass (Me uses `meBody`)
 
 Slice I (Plus):
 - `plusTitle`, `plusBody`, `planWhatPlusAdds`, `planChooseTitle`, `planMonthNote`, `planWeekNote`
 - `planPromiseTitle`, `planPromise1`, `planPromise2`, `planPromise3`
 - `planStopHelp`, `planHelpButton`, `planFreeUntilTitle`, `planWhatYouHave`, `planUnverifiedBody`, `planGuaranteePaidOnly`
-- no longer used on the plan screen: `planTitle`, `planUnlocks`, `planRecurring`, `planOneOff` (the screen uses `plusTitle`, `planWhatPlusAdds` and the card notes). Left in the ARB files until the clean-up pass
+- `planTitle` and `planUnlocks` were removed in the clean-up pass (the screen uses `plusTitle` and `planWhatPlusAdds`). `planRecurring` and `planOneOff` stay: the design-system gallery uses them
 
 Slice J (support and safety):
 - `supportBody`, `supportYourRequests`, `supportEmpty`, `ticketNumber`, `ticketAsked`, `ticketDue`, `ticketLate`
@@ -149,8 +149,14 @@ Slice J (support and safety):
 - `reportNeedReason`, `reportSentTitle`, `reportSentBody`
 - `myReportsBody`, `reportedOn`, `reportDue`, `reportDecided`, `reportAskSupport`, `myReportsEmpty`, `caseChecking`, `caseDecided`, `reportLeftMember` (uses the respectful plural "సభ్యులు" to stay gender-neutral: check in review)
 - Telugu uses "ఫిర్యాదు" for report, as the existing strings do. `reportPerson` (slice G) uses "రిపోర్ట్": align it in review
-- no longer used: `reportOpen`, `reportSent` (replaced by `reportDue` and `reportSentBody`). Left in the ARB files until the clean-up pass
+- `reportOpen` was removed in the clean-up pass (replaced by `reportDue`). `reportSent` stays: the design-system gallery uses it
 - J-Q2 (call buttons): `safetyCallButton`, `safetyDialHint` ("కాల్ మీరే నొక్కాలి": you press call yourself; check the tone), `safetyNoDialer` ("అతికించండి" for paste: check it is the word members know)
 - slice K (system states): `offlineTitle`, `offlineBody`, `unreachableTitle`, `unreachableBody`, `maintenanceTitle`, `maintenanceBody`, `maintenanceUntil`, `updateTitle`, `updateBody`, `updateButton`, `updateStoreFallback`, `sessionExpiredTitle`, `sessionExpiredBody`, `sessionSignIn`. "Second Chapter", "Play Store" and "Wi-Fi" stay in Latin script, as elsewhere. "యొక్క" in `updateBody` may read as stiff: check in review
+
+**Clean-up pass (2026-12-06):** 18 keys that no screen reads were removed from both ARB files: `serverChecking`,
+`serverConnected`, `serverUnreachable` (the M0 hello screen), `consentAgree`, `consentLoading`, `homeBody`,
+`badgeVerified` (replaced by `badgeMaritalVerified`, decision 7), `addPhotoButton`, `previewButton`, `requestsEmpty`,
+`acceptButton`, `declineButton`, `blockConfirm`, `phoneLabelShort`, `reportOpen`, `planTitle`, `planUnlocks`,
+`exportReady`. The native reviewer doesn't need to check them.
 
 Each slice adds its own new keys to this list.

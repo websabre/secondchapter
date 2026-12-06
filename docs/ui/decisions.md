@@ -109,6 +109,9 @@ Approved by the owner with J-Q1 and J-Q2 ("then go ahead with slice K"), 2026-12
 
 ## Slice K (System states)
 
-Built and waiting for the owner's review: `screens/K-system-states.md`, with screens in `screens/K/`. API commit
+Built: `screens/K-system-states.md`, with screens in `screens/K/`. API commit
 ef4cda5 (`minAppVersion`, `maintenance`, `maintenanceUntil` on `/v1/status`, decision 3). No new dependency. Open:
 K-Q1 (an in-app offline banner needs `connectivity_plus`).
+
+Approved by the owner ("please continue"), 2026-12-06. K-Q1 stays open; until it is decided, each screen keeps its
+own "No internet connection" with Try again.
