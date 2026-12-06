@@ -4699,7 +4699,8 @@
           "outcome",
           "createdAt",
           "dueAt",
-          "resolvedAt"
+          "resolvedAt",
+          "reportedFirstName"
         ],
         "type": "object",
         "properties": {
@@ -4737,6 +4738,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "reportedFirstName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

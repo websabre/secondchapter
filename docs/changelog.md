@@ -1,5 +1,15 @@
 # Changelog
 
+## API: the reported member's first name in My reports (2026-12-06)
+
+- `GET /v1/reports` and the `POST /v1/reports` reply add `reportedFirstName`, the reported member's first name. They
+  are the reporter's own report list and reply, so no one else ever receives it. It is null once that member has
+  asked to delete their account. Owner decision J-Q1. Additive; OpenAPI updated. Tests: 2 new cases in
+  `ChatSafetySupportTests`.
+- **Note:** a report is deleted together with the reported member's account (foreign key `ON DELETE CASCADE`). So
+  the null name shows only in the 24 hours before deletion completes; after that the report leaves the reporter's
+  list. Raised as J-Q3.
+
 ## Mobile slice J: Support and safety (2026-12-06)
 
 - **Help and support** lists your requests for help as cards: topic, ticket number, status (Waiting for us,

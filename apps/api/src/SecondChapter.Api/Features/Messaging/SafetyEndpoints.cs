@@ -8,6 +8,7 @@ using SecondChapter.Application.Abstractions;
 using SecondChapter.Application.Staff;
 using SecondChapter.Domain.Auditing;
 using SecondChapter.Domain.Matching;
+using SecondChapter.Domain.Members;
 using SecondChapter.Domain.Messaging;
 using SecondChapter.Domain.Safety;
 using SecondChapter.Domain.Support;
@@ -45,7 +46,12 @@ public static class SafetyEndpoints
     }
 
     public sealed record ReportRequest(Guid MemberId, string? Reason, string? Note, Guid? MatchId, Guid? MessageId, bool AlsoBlock);
-    public sealed record ReportView(Guid Id, Guid TargetMemberId, string Reason, string Status, string? Outcome, DateTimeOffset CreatedAt, DateTimeOffset DueAt, DateTimeOffset? ResolvedAt);
+    /// <summary>
+    /// A report as its reporter sees it. <c>ReportedFirstName</c> is the reported member's first name, sent only in the
+    /// reporter's own list and replies; null once that member has asked to delete their account (owner decision J-Q1).
+    /// </summary>
+    public sealed record ReportView(Guid Id, Guid TargetMemberId, string Reason, string Status, string? Outcome, DateTimeOffset CreatedAt, DateTimeOffset DueAt, DateTimeOffset? ResolvedAt,
+        string? ReportedFirstName);
     public sealed record AdminReportView(Guid Id, Guid? ReporterId, Guid TargetMemberId, string TargetName, string Reason, string? Note, bool Automatic,
         string Status, string? Outcome, DateTimeOffset CreatedAt, DateTimeOffset DueAt, bool Overdue, string? FlaggedMessage);
     public sealed record ResolveRequest(string? Outcome, string? Note);
@@ -55,8 +61,15 @@ public static class SafetyEndpoints
     public sealed record TicketView(Guid Id, string Number, string Category, string Status, DateTimeOffset CreatedAt, DateTimeOffset ResponseDueAt,
         int ResponseHours, bool Escalated, Guid? EscalatedTo, IReadOnlyList<TicketMessageView> Messages);
 
-    private static ReportView View(Report r) =>
-        new(r.Id, r.TargetMemberId, r.Reason, r.Status.ToString().ToLowerInvariant(), r.Outcome, r.CreatedAt, r.DueAt, r.ResolvedAt);
+    private static ReportView View(Report r, string? reportedFirstName) =>
+        new(r.Id, r.TargetMemberId, r.Reason, r.Status.ToString().ToLowerInvariant(), r.Outcome, r.CreatedAt, r.DueAt, r.ResolvedAt, reportedFirstName);
+
+    /// <summary>First names of the given members, leaving out anyone whose account is being deleted.</summary>
+    private static Task<Dictionary<Guid, string?>> FirstNamesAsync(AppDbContext db, IReadOnlyCollection<Guid> memberIds, CancellationToken ct) =>
+        db.Members.AsNoTracking()
+            .Where(m => memberIds.Contains(m.Id) && m.Status != MemberStatus.PendingDeletion)
+            .Join(db.MemberProfiles, m => m.Id, p => p.MemberId, (m, p) => new { m.Id, p.Name })
+            .ToDictionaryAsync(x => x.Id, x => x.Name, ct);
 
     private static TicketView View(SupportTicket t, int hours) => new(t.Id, t.Reference, t.Category, t.Status.ToString().ToLowerInvariant(), t.CreatedAt,
         t.ResponseDueAt, hours, t.EscalatedAt is not null, t.EscalatedTo, t.Messages.OrderBy(m => m.At).Select(m => new TicketMessageView(m.FromStaff, m.Body, m.At)).ToList());
@@ -93,14 +106,16 @@ public static class SafetyEndpoints
         await db.SaveChangesAsync(ct);
         await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{me.Id}", "report.created", clock.GetUtcNow(), $"report:{report.Id}",
             $"reason={report.Reason}"), cancellationToken: ct);
-        return TypedResults.Ok(View(report));
+        var names = await FirstNamesAsync(db, [report.TargetMemberId], ct);
+        return TypedResults.Ok(View(report, names.GetValueOrDefault(report.TargetMemberId)));
     }
 
     private static async Task<IResult> MyReportsAsync(HttpContext http, AppDbContext db, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var rows = await db.Reports.AsNoTracking().Where(r => r.ReporterId == me.Id).OrderByDescending(r => r.CreatedAt).Take(100).ToListAsync(ct);
-        return TypedResults.Ok(rows.Select(View).ToList());
+        var names = await FirstNamesAsync(db, rows.Select(r => r.TargetMemberId).Distinct().ToList(), ct);
+        return TypedResults.Ok(rows.Select(r => View(r, names.GetValueOrDefault(r.TargetMemberId))).ToList());
     }
 
     private static async Task<IResult> ReportQueueAsync(string? status, AppDbContext db, MessageCipher cipher, TimeProvider clock, CancellationToken ct)

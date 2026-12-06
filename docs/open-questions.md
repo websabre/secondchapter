@@ -18,6 +18,17 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in the UI redesign (slice J), 2026-12-06
+
+- [ ] **J-Q3, reports after the reported member deletes their account.** `reports.target_member_id` cascades on
+      delete, so when deletion completes (within 24 hours), the reporter's report and its outcome disappear from My
+      reports. "A member who has left" therefore shows only during those 24 hours. Options:
+      (a) keep the report: make `target_member_id` nullable with `ON DELETE SET NULL`. This needs a migration; the
+          admin queue must handle a missing member; and the reporter's note, which may describe the deleted person,
+          stays until the existing retention purge;
+      (b) keep today's behaviour.
+      Owner decision; it touches what "delete means deleted" keeps.
+
 ## Raised in the UI redesign (slice E), 2026-12-06
 
 - [ ] **`label()` generator.** `lib/widgets/labels.dart` says it is generated, but the script isn't in the repo,

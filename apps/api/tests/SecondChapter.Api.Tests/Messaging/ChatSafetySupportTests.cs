@@ -186,6 +186,38 @@ public class ChatSafetySupportTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task The_reporter_sees_who_they_reported_and_no_one_else_gets_the_report()
+    {
+        await using var factory = fixture.CreateFactory();
+        var members = new Members(factory);
+        var reporter = await members.CreateAsync("hyderabad", 45, Gender.Woman);
+        var reported = await members.CreateAsync("hyderabad", 47, Gender.Man);
+        var sent = await Json(await reporter.Http.PostAsJsonAsync("/v1/reports", new { memberId = reported.Id, reason = "harassment" }));
+        Assert.Equal(reported.Name, sent.GetProperty("reportedFirstName").GetString());
+
+        var mine = (await reporter.Http.GetFromJsonAsync<JsonElement>("/v1/reports")).EnumerateArray().Single();
+        Assert.Equal(reported.Name, mine.GetProperty("reportedFirstName").GetString());
+
+        // Only the reporter's own list carries reports, and so the name: the reported member sees nothing.
+        Assert.Empty((await reported.Http.GetFromJsonAsync<JsonElement>("/v1/reports")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Once_the_reported_member_asks_to_delete_their_account_the_name_is_null()
+    {
+        await using var factory = fixture.CreateFactory();
+        var members = new Members(factory);
+        var reporter = await members.CreateAsync("hyderabad", 45, Gender.Woman);
+        var reported = await members.CreateAsync("hyderabad", 47, Gender.Man);
+        (await reporter.Http.PostAsJsonAsync("/v1/reports", new { memberId = reported.Id, reason = "fake_profile" })).EnsureSuccessStatusCode();
+        (await reported.Http.DeleteAsync("/v1/me")).EnsureSuccessStatusCode();
+
+        var mine = (await reporter.Http.GetFromJsonAsync<JsonElement>("/v1/reports")).EnumerateArray().Single();
+        Assert.Equal(JsonValueKind.Null, mine.GetProperty("reportedFirstName").ValueKind);
+        Assert.Equal("fake_profile", mine.GetProperty("reason").GetString());
+    }
+
+    [Fact]
     public async Task An_unanswered_ticket_escalates_to_the_named_owner_and_a_reply_notifies_the_member()
     {
         await using var factory = fixture.CreateFactory(internalPort: 0);
