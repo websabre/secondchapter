@@ -3512,6 +3512,26 @@
           }
         }
       },
+      "LastMessagePreview": {
+        "required": [
+          "text",
+          "sentAt",
+          "mine"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        }
+      },
       "LikeResult": {
         "required": [
           "status",
@@ -3595,7 +3615,9 @@
           "openRung",
           "createdAt",
           "other",
-          "theyAskedFor"
+          "theyAskedFor",
+          "lastMessage",
+          "unread"
         ],
         "type": "object",
         "properties": {
@@ -3638,6 +3660,24 @@
               ],
               "format": "int32"
             }
+          },
+          "lastMessage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastMessagePreview"
+              }
+            ]
+          },
+          "unread": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

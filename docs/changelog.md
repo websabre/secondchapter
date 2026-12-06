@@ -1,5 +1,13 @@
 # Changelog
 
+## API: Chats list previews (2026-12-06)
+
+- `GET /v1/matches` items gain `lastMessage` (`text` cut to 120 characters, `sentAt`, `mine`; null before the
+  first message) and `unread` (messages from the other member not yet seen). Additive; approved in UI checkpoint
+  1, decision 3. The list order is unchanged.
+- OpenAPI updated. Tests: `MatchListPreviewTests` (no message yet, each side's view and unread, reading clears it,
+  long text cut, outsiders see nothing).
+
 ## Mobile slice D: Discovery (2026-12-05)
 
 - **The bottom bar is Suggestions, Requests, Chats, Me**, and the app opens on Suggestions, with a compass for

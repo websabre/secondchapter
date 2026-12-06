@@ -66,7 +66,16 @@ public static class MatchingEndpoints
     public sealed record RequestItem(Guid Id, string Kind, string Direction, string Status, DateTimeOffset SentAt, DateTimeOffset? SeenAt,
         DateTimeOffset? RespondedAt, DateTimeOffset ExpiresAt, Guid? MatchId, ProfileProjection.ProfileCard? Other);
     public sealed record RungState(int Rung, bool Open, bool IAgreed, bool TheyAgreed);
-    public sealed record MatchItem(Guid Id, string State, int OpenRung, DateTimeOffset CreatedAt, ProfileProjection.ProfileCard? Other, IReadOnlyList<int> TheyAskedFor);
+    public sealed record MatchItem(Guid Id, string State, int OpenRung, DateTimeOffset CreatedAt, ProfileProjection.ProfileCard? Other, IReadOnlyList<int> TheyAskedFor,
+        LastMessagePreview? LastMessage, int Unread);
+
+    /// <summary>The newest message in a match, for the Chats list (UI checkpoint 1, decision 3). Only the two members
+    /// see it: the match list holds the caller's own matches. The text is cut to <see cref="PreviewLength"/>.</summary>
+    public sealed record LastMessagePreview(string Text, DateTimeOffset SentAt, bool Mine);
+
+    public const int PreviewLength = 120;
+
+    private static string Preview(string text) => text.Length <= PreviewLength ? text : text[..(PreviewLength - 1)].TrimEnd() + "…";
     public sealed record MatchDetail(Guid Id, string State, int OpenRung, IReadOnlyList<RungState> Ladder, ProfileProjection.ProfileCard? Other);
 
     private static IResult Problem(int status, string code, string title) => ApiErrors.Problem(status, code, title);
@@ -369,7 +378,8 @@ public static class MatchingEndpoints
         return TypedResults.Ok(await ItemAsync(r, me.Id, db, svc, ct));
     }
 
-    private static async Task<IResult> MatchesAsync(int? page, HttpContext http, AppDbContext db, DiscoveryService svc, CancellationToken ct)
+    private static async Task<IResult> MatchesAsync(int? page, HttpContext http, AppDbContext db, DiscoveryService svc,
+        SecondChapter.Infrastructure.Messaging.MessageCipher cipher, CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var paging = PageRequest.From(page, 25);
@@ -377,12 +387,20 @@ public static class MatchingEndpoints
             .Where(x => (x.MemberA == me.Id || x.MemberB == me.Id) && (x.State == MatchState.Mutual || x.State == MatchState.Chatting));
         var total = await q.CountAsync(ct);
         var rows = await q.OrderByDescending(x => x.CreatedAt).Skip(paging.Skip).Take(paging.PageSize).ToListAsync(ct);
+        var ids = rows.Select(x => x.Id).ToList();
+        var last = (await db.Messages.AsNoTracking().Where(m => ids.Contains(m.MatchId))
+            .GroupBy(m => m.MatchId).Select(g => g.OrderByDescending(m => m.SentAt).First()).ToListAsync(ct))
+            .ToDictionary(m => m.MatchId);
+        var unread = await db.Messages.AsNoTracking().Where(m => ids.Contains(m.MatchId) && m.SenderId != me.Id && m.SeenAt == null)
+            .GroupBy(m => m.MatchId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var items = new List<MatchItem>();
         foreach (var x in rows)
         {
             var meA = x.MemberA == me.Id;
             var asked = x.Grants.Where(g => g.OpenedAt is null && g.GrantedBy(!meA) && !g.GrantedBy(meA)).Select(g => g.Rung).ToList();
-            items.Add(new MatchItem(x.Id, ProfileProjection.Snake(x.State), x.OpenRung, x.CreatedAt, await svc.CardAsync(x.Other(me.Id), x.OpenRung, ct), asked));
+            var preview = last.TryGetValue(x.Id, out var m) ? new LastMessagePreview(Preview(cipher.Decrypt(m.Body)), m.SentAt, m.SenderId == me.Id) : null;
+            items.Add(new MatchItem(x.Id, ProfileProjection.Snake(x.State), x.OpenRung, x.CreatedAt, await svc.CardAsync(x.Other(me.Id), x.OpenRung, ct), asked,
+                preview, unread.GetValueOrDefault(x.Id)));
         }
 
         return TypedResults.Ok(new PagedList<MatchItem>(items, paging.Page, paging.PageSize, total));

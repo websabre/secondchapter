@@ -143,6 +143,10 @@ staff account exists.
   The filter is built in memory and never added to the context, so nothing is saved and today's list is kept.
   It needs the badge and has its own per-member limit (`member-filter-preview`, 60 per 10 minutes), because
   narrow filters could be used to probe who exists.
+- **Chats list previews** (`GET /v1/matches`, UI checkpoint 1 decision 3): each item carries `lastMessage`
+  (`text`, cut to 120 characters, `sentAt`, `mine`) and `unread` (messages from the other member not yet seen).
+  Two grouped queries per page, not one per match. The list only holds the caller's own matches, so only the two
+  members see either field. The order is unchanged (newest match first).
 - **Pause:** `MemberStatus.Paused` is hidden by `DiscoveryService.Visible()`. Today and likes refuse paused
   members.
 - **Backups:** the `backup` service image is in `infra/backup`; see `docs/ops/backup-restore.md`.
