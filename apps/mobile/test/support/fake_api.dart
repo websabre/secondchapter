@@ -31,6 +31,17 @@ class FakeApi {
   bool loggedOut = false;
   int consentTextFailures = 0;
 
+  // Slice K: GET /v1/status. 0 means the phone has no network for it.
+  int statusCode = 200;
+  String? minAppVersion;
+  bool maintenance = false;
+  String? maintenanceUntil;
+  int statusCalls = 0;
+
+  /// When set, POST /v1/auth/refresh answers with this status (0: no network) and [refreshErrorCode].
+  int? refreshFailStatus;
+  String refreshErrorCode = 'token_invalid';
+
   /// The identity provider the server reports: `fake` on local and staging, a real name in production.
   String identityProvider = 'fake';
 
@@ -463,7 +474,20 @@ class FakeApi {
           return _problem(400, 'code_invalid', {'attemptsLeft': attemptsLeft});
         }
         return _json(200, {'tokens': tokens(), 'memberId': 'm-1', 'isNewMember': true, 'onboarding': me()['onboarding']});
+      case 'GET /v1/status':
+        statusCalls++;
+        if (statusCode == 0) throw http.ClientException('offline');
+        if (statusCode != 200) return _problem(statusCode, 'unavailable');
+        return _json(200, {
+          'status': 'ok', 'service': 'second-chapter-api', 'version': 'test', 'environment': 'testing',
+          'serverTime': '2026-12-06T04:30:00Z', 'minAppVersion': minAppVersion, 'maintenance': maintenance,
+          'maintenanceUntil': maintenanceUntil,
+        });
       case 'POST /v1/auth/refresh':
+        if (refreshFailStatus case final s?) {
+          if (s == 0) throw http.ClientException('offline');
+          return _problem(s, refreshErrorCode);
+        }
         return deleted || loggedOut ? _problem(401, 'token_invalid') : _json(200, tokens());
       case 'POST /v1/auth/logout':
         loggedOut = true;

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_version.dart';
 import 'config/app_config.dart';
 import 'services/api_client.dart';
 import 'services/biometric.dart';
@@ -11,7 +12,11 @@ import 'services/realtime.dart';
 import 'services/stores.dart';
 
 /// Where the member is in the app. One task per screen; the root shows the screen for the stage.
-enum Stage { loading, chooseLanguage, signedOut, locked, consent, identity, offerBiometric, home, underage, deleted }
+enum Stage {
+  loading, chooseLanguage, signedOut, locked, consent, identity, offerBiometric, home, underage, deleted,
+  // Slice K (docs/ui/screens/K-system-states.md): app-wide states that take over the screen.
+  offline, unreachable, maintenance, updateRequired, sessionExpired,
+}
 
 class Me {
   Me.fromJson(Map<String, dynamic> j)
@@ -170,9 +175,22 @@ class AppState extends ChangeNotifier {
 
   String get languageCode => locale?.languageCode ?? 'en';
 
+  /// When maintenance is expected to end, if the operator said (slice K3).
+  String? maintenanceUntil;
+
+  /// The last refresh failed for a reason that isn't a refusal (no network, server error): the session is kept.
+  ApiException? _refreshProblem;
+  DateTime? _lastStatusCheck;
+
+  /// The app's own clock, replaceable in tests.
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
+
   Future<void> start() async {
     unawaited(picker.clearCopies()); // copies left by a pick the app was closed during
     final lang = await settings.language();
+    if (lang != null) locale = Locale(lang); // the system states (slice K) speak the member's language too
+    if (!await _checkStatus(atStart: true)) return;
     biometricEnabled = await settings.biometricEnabled();
     biometricAvailable = await biometric.isAvailable();
     biometricOffered = await settings.biometricOffered();
@@ -243,8 +261,57 @@ class AppState extends ChangeNotifier {
       await _useTokens(body);
       return true;
     } on ApiException catch (e) {
-      if (!e.isNetwork) await _signOutLocally();
+      if (e.isNetwork || e.status >= 500) {
+        _refreshProblem = e; // keep the session: the server had a bad moment, or the phone is offline
+      } else if (e.code == 'account_inactive') {
+        await _signOutLocally(); // suspended or deleted: "nothing is lost" would not be true (K-8)
+      } else {
+        await _clearSession(); // expired, revoked, or used from another phone (K-6)
+        _go(Stage.sessionExpired);
+      }
       return false;
+    }
+  }
+
+  /// Slice K. Reads `/v1/status` and moves to maintenance or update when the operator asks. At start, a status that
+  /// can't be read shows no internet or not answering; in the foreground it changes nothing. Returns true to go on.
+  Future<bool> _checkStatus({required bool atStart}) async {
+    _lastStatusCheck = now();
+    final Map<String, dynamic> body;
+    try {
+      body = await api.get('/v1/status', auth: false);
+    } on ApiException catch (e) {
+      if (atStart && (e.isNetwork || e.status >= 500)) {
+        _go(e.isNetwork ? Stage.offline : Stage.unreachable);
+        return false;
+      }
+      return true; // anything else never locks members out
+    }
+    final minimum = body['minAppVersion'] as String?;
+    if (minimum != null && isOlderVersion(appVersion, minimum)) {
+      _go(Stage.updateRequired); // before maintenance: updating is the one thing the member can do
+      return false;
+    }
+    if (body['maintenance'] == true) {
+      maintenanceUntil = body['maintenanceUntil'] as String?;
+      _go(Stage.maintenance);
+      return false;
+    }
+    return true;
+  }
+
+  /// The app came back to the foreground. A screen that waits on the service tries again by itself; elsewhere the
+  /// status is checked at most once a minute, and only maintenance or a forced update changes anything.
+  Future<void> resumed() async {
+    switch (stage) {
+      case Stage.offline || Stage.unreachable || Stage.maintenance:
+        await start();
+      case Stage.loading || Stage.updateRequired || Stage.underage || Stage.deleted:
+        return;
+      default:
+        final last = _lastStatusCheck;
+        if (last != null && now().difference(last) < const Duration(minutes: 1)) return;
+        await _checkStatus(atStart: false);
     }
   }
 
@@ -541,15 +608,19 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _resume() async {
+    _refreshProblem = null;
     if (await refreshTokens()) {
       try {
         await _loadMe();
         return;
-      } on ApiException {
-        // fall through to sign-in
+      } on ApiException catch (e) {
+        if (e.isNetwork || e.status >= 500) return _go(e.isNetwork ? Stage.offline : Stage.unreachable);
+        // anything else: fall through to sign-in
       }
+    } else if (_refreshProblem case final problem?) {
+      return _go(problem.isNetwork ? Stage.offline : Stage.unreachable); // the session is kept for Try again
     }
-    if (stage != Stage.signedOut) _go(Stage.signedOut);
+    if (stage != Stage.signedOut && stage != Stage.sessionExpired) _go(Stage.signedOut);
   }
 
   Future<void> _useTokens(Map<String, dynamic> tokens) async {

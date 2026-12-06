@@ -139,6 +139,10 @@ unlocks are listed once above the cards). No new component.
   actions stay separate.
 - `CaseStatus` and `CaseStatusPill`: waiting, answered, closed, checking, decided. Each has its own icon and words.
 
+**Changed in slice K** (`components/page.dart`):
+- `StepPage` gains `icon`, a large icon above the heading, and `announce`, which makes the heading and body a live
+  region. Both are used by the full-screen system states; other screens are unchanged.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

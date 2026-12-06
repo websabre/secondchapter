@@ -151,5 +151,6 @@ Slice J (support and safety):
 - Telugu uses "ఫిర్యాదు" for report, as the existing strings do. `reportPerson` (slice G) uses "రిపోర్ట్": align it in review
 - no longer used: `reportOpen`, `reportSent` (replaced by `reportDue` and `reportSentBody`). Left in the ARB files until the clean-up pass
 - J-Q2 (call buttons): `safetyCallButton`, `safetyDialHint` ("కాల్ మీరే నొక్కాలి": you press call yourself; check the tone), `safetyNoDialer` ("అతికించండి" for paste: check it is the word members know)
+- slice K (system states): `offlineTitle`, `offlineBody`, `unreachableTitle`, `unreachableBody`, `maintenanceTitle`, `maintenanceBody`, `maintenanceUntil`, `updateTitle`, `updateBody`, `updateButton`, `updateStoreFallback`, `sessionExpiredTitle`, `sessionExpiredBody`, `sessionSignIn`. "Second Chapter", "Play Store" and "Wi-Fi" stay in Latin script, as elsewhere. "యొక్క" in `updateBody` may read as stiff: check in review
 
 Each slice adds its own new keys to this list.

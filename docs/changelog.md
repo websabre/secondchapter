@@ -1,5 +1,22 @@
 # Changelog
 
+## Mobile slice K: System states (2026-12-06)
+
+- The app reads `/v1/status` when it opens, and again when it comes back to the foreground (at most once a
+  minute). Guide: `docs/ui/screens/K-system-states.md`.
+- **No internet** or **not answering** at start: a full screen with Try again. Before: a member with a saved
+  session landed on the phone-number screen as if signed out.
+- **Maintenance:** a full screen that says the profile, matches and chats are safe, with the expected end in India
+  time when set. Try again, or coming back to the app, starts over.
+- **Please update:** when the app is older than `minAppVersion`. It opens the Play Store, with a fallback line if
+  that can't be opened. This screen comes before maintenance when both apply.
+- **Please sign in again:** when the server refuses the saved session (expired, or used from another phone). Before:
+  silent sign-out. A suspended or deleted account still goes straight to sign-in.
+- **Fix:** a server error (5xx) while refreshing the session no longer signs the member out.
+- `StepPage` gains `icon` and `announce`. New `AppStore` seam, and `appVersion` and `appPackageId` constants, each
+  with a test against `pubspec.yaml` and Gradle. No new dependency.
+- 28 goldens and 7 accessibility checks. 24 new tests (`test/system_states_test.dart`).
+
 ## API: minimum app version and maintenance on /v1/status (2026-12-06)
 
 - `GET /v1/status` adds `minAppVersion` (oldest Android app version allowed, or null for any), `maintenance` and

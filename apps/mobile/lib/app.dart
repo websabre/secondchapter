@@ -6,6 +6,7 @@ import 'app_state.dart';
 import 'features/home/home_shell.dart';
 import 'features/onboarding/profile_flow.dart';
 import 'features/onboarding/sign_in_flow.dart';
+import 'features/system/system_screens.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'ui/theme.dart';
 
@@ -21,11 +22,24 @@ class SecondChapterApp extends StatefulWidget {
   State<SecondChapterApp> createState() => _SecondChapterAppState();
 }
 
-class _SecondChapterAppState extends State<SecondChapterApp> {
+class _SecondChapterAppState extends State<SecondChapterApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.state.start();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Slice K: back in the foreground, the status is checked again (maintenance, forced update).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed) widget.state.resumed();
   }
 
   @override
@@ -78,6 +92,9 @@ class _Root extends StatelessWidget {
           action: l10n.continueButton,
           onAction: state.backToStart,
         ),
+      Stage.offline || Stage.unreachable || Stage.maintenance => RetryStateScreen(key: ValueKey(state.stage), kind: state.stage),
+      Stage.updateRequired => const UpdateRequiredScreen(key: ValueKey('update')),
+      Stage.sessionExpired => const SessionExpiredScreen(key: ValueKey('session-expired')),
     };
   }
 }

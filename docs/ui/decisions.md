@@ -106,3 +106,9 @@ Built: `screens/J-support-safety.md`, with screens in `screens/J/`.
 - **J-Q3, open:** reports are deleted with the reported member's account (`docs/open-questions.md`).
 
 Approved by the owner with J-Q1 and J-Q2 ("then go ahead with slice K"), 2026-12-06.
+
+## Slice K (System states)
+
+Built and waiting for the owner's review: `screens/K-system-states.md`, with screens in `screens/K/`. API commit
+ef4cda5 (`minAppVersion`, `maintenance`, `maintenanceUntil` on `/v1/status`, decision 3). No new dependency. Open:
+K-Q1 (an in-app offline banner needs `connectivity_plus`).

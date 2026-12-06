@@ -1078,5 +1078,20 @@
   "@safetyCallButton": {"placeholders": {"number": {"type": "String"}}},
   "safetyDialHint": "The buttons open your phone app with the number filled in. You press call.",
   "safetyNoDialer": "This phone can't open a phone app. We copied {number}, so you can paste it where you make calls.",
-  "@safetyNoDialer": {"placeholders": {"number": {"type": "String"}}}
+  "@safetyNoDialer": {"placeholders": {"number": {"type": "String"}}},
+  "offlineTitle": "No internet connection",
+  "offlineBody": "Second Chapter needs the internet. Check that mobile data or Wi-Fi is on, then try again.",
+  "unreachableTitle": "We can't reach Second Chapter",
+  "unreachableBody": "This is on our side, not your phone. Please try again in a few minutes.",
+  "maintenanceTitle": "We're doing some work on Second Chapter",
+  "maintenanceBody": "The app is closed for a short while. Your profile, matches and chats are safe.",
+  "maintenanceUntil": "We expect to be back by {when}.",
+  "@maintenanceUntil": {"placeholders": {"when": {"type": "String"}}},
+  "updateTitle": "Please update the app",
+  "updateBody": "This version of Second Chapter no longer works. Update it from the Play Store to carry on. Your profile, matches and chats stay as they are.",
+  "updateButton": "Update on Play Store",
+  "updateStoreFallback": "Open the Play Store app and search for Second Chapter.",
+  "sessionExpiredTitle": "Please sign in again",
+  "sessionExpiredBody": "For your safety, you were signed out on this phone. Your profile, matches and chats are kept.",
+  "sessionSignIn": "Sign in"
 }

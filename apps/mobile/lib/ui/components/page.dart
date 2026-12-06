@@ -24,6 +24,8 @@ class StepPage extends StatelessWidget {
     this.primary,
     this.secondary,
     this.wrapActions = false,
+    this.icon,
+    this.announce = false,
   });
 
   final String title;
@@ -50,6 +52,13 @@ class StepPage extends StatelessWidget {
   /// For a tab's top bar (Updates and the language button): when the actions don't fit on one line, as at 200%
   /// text on a small phone, they wrap onto a second line instead of overflowing. The bar then grows to fit.
   final bool wrapActions;
+
+  /// A large icon above the heading, for full-screen states such as no internet or maintenance (slice K).
+  final IconData? icon;
+
+  /// The heading and body are read aloud when the page appears (a live region), for states that replace what the
+  /// member was looking at.
+  final bool announce;
 
   @override
   Widget build(BuildContext context) {
@@ -94,15 +103,28 @@ class StepPage extends StatelessWidget {
                       StepProgress(current: step!.$1, total: step!.$2, label: stepLabel),
                       const SizedBox(height: AppSpace.xl),
                     ],
-                    Semantics(header: true, child: Text(title, style: text.headlineSmall)),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: AppSpace.xs),
-                      Semantics(header: true, child: Text(subtitle!, style: text.headlineSmall!.copyWith(color: AppColors.inkMuted))),
+                    if (icon != null) ...[
+                      ExcludeSemantics(child: Icon(icon, size: AppSize.iconLarge, color: AppColors.primary)),
+                      const SizedBox(height: AppSpace.l),
                     ],
-                    if (body != null) ...[
-                      const SizedBox(height: AppSpace.m),
-                      Text(body!, style: text.bodyLarge),
-                    ],
+                    Semantics(
+                      liveRegion: announce ? true : null,
+                      container: announce,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(header: true, child: Text(title, style: text.headlineSmall)),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: AppSpace.xs),
+                            Semantics(header: true, child: Text(subtitle!, style: text.headlineSmall!.copyWith(color: AppColors.inkMuted))),
+                          ],
+                          if (body != null) ...[
+                            const SizedBox(height: AppSpace.m),
+                            Text(body!, style: text.bodyLarge),
+                          ],
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: AppSpace.xl),
                     ...children,
                   ],

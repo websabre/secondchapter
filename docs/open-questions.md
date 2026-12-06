@@ -18,6 +18,12 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in the UI redesign (slice K), 2026-12-06
+
+- [ ] **K-Q1, in-app offline banner.** Add `connectivity_plus` (BSD-3-Clause) to show "You're offline" across the
+      app, or keep each screen's own "No internet connection" with Try again (today)? Owner decision; new
+      dependency.
+
 ## Raised in the UI redesign (slice J), 2026-12-06
 
 - [ ] **J-Q3, reports after the reported member deletes their account.** `reports.target_member_id` cascades on
