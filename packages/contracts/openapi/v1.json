@@ -4283,7 +4283,8 @@
           "replyGuaranteeDays",
           "replyGuaranteeMinContacts",
           "renewalReminderDays",
-          "pilotEndsAt"
+          "pilotEndsAt",
+          "replyGuaranteeOnPaidPlans"
         ],
         "type": "object",
         "properties": {
@@ -4364,6 +4365,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "replyGuaranteeOnPaidPlans": {
+            "type": "boolean"
           }
         }
       },

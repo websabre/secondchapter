@@ -120,6 +120,48 @@ public class BillingTermsTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Free_plus_carries_no_reply_guarantee_but_paid_plans_do()
+    {
+        await using var pilotFactory = fixture.CreateFactory(settings: new Dictionary<string, string> { ["Features:FreePlusForAll"] = "true" });
+        var free = await new Members(pilotFactory).CreateAsync("guntur", 38, Gender.Woman);
+        var pilot = await free.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
+        foreach (var plan in pilot.GetProperty("plans").EnumerateArray())
+        {
+            var unlocks = plan.GetProperty("unlocks").EnumerateArray().Select(u => u.GetString()).ToList();
+            Assert.Contains("daily_suggestions_25", unlocks);
+            Assert.DoesNotContain("reply_guarantee", unlocks);
+        }
+
+        Assert.True(pilot.GetProperty("replyGuaranteeOnPaidPlans").GetBoolean()); // so the app can say it comes with paid plans
+
+        await using var paidFactory = fixture.CreateFactory();
+        var buyer = await new Members(paidFactory).CreateAsync("guntur", 40, Gender.Man);
+        var selling = await buyer.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
+        Assert.All(selling.GetProperty("plans").EnumerateArray(),
+            p => Assert.Contains("reply_guarantee", p.GetProperty("unlocks").EnumerateArray().Select(u => u.GetString())));
+    }
+
+    [Fact]
+    public async Task A_member_who_paid_keeps_the_reply_guarantee_when_free_plus_starts()
+    {
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string> { ["Features:FreePlusForAll"] = "true" });
+        var m = await new Members(factory).CreateAsync("guntur", 44, Gender.Woman);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            // Paid before the pilot began: checkout is closed now, so the plan is written directly.
+            var db = scope.ServiceProvider.GetRequiredService<SecondChapter.Infrastructure.Persistence.AppDbContext>();
+            var plan = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<SecondChapter.Infrastructure.Billing.BillingOptions>>().Value.Find("plus_month")!;
+            db.Subscriptions.Add(SecondChapter.Domain.Billing.Subscription.Start(m.Id, plan, Guid.NewGuid(), "sub_test", DateTimeOffset.UtcNow.AddDays(-2)));
+            await db.SaveChangesAsync();
+        }
+
+        var screen = await m.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
+        Assert.Equal(JsonValueKind.Object, screen.GetProperty("current").ValueKind);
+        Assert.All(screen.GetProperty("plans").EnumerateArray(),
+            p => Assert.Contains("reply_guarantee", p.GetProperty("unlocks").EnumerateArray().Select(u => u.GetString())));
+    }
+
+    [Fact]
     public async Task No_pilot_end_date_once_the_pilot_is_off()
     {
         await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string> { ["Features:FreePlusUntil"] = "2100-01-31T18:30:00Z" });

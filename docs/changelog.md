@@ -1,5 +1,14 @@
 # Changelog
 
+## API: no reply guarantee with free Plus (2026-12-06)
+
+- While Plus is free for everyone, `GET /v1/billing/plans` leaves `reply_guarantee` out of each plan's `unlocks`. No
+  one is paying, so there is nothing to refund. A member still on a plan they paid for keeps it. Owner decision I-Q1.
+- New field `replyGuaranteeOnPaidPlans` (additive) says whether paid plans include it, so the app can say so.
+- Outside the pilot nothing changes. OpenAPI updated. Tests: 2 new cases in `BillingTermsTests`.
+- Pilot length decided (8 weeks from the first real members; `FEATURE_FREE_PLUS_UNTIL`, not in code). A reminder 7
+  days before the end is designed in `docs/billing/plan-terms.md` and not built yet.
+
 ## Mobile slice I: Plus (2026-12-06)
 
 - **Choose, then pay.** Each plan is a card with its price, GST included and the renewal in words. Nothing is chosen

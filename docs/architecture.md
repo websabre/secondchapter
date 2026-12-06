@@ -127,7 +127,9 @@ staff account exists.
   - `BillingMemberEraser` is the first step of account deletion. It cancels any active gateway subscription.
 - **Pilot flag.** `Features:FreePlusForAll` gives every member the Plus suggestion limit and closes checkout.
   `Features:FreePlusUntil` (optional) is the planned end, sent as `pilotEndsAt` while the pilot is on and the date
-  is ahead. It is information only and does not end the pilot.
+  is ahead. It is information only and does not end the pilot. While free Plus is on, the plan screen leaves
+  `reply_guarantee` out of the unlocks unless the member has a plan they paid for; `replyGuaranteeOnPaidPlans` says
+  whether paid plans include it.
 - The webhook `POST /v1/billing/webhook` is public, anonymous and signature-checked. It is left out of the
   OpenAPI document.
 

@@ -88,10 +88,10 @@ the date and decision.
       (b) Play Billing only.
       The pilot is not blocked, because Plus is free and checkout is closed. Decide before paid plans start;
       either way it is about a milestone of work.
-- [ ] Confirm the reading of "keep it for everyone": **Plus free for everyone during the pilot** (built as
-      `FEATURE_FREE_PLUS_FOR_ALL`, on in the production example). How long is the pilot, and how much notice
-      before charging starts (14 days proposed)? Once decided, set `FEATURE_FREE_PLUS_UNTIL` and the plan screen
-      shows the date.
+- [ ] **Build the pilot-ending reminder** (owner I-Q2): one in-app notice 7 days before `FEATURE_FREE_PLUS_UNTIL`,
+      designed in `docs/billing/plan-terms.md`. Must ship before the launch date is set. Engineering.
+- [ ] Set `FEATURE_FREE_PLUS_UNTIL` to 8 weeks after the first real members join, once the launch date is known.
+      Owner action.
 - [ ] Counsel: the refund table and the 48-hour window for unwanted renewals (`docs/billing/plan-terms.md`),
       under the e-commerce consumer rules and RBI e-mandate rules.
 - [ ] GST tax invoices: are Razorpay's enough, or must the app issue them (GSTIN, SAC, tax split)? Ask the CA.
@@ -172,6 +172,11 @@ the date and decision.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-06 — Pilot length: 8 weeks from the first real members joining, set by `FEATURE_FREE_PLUS_UNTIL` once the
+  launch date is known; a reminder 7 days before the end. Owner decision I-Q2.
+- 2026-12-06 — Reply guarantee during free Plus: not offered; it comes with paid plans. Owner decision I-Q1; the plan
+  screen leaves it out of the unlocks while free Plus is on.
 
 - 2026-12-06 — Picker copies left in the app cache (raised in slice H). Fixed: the app deletes the pickers' copies
   as soon as it has read the file, and again on start, sign-out and account deletion. Owner approved the fix.

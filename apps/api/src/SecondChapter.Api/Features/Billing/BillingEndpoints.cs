@@ -50,11 +50,13 @@ public static class BillingEndpoints
     /// <summary>
     /// Everything the member needs before paying (FR-80). The app renders the terms from these values, so the clauses always
     /// match the real price; <c>TermsVersion</c> must be echoed back at checkout. <c>PilotEndsAt</c> is set only while
-    /// Plus is free for everyone and an end date in the future is configured.
+    /// Plus is free for everyone and an end date in the future is configured. The reply guarantee belongs to paid plans:
+    /// while Plus is free for everyone it is left out of the unlocks, unless this member has a plan they paid for, and
+    /// <c>ReplyGuaranteeOnPaidPlans</c> says whether paid plans include it (owner decision I-Q1, 2026-12-06).
     /// </summary>
     public sealed record PlanScreen(bool Available, IReadOnlyList<PlanView> Plans, int LiveMatchingProfiles, IReadOnlyList<string> AlwaysFree, CurrentPlan? Current,
         bool FreePlusForAll, bool PricesIncludeGst, int TermsVersion, int ReplyGuaranteeDays, int ReplyGuaranteeMinContacts, int RenewalReminderDays,
-        DateTimeOffset? PilotEndsAt);
+        DateTimeOffset? PilotEndsAt, bool ReplyGuaranteeOnPaidPlans);
 
     public sealed record CheckoutRequest(string? Plan, int? TermsVersion);
     public sealed record CheckoutView(Guid PaymentId, string KeyId, string? OrderId, string? SubscriptionId, long AmountPaise, string Currency, string PlanCode);
@@ -80,10 +82,11 @@ public static class BillingEndpoints
         var now = clock.GetUtcNow();
         var current = await db.Subscriptions.AsNoTracking().Where(s => s.MemberId == memberId && s.EndsAt > now
             && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Cancelled)).OrderByDescending(s => s.EndsAt).FirstOrDefaultAsync(ct);
-        var unlocks = Unlocks(f);
         var o = billing.Value;
         var renews = current is { Status: SubscriptionStatus.Active, AutoRenew: true };
         var pilot = f.FreePlusForAll && f.ExtraSuggestions;
+        // Free Plus carries no reply guarantee: no one is paying. A member still on a paid plan keeps it.
+        var unlocks = pilot && current is null ? Unlocks(f).Where(u => u != "reply_guarantee").ToList() : Unlocks(f);
         return new PlanScreen(
             f.PaidPlans && !f.FreePlusForAll && unlocks.Count > 0,
             o.Plans().Select(p => new PlanView(p.Code, p.Days, p.Recurring, p.PricePaise, "INR", unlocks)).ToList(),
@@ -97,7 +100,8 @@ public static class BillingEndpoints
             ReplyGuaranteeWindowDays,
             o.GuaranteeMinContacts,
             o.RenewalReminderDays,
-            pilot && f.FreePlusUntil > now ? f.FreePlusUntil : null);
+            pilot && f.FreePlusUntil > now ? f.FreePlusUntil : null,
+            f.ReplyGuarantee);
     }
 
     private static async Task<IResult> PlansAsync(HttpContext http, AppDbContext db, DiscoveryService discovery, IOptions<BillingOptions> billing,
