@@ -74,11 +74,33 @@
     return document.documentElement.dataset.lang === 'te' ? 'te' : 'en';
   }
 
-  function say(key, isError) {
+  // Which field each validation problem belongs to: it is marked invalid and focused (slice W).
+  var fieldFor = { invalid_name: 'wl-name', invalid_phone: 'wl-phone', invalid_city: 'wl-city', consent_required: 'wl-consent' };
+  var box = document.getElementById('wl-status-box');
+
+  function clearInvalid() {
+    var marked = form.querySelectorAll('[aria-invalid="true"]');
+    for (var i = 0; i < marked.length; i++) marked[i].removeAttribute('aria-invalid');
+  }
+
+  // state: 'error', 'done' or 'busy'; the banner's colour and icon follow it (global.css .status-box).
+  function say(key, state) {
     var m = messages[lang()];
     status.textContent = m[key] || m.generic;
-    status.classList.toggle('text-red-700', !!isError);
+    if (box) box.dataset.state = state;
+    clearInvalid();
+    var id = state === 'error' && fieldFor[key];
+    if (id) {
+      var input = document.getElementById(id);
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-errormessage', 'wl-status');
+      input.focus();
+    }
   }
+
+  form.addEventListener('input', function (event) {
+    if (event.target.getAttribute('aria-invalid') === 'true') event.target.removeAttribute('aria-invalid');
+  });
 
   function syncShare() {
     if (share) share.href = share.dataset['href' + (lang() === 'te' ? 'Te' : 'En')];
@@ -105,12 +127,12 @@
 
     var problem = validate(payload);
     if (problem) {
-      say(problem, true);
+      say(problem, 'error');
       return;
     }
 
     submit.disabled = true;
-    say('sending', false);
+    say('sending', 'busy');
     fetch(form.dataset.api + '/v1/waitlist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -132,9 +154,9 @@
       .then(function (key) {
         if (key === 'done') {
           form.reset();
-          say('done', false);
+          say('done', 'done');
         } else {
-          say(key, true);
+          say(key, 'error');
         }
         submit.disabled = false;
         if (root.turnstile && key !== 'done') root.turnstile.reset();

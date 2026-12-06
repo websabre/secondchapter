@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import T from '../components/T.astro';
+import Icon from '../components/Icon.astro';
 import { analyticsToken, siteUrl } from '../config';
 import { strings, type StringKey } from '../i18n/strings';
 
@@ -8,9 +9,11 @@ interface Props {
   titleKey: StringKey;
   descriptionKey: StringKey;
   path?: string;
+  /** Show the header's Join the waitlist link (the home page only; the form is there). */
+  showJoin?: boolean;
 }
 
-const { titleKey, descriptionKey, path = '/' } = Astro.props;
+const { titleKey, descriptionKey, path = '/', showJoin = false } = Astro.props;
 const title = strings[titleKey].en;
 const description = strings[descriptionKey].en;
 const url = siteUrl + path;
@@ -53,24 +56,37 @@ const url = siteUrl + path;
       )
     }
   </head>
-  <body class="bg-paper text-ink font-sans antialiased">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white"><T k="skip" /></a>
+  <body class="bg-bg text-ink font-sans antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:m-2 focus:rounded-field focus:bg-surface focus:p-3"><T k="skip" /></a>
 
-    <header class="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-5">
-      <a href="/" class="text-lg font-bold tracking-tight no-underline">Second Chapter</a>
-      <button
-        id="lang-toggle"
-        type="button"
-        class="min-h-12 rounded-full border-2 border-ink px-5 py-2 text-base font-semibold"
-        data-label-en={strings['lang.switchLabel'].en}
-        data-label-te={strings['lang.switchLabel'].te}
-        aria-label={strings['lang.switchLabel'].en}
-      >
-        <T k="lang.switch" />
-      </button>
+    <header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4">
+      <a href="/" class="flex min-h-12 items-center gap-3 text-lg font-bold tracking-tight text-ink no-underline">
+        <span aria-hidden="true" class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-base font-bold text-on-primary">2</span>
+        Second Chapter
+      </a>
+      <div class="flex flex-wrap items-center gap-3">
+        {
+          showJoin && (
+            <a href="#waitlist" class="hidden min-h-12 items-center rounded-full bg-primary px-5 py-2 text-base font-semibold text-on-primary no-underline hover:bg-on-primary-container sm:inline-flex">
+              <T k="nav.join" />
+            </a>
+          )
+        }
+        <button
+          id="lang-toggle"
+          type="button"
+          class="inline-flex min-h-12 items-center gap-2 rounded-full px-4 py-2 text-base font-semibold text-primary hover:bg-primary-container"
+          data-label-en={strings['lang.switchLabel'].en}
+          data-label-te={strings['lang.switchLabel'].te}
+          aria-label={strings['lang.switchLabel'].en}
+        >
+          <Icon name="translate" class="h-5 w-5" />
+          <T k="lang.switch" />
+        </button>
+      </div>
     </header>
 
-    <main id="main" class="mx-auto max-w-3xl px-5 pb-16">
+    <main id="main" class="overflow-x-clip">
       <slot />
     </main>
 

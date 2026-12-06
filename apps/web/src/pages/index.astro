@@ -1,20 +1,40 @@
 ---
+// Slice W (docs/ui/screens/W-promo-site.md): the promo site in the app's design system.
 import Base from '../layouts/Base.astro';
 import Footer from '../components/Footer.astro';
 import T from '../components/T.astro';
+import Icon, { type IconName } from '../components/Icon.astro';
 import { apiUrl, siteUrl, turnstileSiteKey } from '../config';
 import { languages, strings, type StringKey } from '../i18n/strings';
 // Single source for the consent wording; the API stores the same text with each entry.
 import consent from '../../../../packages/contracts/consent/waitlist.v1.json';
 
-const problems: StringKey[] = ['problem.1', 'problem.2', 'problem.3'];
-const steps: [StringKey, StringKey][] = [
-  ['how.1.title', 'how.1.body'],
-  ['how.2.title', 'how.2.body'],
-  ['how.3.title', 'how.3.body'],
+const facts: [IconName, StringKey][] = [
+  ['shield', 'hero.fact.verified'],
+  ['chat', 'hero.fact.chat'],
+  ['place', 'hero.fact.india'],
+];
+const problems: [IconName, StringKey][] = [
+  ['document', 'problem.1'],
+  ['hidden', 'problem.2'],
+  ['card', 'problem.3'],
+];
+const steps: [IconName, StringKey, StringKey][] = [
+  ['person', 'how.1.title', 'how.1.body'],
+  ['document', 'how.2.title', 'how.2.body'],
+  ['shield', 'how.3.title', 'how.3.body'],
+];
+const ladder: [IconName, StringKey][] = [
+  ['hidden', 'ladder.1'],
+  ['photo', 'ladder.2'],
+  ['call', 'ladder.3'],
+  ['document', 'ladder.4'],
+];
+const privacy: [IconName, StringKey][] = [
+  ['lock', 'privacy.2'],
+  ['place', 'privacy.3'],
 ];
 const charter = Array.from({ length: 10 }, (_, i) => `charter.${i + 1}` as StringKey);
-const privacy: StringKey[] = ['privacy.1', 'privacy.2', 'privacy.3'];
 const faq = ['who', 'check', 'cost', 'photo', 'when', 'delete'] as const;
 const cities = ['hyderabad', 'visakhapatnam', 'other'] as const;
 
@@ -32,128 +52,234 @@ const formMessages = Object.fromEntries(
 );
 const shareHref = (lang: 'en' | 'te') =>
   `https://wa.me/?text=${encodeURIComponent(`${strings['share.text'][lang]} ${siteUrl}/`)}`;
+
+const wrap = 'mx-auto max-w-6xl px-5';
+const h2 = 'text-2xl font-bold break-words sm:text-3xl';
+const field =
+  'field mt-2 block min-h-12 w-full rounded-field border-2 border-outline bg-surface px-4 py-3 text-lg text-ink focus:border-primary focus:outline-none focus-visible:outline-3 focus-visible:outline-offset-2';
 ---
 
-<Base titleKey="meta.title" descriptionKey="meta.description">
-  <section id="hero" class="py-10">
-    <p class="text-base font-semibold text-accent"><T k="hero.eyebrow" /></p>
-    <h1 class="mt-3 text-4xl font-bold leading-tight"><T k="hero.title" /></h1>
-    <p class="mt-5 text-xl leading-relaxed text-muted"><T k="hero.body" /></p>
-    <div class="mt-8 flex flex-wrap items-center gap-4">
-      <a href="#waitlist" class="inline-flex min-h-12 items-center rounded-full bg-accent px-6 py-3 text-lg font-semibold text-accent-ink no-underline">
-        <T k="hero.cta" />
-      </a>
-      <span class="inline-flex min-h-12 items-center rounded-full border-2 border-line px-5 py-2 text-base font-semibold" id="app-badge">
-        <T k="app.soon" />
-      </span>
+<Base titleKey="meta.title" descriptionKey="meta.description" showJoin>
+  <!-- Hero: the promise on the left, a drawn Chapter Card on the right. -->
+  <section id="hero" class={`${wrap} grid items-center gap-10 overflow-x-clip py-10 lg:grid-cols-[1.15fr_0.85fr] lg:py-16`}>
+    <div>
+      <p class="inline-flex items-center gap-2 text-base font-semibold text-primary">
+        <Icon name="place" class="h-5 w-5" />
+        <T k="hero.eyebrow" />
+      </p>
+      <h1 class="mt-3 text-3xl font-bold leading-tight break-words sm:text-5xl"><T k="hero.title" /></h1>
+      <p class="mt-5 max-w-2xl text-xl leading-relaxed text-ink-muted"><T k="hero.body" /></p>
+      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <a href="#waitlist" class="inline-flex min-h-12 items-center rounded-full bg-primary px-7 py-3 text-lg font-semibold text-on-primary no-underline hover:bg-on-primary-container">
+          <T k="hero.cta" />
+        </a>
+        <p id="app-badge" class="inline-flex items-center gap-2 text-base font-semibold text-ink-muted">
+          <Icon name="phone" class="h-5 w-5" />
+          <T k="app.soon" />
+        </p>
+      </div>
+      <ul class="mt-8 grid gap-3 sm:grid-cols-3">
+        {
+          facts.map(([icon, k]) => (
+            <li class="flex items-start gap-3 text-base font-semibold">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+                <Icon name={icon} class="h-5 w-5" />
+              </span>
+              <span class="pt-1"><T k={k} /></span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <!-- Decorative: every fact here is also in the text. No real or invented person is shown. -->
+    <div aria-hidden="true" class="relative mx-auto w-full max-w-sm">
+      <div class="absolute inset-0 translate-x-4 translate-y-4 rotate-3 rounded-[1.75rem] bg-primary-container"></div>
+      <div class="relative rounded-[1.75rem] border border-divider bg-surface p-6 shadow-sm">
+        <div class="flex items-center gap-4">
+          <div class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-muted">
+            <div class="h-full w-full scale-125 bg-gradient-to-br from-primary-container via-muted to-accent-container blur-md"></div>
+          </div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 w-3/4 rounded-full bg-ink/80"></div>
+            <div class="h-3 w-1/2 rounded-full bg-divider"></div>
+          </div>
+        </div>
+        <p class="mt-5 inline-flex items-center gap-2 rounded-full bg-accent-container px-3 py-1.5 text-sm font-semibold text-on-accent-container">
+          <Icon name="shield" class="h-4 w-4" />
+          <T k="card.verified" />
+        </p>
+        <div class="mt-5 space-y-3">
+          <div class="h-3 w-full rounded-full bg-muted"></div>
+          <div class="h-3 w-5/6 rounded-full bg-muted"></div>
+          <div class="h-3 w-2/3 rounded-full bg-muted"></div>
+        </div>
+        <div class="mt-6 flex gap-2">
+          {[0, 1, 2, 3].map((i) => <div class={`h-2 flex-1 rounded-full ${i === 0 ? 'bg-primary' : 'bg-divider'}`} />)}
+        </div>
+      </div>
     </div>
   </section>
 
-  <section id="problem" class="py-8">
-    <h2 class="text-2xl font-bold"><T k="problem.title" /></h2>
-    <ul class="mt-4 space-y-3 text-lg leading-relaxed">
-      {problems.map((k) => <li class="border-l-4 border-accent pl-4"><T k={k} /></li>)}
-    </ul>
+  <section id="problem" class="bg-muted py-12">
+    <div class={wrap}>
+      <h2 class={h2}><T k="problem.title" /></h2>
+      <ul class="mt-6 grid gap-4 md:grid-cols-3">
+        {
+          problems.map(([icon, k]) => (
+            <li class="flex gap-4 rounded-card bg-surface p-5 text-lg leading-relaxed">
+              <Icon name={icon} class="mt-1 h-6 w-6 shrink-0 text-error" />
+              <span><T k={k} /></span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </section>
 
-  <section id="how" class="py-8">
-    <h2 class="text-2xl font-bold"><T k="how.title" /></h2>
-    <ol class="mt-5 grid gap-5 sm:grid-cols-3">
+  <section id="how" class={`${wrap} py-12`}>
+    <h2 class={h2}><T k="how.title" /></h2>
+    <ol class="mt-6 grid gap-4 md:grid-cols-3">
       {
-        steps.map(([title, body]) => (
-          <li class="rounded-2xl border border-line bg-white p-5">
-            <h3 class="text-lg font-bold"><T k={title} /></h3>
-            <p class="mt-2 text-base leading-relaxed text-muted"><T k={body} /></p>
+        steps.map(([icon, title, body], i) => (
+          <li class="rounded-card border border-divider bg-surface p-6">
+            <div class="flex items-center gap-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-on-primary">{i + 1}</span>
+              <Icon name={icon} class="h-6 w-6 text-primary" />
+            </div>
+            <h3 class="mt-4 text-xl font-bold"><T k={title} /></h3>
+            <p class="mt-2 text-base leading-relaxed text-ink-muted"><T k={body} /></p>
           </li>
         ))
       }
     </ol>
   </section>
 
-  <section id="charter" class="py-8">
-    <h2 class="text-2xl font-bold"><T k="charter.title" /></h2>
-    <ol class="mt-4 grid list-decimal gap-x-8 gap-y-2 pl-6 text-lg sm:grid-cols-2">
-      {charter.map((k) => <li><T k={k} /></li>)}
-    </ol>
-  </section>
-
-  <section id="privacy" class="py-8">
-    <h2 class="text-2xl font-bold"><T k="privacy.title" /></h2>
-    <ul class="mt-4 space-y-3 text-lg leading-relaxed">
-      {privacy.map((k) => <li><T k={k} /></li>)}
-    </ul>
-  </section>
-
-  <section id="faq" class="py-8">
-    <h2 class="text-2xl font-bold"><T k="faq.title" /></h2>
-    <div class="mt-4 divide-y divide-line rounded-2xl border border-line bg-white">
-      {
-        faq.map((q) => (
-          <details class="group p-5">
-            <summary class="min-h-12 cursor-pointer text-lg font-semibold">
-              <T k={`faq.${q}.q` as StringKey} />
-            </summary>
-            <p class="mt-3 text-base leading-relaxed text-muted">
-              <T k={`faq.${q}.a` as StringKey} />
-            </p>
-          </details>
-        ))
-      }
+  <section id="privacy" class="bg-primary-container/50 py-12">
+    <div class={`${wrap} grid gap-10 lg:grid-cols-2`}>
+      <div>
+        <h2 class={h2}><T k="privacy.title" /></h2>
+        <p class="mt-4 text-lg leading-relaxed"><T k="ladder.rule" /></p>
+        <ul class="mt-6 space-y-4">
+          {
+            privacy.map(([icon, k]) => (
+              <li class="flex gap-3 text-lg leading-relaxed">
+                <Icon name={icon} class="mt-1 h-6 w-6 shrink-0 text-primary" />
+                <span><T k={k} /></span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <ol id="ladder" class="relative space-y-3">
+        {
+          ladder.map(([icon, k], i) => (
+            <li class="flex items-center gap-4 rounded-card bg-surface p-4">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-on-primary">{i + 1}</span>
+              <span class="flex-1 text-lg font-semibold"><T k={k} /></span>
+              <Icon name={icon} class="h-6 w-6 shrink-0 text-primary" />
+            </li>
+          ))
+        }
+      </ol>
     </div>
   </section>
 
-  <section id="waitlist" class="mt-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
-    <h2 class="text-2xl font-bold"><T k="waitlist.title" /></h2>
-    <p class="mt-2 text-lg text-muted"><T k="waitlist.intro" /></p>
-
-    <form id="waitlist-form" class="mt-6 space-y-5" novalidate data-api={apiUrl} data-consent-version={consent.version}>
-      <div>
-        <label for="wl-name" class="block text-lg font-semibold"><T k="form.name" /></label>
-        <input id="wl-name" name="name" type="text" autocomplete="name" maxlength="80" required
-          class="mt-2 block min-h-12 w-full rounded-lg border-2 border-muted px-4 py-3 text-lg" />
-      </div>
-      <div>
-        <label for="wl-phone" class="block text-lg font-semibold"><T k="form.phone" /></label>
-        <p id="wl-phone-hint" class="text-base text-muted"><T k="form.phoneHint" /></p>
-        <input id="wl-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" required
-          aria-describedby="wl-phone-hint"
-          class="mt-2 block min-h-12 w-full rounded-lg border-2 border-muted px-4 py-3 text-lg" />
-      </div>
-      <div>
-        <label for="wl-city" class="block text-lg font-semibold"><T k="form.city" /></label>
-        <select id="wl-city" name="city" required class="mt-2 block min-h-12 w-full rounded-lg border-2 border-muted bg-white px-4 py-3 text-lg">
-          <option value="">{strings['form.city.choose'].en} / {strings['form.city.choose'].te}</option>
-          {cities.map((c) => (
-            <option value={c}>{strings[`form.city.${c}` as StringKey].en} / {strings[`form.city.${c}` as StringKey].te}</option>
-          ))}
-        </select>
-      </div>
-      <fieldset class="rounded-lg border border-line p-4">
-        <legend class="px-1 text-lg font-semibold"><T k="form.consentTitle" /></legend>
-        <label class="flex items-start gap-3 text-base leading-relaxed">
-          <input id="wl-consent" name="consent" type="checkbox" required class="mt-1 h-6 w-6 shrink-0" />
-          <span id="wl-consent-text">
-            {languages.map((lang) => <span lang={lang} class="t" data-t={lang}>{consent.text[lang]}</span>)}
-          </span>
-        </label>
-      </fieldset>
-      <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-language="auto" data-size="flexible"></div>
-      <noscript><p class="text-lg font-semibold"><T k="form.noscript" /></p></noscript>
-      <p id="wl-status" class="min-h-7 text-lg font-semibold" role="status" aria-live="polite"></p>
-      <button id="wl-submit" type="submit"
-        class="min-h-12 w-full rounded-full bg-accent px-6 py-3 text-lg font-semibold text-accent-ink sm:w-auto">
-        <T k="form.submit" />
-      </button>
-    </form>
-    <script type="application/json" id="wl-messages" set:html={JSON.stringify(formMessages)} />
-
-    <p class="mt-6">
-      <a id="share-whatsapp" href={shareHref('en')} data-href-en={shareHref('en')} data-href-te={shareHref('te')}
-        target="_blank" rel="noopener" class="inline-flex min-h-12 items-center rounded-full border-2 border-ink px-5 py-2 text-base font-semibold no-underline">
-        <T k="share.button" />
-      </a>
-    </p>
+  <section id="charter" class={`${wrap} py-12`}>
+    <h2 class={h2}><T k="charter.title" /></h2>
+    <ol class="mt-6 grid gap-3 sm:grid-cols-2">
+      {
+        charter.map((k) => (
+          <li class="flex items-start gap-3 rounded-card border border-divider bg-surface px-5 py-4 text-lg">
+            <Icon name="checkCircle" class="mt-1 h-6 w-6 shrink-0 text-primary" />
+            <T k={k} />
+          </li>
+        ))
+      }
+    </ol>
   </section>
+
+  <section id="faq" class="bg-muted py-12">
+    <div class="mx-auto max-w-3xl px-5">
+      <h2 class={h2}><T k="faq.title" /></h2>
+      <div class="mt-6 space-y-3">
+        {
+          faq.map((q) => (
+            <details class="group rounded-card border border-divider bg-surface open:border-primary">
+              <summary class="flex min-h-12 cursor-pointer items-center justify-between gap-4 p-5 text-lg font-semibold">
+                <T k={`faq.${q}.q` as StringKey} />
+                <Icon name="expand" class="chevron h-6 w-6 shrink-0 text-primary transition-transform" />
+              </summary>
+              <p class="px-5 pb-5 text-base leading-relaxed text-ink-muted">
+                <T k={`faq.${q}.a` as StringKey} />
+              </p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-3xl px-5 py-12">
+    <section id="waitlist" class="rounded-card border border-divider bg-surface p-6 sm:p-8">
+      <h2 class={h2}><T k="waitlist.title" /></h2>
+      <p class="mt-2 text-lg text-ink-muted"><T k="waitlist.intro" /></p>
+
+      <form id="waitlist-form" class="mt-6 space-y-6" novalidate data-api={apiUrl} data-consent-version={consent.version}>
+        <div>
+          <label for="wl-name" class="block text-lg font-semibold"><T k="form.name" /></label>
+          <input id="wl-name" name="name" type="text" autocomplete="name" maxlength="80" required class={field} />
+        </div>
+        <div>
+          <label for="wl-phone" class="block text-lg font-semibold"><T k="form.phone" /></label>
+          <p id="wl-phone-hint" class="text-base text-ink-muted"><T k="form.phoneHint" /></p>
+          <input id="wl-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" required
+            aria-describedby="wl-phone-hint" class={field} />
+        </div>
+        <div>
+          <label for="wl-city" class="block text-lg font-semibold"><T k="form.city" /></label>
+          <select id="wl-city" name="city" required class={field}>
+            <option value="" data-en={strings['form.city.choose'].en} data-te={strings['form.city.choose'].te}>{strings['form.city.choose'].en}</option>
+            {cities.map((c) => {
+              const s = strings[`form.city.${c}` as StringKey];
+              return <option value={c} data-en={s.en} data-te={s.te}>{s.en}</option>;
+            })}
+          </select>
+        </div>
+        <fieldset class="rounded-field border border-divider p-4">
+          <legend class="px-1 text-lg font-semibold"><T k="form.consentTitle" /></legend>
+          <label class="flex cursor-pointer items-start gap-3 text-base leading-relaxed">
+            <input id="wl-consent" name="consent" type="checkbox" required class="field mt-1 h-6 w-6 shrink-0 accent-primary" />
+            <span id="wl-consent-text">
+              {languages.map((lang) => <span lang={lang} class="t" data-t={lang}>{consent.text[lang]}</span>)}
+            </span>
+          </label>
+        </fieldset>
+        <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-language="auto" data-size="flexible"></div>
+        <noscript><p class="text-lg font-semibold"><T k="form.noscript" /></p></noscript>
+        <div id="wl-status-box" class="status-box items-start gap-3 rounded-field p-4" data-state="">
+          <Icon name="error" class="status-icon mt-0.5 h-6 w-6 shrink-0" data-for="error" />
+          <Icon name="checkCircle" class="status-icon mt-0.5 h-6 w-6 shrink-0" data-for="done" />
+          <Icon name="clock" class="status-icon mt-0.5 h-6 w-6 shrink-0" data-for="busy" />
+          <p id="wl-status" class="text-lg font-semibold" role="status" aria-live="polite"></p>
+        </div>
+        <button id="wl-submit" type="submit"
+          class="min-h-12 w-full rounded-full bg-primary px-7 py-3 text-lg font-semibold text-on-primary hover:bg-on-primary-container disabled:opacity-60 sm:w-auto">
+          <T k="form.submit" />
+        </button>
+      </form>
+      <script type="application/json" id="wl-messages" set:html={JSON.stringify(formMessages)} />
+
+      <p class="mt-8 border-t border-divider pt-6">
+        <a id="share-whatsapp" href={shareHref('en')} data-href-en={shareHref('en')} data-href-te={shareHref('te')}
+          target="_blank" rel="noopener"
+          class="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-outline px-5 py-2 text-base font-semibold text-primary no-underline hover:bg-primary-container">
+          <Icon name="share" class="h-5 w-5" />
+          <T k="share.button" />
+        </a>
+      </p>
+    </section>
+  </div>
 
   <script is:inline src="/waitlist.js" defer></script>
 

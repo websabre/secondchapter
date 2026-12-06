@@ -1,18 +1,64 @@
 @import 'tailwindcss';
 
+/*
+ * Design tokens: token set A, "Teal and marigold", the same values as the app (apps/mobile/lib/ui/tokens.dart,
+ * docs/ui/tokens.md). The site uses only these names; tests/tokens.test.mjs checks every text pair for WCAG AA.
+ */
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Telugu', 'Noto Sans', sans-serif;
-  --color-ink: #1b1b1f;
-  --color-muted: #45464f;
-  --color-accent: #8a3b12;
-  --color-accent-ink: #ffffff;
-  --color-paper: #fffaf5;
-  --color-line: #d9cfc6;
+
+  /* Surfaces */
+  --color-bg: #faf7f2; /* warm off-white page */
+  --color-surface: #ffffff; /* cards, inputs */
+  --color-muted: #f2ede5; /* bands, chips, placeholders */
+
+  /* Text */
+  --color-ink: #1e2421;
+  --color-ink-muted: #4d5652;
+
+  /* Brand */
+  --color-primary: #0e5e5a; /* deep teal: buttons, links, markers */
+  --color-on-primary: #ffffff;
+  --color-primary-container: #d7ece8;
+  --color-on-primary-container: #073f3b;
+
+  /* Marigold: only the verified badge, as in the app */
+  --color-accent: #8f5400;
+  --color-accent-container: #fbebcb;
+  --color-on-accent-container: #5c3600;
+
+  /* Lines */
+  --color-outline: #7d857f; /* input borders, secondary buttons: 3:1 on white */
+  --color-divider: #e2dbd0; /* decorative only */
+
+  /* Status (always with an icon and words) */
+  --color-error: #b3261e;
+  --color-error-container: #fbe4e1;
+  --color-on-error-container: #7a1712;
+  --color-success-container: #e2f0e0;
+  --color-on-success-container: #1f4d22;
+
+  /* Shape */
+  --radius-card: 1rem;
+  --radius-field: 0.75rem;
 }
 
 /* Large, readable base size; everything is in rem so browser zoom and text scaling to 200% work. */
 html {
   font-size: 112.5%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 /* Telugu glyphs need more vertical room. */
@@ -26,7 +72,65 @@ html[data-lang='te'] .t[data-t='en'] {
   display: none;
 }
 
+/* A thick focus ring that shows on teal, white and the page background alike. */
 :focus-visible {
   outline: 3px solid #ffbf47;
   outline-offset: 3px;
+}
+
+/* In the base layer, so utility classes such as text-on-primary on a button-styled link win. */
+@layer base {
+  a {
+    color: var(--color-primary);
+  }
+}
+
+/* FAQ: the browser's triangle is replaced by a chevron that turns when the question is open. */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .chevron {
+  transform: rotate(180deg);
+}
+
+/* Fields marked invalid by public/waitlist.js. */
+.field[aria-invalid='true'] {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-error);
+}
+
+/*
+ * The form's status banner. public/waitlist.js sets data-state; these rules live here rather than as Tailwind
+ * classes in the script, because Tailwind does not scan public/.
+ */
+.status-box {
+  display: none;
+}
+.status-box[data-state='error'],
+.status-box[data-state='done'],
+.status-box[data-state='busy'] {
+  display: flex;
+}
+.status-box[data-state='error'] {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+.status-box[data-state='done'] {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+}
+.status-box[data-state='busy'] {
+  background: var(--color-muted);
+  color: var(--color-ink);
+}
+.status-box .status-icon {
+  display: none;
+}
+.status-box[data-state='error'] .status-icon[data-for='error'],
+.status-box[data-state='done'] .status-icon[data-for='done'],
+.status-box[data-state='busy'] .status-icon[data-for='busy'] {
+  display: block;
 }

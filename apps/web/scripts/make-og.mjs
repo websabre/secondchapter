@@ -5,13 +5,13 @@ import { fileURLToPath } from 'node:url';
 
 const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#fffaf5"/>
-  <rect x="0" y="0" width="24" height="630" fill="#8a3b12"/>
-  <text x="90" y="150" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#8a3b12">Second Chapter</text>
-  <text x="90" y="270" font-family="Helvetica, Arial, sans-serif" font-size="68" font-weight="700" fill="#1b1b1f">Matchmaking for your</text>
-  <text x="90" y="355" font-family="Helvetica, Arial, sans-serif" font-size="68" font-weight="700" fill="#1b1b1f">second marriage</text>
-  <text x="90" y="445" font-family="Telugu Sangam MN, Telugu MN, Noto Sans Telugu, sans-serif" font-size="44" fill="#1b1b1f">మీ రెండో వివాహం కోసం సంబంధాలు</text>
-  <text x="90" y="545" font-family="Helvetica, Arial, sans-serif" font-size="32" fill="#45464f">Every member verified free to marry · Hyderabad · Visakhapatnam</text>
+  <rect width="1200" height="630" fill="#faf7f2"/>
+  <rect x="0" y="0" width="24" height="630" fill="#0e5e5a"/>
+  <text x="90" y="150" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#0e5e5a">Second Chapter</text>
+  <text x="90" y="270" font-family="Helvetica, Arial, sans-serif" font-size="68" font-weight="700" fill="#1e2421">Matchmaking for your</text>
+  <text x="90" y="355" font-family="Helvetica, Arial, sans-serif" font-size="68" font-weight="700" fill="#1e2421">second marriage</text>
+  <text x="90" y="445" font-family="Telugu Sangam MN, Telugu MN, Noto Sans Telugu, sans-serif" font-size="44" fill="#1e2421">మీ రెండో వివాహం కోసం సంబంధాలు</text>
+  <text x="90" y="545" font-family="Helvetica, Arial, sans-serif" font-size="32" fill="#4d5652">Every member verified free to marry · Hyderabad · Visakhapatnam</text>
 </svg>`;
 
 await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(fileURLToPath(new URL('../public/og.png', import.meta.url)));

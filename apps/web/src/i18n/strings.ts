@@ -32,6 +32,11 @@ export const strings = {
     te: 'విడాకులు తీసుకున్న, జీవిత భాగస్వామిని కోల్పోయిన, విడిగా ఉంటున్న వారి కోసం సంబంధాలు. మీరు కలిసే ప్రతి ఒక్కరూ వివాహానికి అర్హులని ధృవీకరించబడినవారు. వారు ఏమి, ఎప్పుడు చూడాలో మీరే నిర్ణయిస్తారు. నిజం కాని ప్రొఫైల్ లేదా లైక్ కోసం మీరు ఎప్పుడూ చెల్లించరు.',
   },
   'hero.cta': { en: 'Join the waitlist', te: 'వెయిట్‌లిస్ట్‌లో చేరండి' },
+  'hero.fact.verified': { en: 'Every member verified free to marry', te: 'ప్రతి సభ్యుడు వివాహానికి అర్హుడని ధృవీకరణ' },
+  'hero.fact.chat': { en: 'Chat is free once you both say yes', te: 'మీరిద్దరూ అంగీకరించాక చాట్ ఉచితం' },
+  'hero.fact.india': { en: 'Your data stays in India', te: 'మీ సమాచారం భారతదేశంలోనే ఉంటుంది' },
+  // Words inside the drawn Chapter Card (decorative; the same fact is in hero.fact.verified).
+  'card.verified': { en: 'Marital status verified', te: 'వైవాహిక స్థితి ధృవీకరించబడింది' },
 
   // Problem in three lines
   'problem.title': { en: 'Why another matchmaking service?', te: 'మరో సంబంధాల సేవ ఎందుకు?' },
@@ -50,17 +55,17 @@ export const strings = {
 
   // How Clear-to-Match works
   'how.title': { en: 'How we check everyone is free to marry', te: 'ప్రతి ఒక్కరూ వివాహానికి అర్హులని మేము ఎలా తనిఖీ చేస్తాం' },
-  'how.1.title': { en: '1. Show who you are', te: '1. మీరెవరో చూపండి' },
+  'how.1.title': { en: 'Show who you are', te: 'మీరెవరో చూపండి' },
   'how.1.body': {
     en: 'A quick ID and selfie check confirms the profile is really you.',
     te: 'ఒక చిన్న ID, సెల్ఫీ తనిఖీ ఆ ప్రొఫైల్ నిజంగా మీదేనని నిర్ధారిస్తుంది.',
   },
-  'how.2.title': { en: '2. Share one document', te: '2. ఒక పత్రాన్ని పంచుకోండి' },
+  'how.2.title': { en: 'Share one document', te: 'ఒక పత్రాన్ని పంచుకోండి' },
   'how.2.body': {
     en: 'Upload your divorce decree or the death certificate. It is stored privately and encrypted.',
     te: 'మీ విడాకుల డిక్రీ లేదా మరణ ధృవీకరణ పత్రాన్ని అప్‌లోడ్ చేయండి. అది రహస్యంగా, ఎన్‌క్రిప్ట్ చేసి భద్రపరచబడుతుంది.',
   },
-  'how.3.title': { en: '3. A person checks it, then we delete it', te: '3. ఒక వ్యక్తి పరిశీలిస్తారు, తర్వాత మేము దాన్ని తొలగిస్తాం' },
+  'how.3.title': { en: 'A person checks it, then we delete it', te: 'ఒక వ్యక్తి పరిశీలిస్తారు, తర్వాత మేము దాన్ని తొలగిస్తాం' },
   'how.3.body': {
     en: 'Someone on our team reviews it. After the review the document is deleted; only the result is kept.',
     te: 'మా బృందంలో ఒకరు దాన్ని పరిశీలిస్తారు. పరిశీలన తర్వాత పత్రం తొలగించబడుతుంది; ఫలితం మాత్రమే ఉంచబడుతుంది.',
@@ -81,9 +86,14 @@ export const strings = {
 
   // Privacy promise
   'privacy.title': { en: 'Your privacy, step by step', te: 'అంచెలంచెలుగా మీ గోప్యత' },
-  'privacy.1': {
-    en: 'Your photo, last name and phone number open one step at a time, only when you both agree. Either of you can close a step again.',
-    te: 'మీ ఫోటో, ఇంటి పేరు, ఫోన్ నంబర్ మీరిద్దరూ అంగీకరించినప్పుడే, ఒక్కో దశలో కనిపిస్తాయి. మీలో ఎవరైనా ఆ దశను మళ్లీ మూసివేయవచ్చు.',
+  // The Reveal Ladder (slice W): four rungs, each opened only by mutual consent.
+  'ladder.1': { en: 'A blurred photo', te: 'అస్పష్టమైన ఫోటో' },
+  'ladder.2': { en: 'Your clear photo', te: 'మీ స్పష్టమైన ఫోటో' },
+  'ladder.3': { en: 'Last name and phone number', te: 'ఇంటి పేరు, ఫోన్ నంబర్' },
+  'ladder.4': { en: 'Your full Chapter Card', te: 'మీ పూర్తి Chapter Card' },
+  'ladder.rule': {
+    en: 'Each step opens only when you both say yes, and either of you can close it again.',
+    te: 'మీరిద్దరూ అంగీకరించినప్పుడే ప్రతి దశ తెరుచుకుంటుంది. మీలో ఎవరైనా దాన్ని మళ్లీ మూసివేయవచ్చు.',
   },
   'privacy.2': {
     en: 'Your verification document is seen only by our reviewers and is deleted after review.',

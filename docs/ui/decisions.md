@@ -115,3 +115,12 @@ K-Q1 (an in-app offline banner needs `connectivity_plus`).
 
 Approved by the owner ("please continue"), 2026-12-06. K-Q1 stays open; until it is decided, each screen keeps its
 own "No internet connection" with Try again.
+
+## Slice W (Promo site)
+
+Built: `screens/W-promo-site.md`, with screens in `screens/W/`. The web uses the app's tokens in Tailwind's `@theme`
+under the same names. Icons are Material paths inlined by `src/components/Icon.astro` (Apache-2.0, no package). The
+WhatsApp share button uses a generic share icon, not WhatsApp's logo. The hero drawing is decorative and shows no
+person. Telugu copy needs native review (already listed in `docs/open-questions.md`).
+
+Awaiting the owner's review.

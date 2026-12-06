@@ -12,7 +12,8 @@ test('one page with every M1 section', () => {
   for (const id of ['hero', 'problem', 'how', 'charter', 'privacy', 'faq', 'waitlist', 'app-badge']) {
     assert.match(html, new RegExp(`id="${id}"`), `missing section #${id}`);
   }
-  assert.equal((html.match(/<li><span lang="en" class="t" data-t="en">/g) ?? []).length >= 10, true, 'ten charter promises');
+  const charter = html.slice(html.indexOf('id="charter"'), html.indexOf('id="faq"'));
+  assert.equal((charter.match(/<li\b/g) ?? []).length, 10, 'ten charter promises');
   assert.match(html, /href="\/privacy"/, 'footer links the privacy policy');
 });
 
@@ -86,4 +87,58 @@ test('privacy page states the decided app facts', () => {
   assert.match(privacy, /record of that payment/);
   assert.match(privacy, /European Union/);
   assert.match(privacy, /internal moderation notes/);
+});
+
+// Slice W (docs/ui/screens/W-promo-site.md): the app's design system on the web.
+const css = readFileSync(new URL(`../dist/${html.match(/href="\/(_astro\/[^"]+\.css)"/)[1]}`, import.meta.url), 'utf8');
+
+test('uses the app tokens; the old brown palette is gone', () => {
+  assert.match(css, /--color-primary:\s*#0e5e5a/i);
+  assert.match(css, /--color-accent:\s*#8f5400/i);
+  for (const old of ['#8a3b12', '#fffaf5', '#d9cfc6']) {
+    assert.ok(!html.includes(old) && !css.toLowerCase().includes(old), `old colour ${old} still used`);
+  }
+  assert.match(read('favicon.svg'), /#0e5e5a/);
+});
+
+test('the Reveal Ladder shows four rungs and the consent rule', () => {
+  const ladder = html.slice(html.indexOf('id="ladder"'), html.indexOf('</ol>', html.indexOf('id="ladder"')));
+  assert.equal((ladder.match(/<li\b/g) ?? []).length, 4);
+  assert.match(html, /Each step opens only when you both say yes/);
+});
+
+test('city options carry both languages for the switch; the list shows one at a time', () => {
+  const options = [...html.matchAll(/<option[^>]*>/g)].map((m) => m[0]);
+  assert.equal(options.length, 4);
+  for (const o of options) assert.match(o, /data-en="[^"]+" data-te="[^"]+"/);
+  assert.doesNotMatch(html, /Choose your city \/ /, 'no more "English / Telugu" option text');
+  assert.match(readFileSync(new URL('../public/lang-toggle.js', import.meta.url), 'utf8'), /option\[data-en\]/);
+});
+
+test('no inline style attributes (the CSP has no unsafe-inline for styles)', () => {
+  assert.doesNotMatch(html, /\sstyle="/);
+});
+
+test('every icon is hidden from screen readers', () => {
+  const svgs = [...html.matchAll(/<svg\b[^>]*>/g)].map((m) => m[0]);
+  assert.ok(svgs.length > 20);
+  for (const svg of svgs) assert.match(svg, /aria-hidden="true"/);
+});
+
+test('step titles carry no number; the number is a separate marker', () => {
+  assert.doesNotMatch(html, /data-t="en">\d\. /);
+});
+
+test('form errors are a banner with a state, and the script marks the field at fault', () => {
+  assert.match(html, /id="wl-status-box" class="status-box[^"]*" data-state=""/);
+  const script = readFileSync(new URL('../public/waitlist.js', import.meta.url), 'utf8');
+  assert.match(script, /aria-invalid/);
+  assert.doesNotMatch(script, /text-red-700/, 'no Tailwind class from a file Tailwind does not scan');
+});
+
+test('link colour is a base style, so button-styled links keep their own text colour', () => {
+  const rule = css.indexOf('a{color:var(--color-primary)}');
+  const base = css.indexOf('@layer base{');
+  const components = css.indexOf('@layer components');
+  assert.ok(base >= 0 && rule > base && rule < components, 'the link colour must sit inside @layer base');
 });

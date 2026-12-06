@@ -1,5 +1,19 @@
 # Changelog
 
+## Web slice W: promo site redesign (2026-12-06)
+
+- **Promo site (`apps/web`)** now uses the app's design system, token set A "Teal and marigold", so the site and the
+  app look like one product. Presentation only: same sections, facts, consent text, API contract, CSP and lazy
+  Turnstile. No new dependency.
+- Hero in two columns, with three facts and a decorative drawing of a Chapter Card. The Reveal Ladder is shown as four
+  rungs. The ten promises are a card grid. The FAQ has a chevron. The header has a join link on wide screens.
+- Waitlist form: the field at fault is marked `aria-invalid` and focused; the status shows in a banner with an icon
+  and words. The city list follows the language button.
+- New strings (`hero.fact.*`, `card.verified`, `ladder.*`); `how.*.title` lose their number prefix. Telugu needs
+  native review.
+- Favicon and share image in teal. Tests: `tests/tokens.test.mjs` (WCAG contrast for 19 pairs) and new build checks.
+  Screen doc: `docs/ui/screens/W-promo-site.md`.
+
 ## docs: go-live guide (2026-12-06)
 
 - `docs/go-live.md`: everything between today and real members, in order. It covers the blockers still to build,

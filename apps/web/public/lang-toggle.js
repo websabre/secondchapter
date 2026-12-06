@@ -8,6 +8,11 @@
     root.lang = lang;
     root.dataset.lang = lang;
     button.setAttribute('aria-label', button.dataset['label' + (lang === 'te' ? 'Te' : 'En')]);
+    // <option> can hold only text, so options carry both languages as data attributes (slice W).
+    var options = document.querySelectorAll('option[data-en]');
+    for (var i = 0; i < options.length; i++) {
+      options[i].textContent = options[i].dataset[lang === 'te' ? 'te' : 'en'];
+    }
     try {
       localStorage.setItem('sc-lang', lang);
     } catch (e) {
