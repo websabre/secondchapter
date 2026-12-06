@@ -1,5 +1,11 @@
 # Changelog
 
+## docs: go-live guide (2026-12-06)
+
+- `docs/go-live.md`: everything between today and real members, in order. It covers the blockers still to build,
+  the infrastructure to provision, the tech stack, accounts and keys, production configuration, security gates,
+  Play release, legal items, operations readiness, a phased plan, a launch-day checklist, and the owner's decisions.
+
 ## Pilot-ending reminder (2026-12-06)
 
 - **API:** a daily job, `pilot-ending` (10:00 IST). Within 7 days of `FEATURE_FREE_PLUS_UNTIL`, while free Plus is
