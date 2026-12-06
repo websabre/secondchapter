@@ -31,13 +31,15 @@ English at launch, Hindi soon after. Many older users are widowed and not confid
 with technology: large text, one task per screen, few steps, no jargon.
 
 SCOPE
-In: Android app, single-page promo website with waitlist, backend API, admin
-console for human verification, payments, support.
-Out for now: iOS, voice and video calls, AI compatibility questionnaire, Slow Start,
+In: Android app, iOS app (iPhone, through a TestFlight pilot; owner decision
+2026-12-06), single-page promo website with waitlist, backend API, admin console for
+human verification, payments (Razorpay on Android, Apple in-app purchase on iOS),
+support.
+Out for now: iPad, voice and video calls, AI compatibility questionnaire, Slow Start,
 Circle, other cities. Do not build out-of-scope items; leave clean extension points.
 
 TECH STACK (follow it unless you give me a reason to change it)
-- Mobile: Flutter (Dart), Android first, localisation from day one (Telugu, English,
+- Mobile: Flutter (Dart), Android and iOS (iPhone) from one codebase, localisation from day one (Telugu, English,
   Hindi-ready), secure flag on photo screens, SMS-retriever or autofill for codes.
 - Promo site: Astro + Tailwind, static output, one page, Telugu/English toggle,
   waitlist form posting to the API, WhatsApp share cards. Hosted on Cloudflare
@@ -80,7 +82,8 @@ DECISIONS ALREADY MADE (do not re-open)
   14 days.
 - Verification documents are private, encrypted, visible only to reviewers, and
   deleted after review.
-- No iOS, no voice or video in the MVP.
+- iOS is in the MVP (owner, 2026-12-06): iPhone only, Apple in-app purchase for Plus.
+  No voice or video in the MVP.
 
 WORKING AGREEMENTS
 - Work in small vertical slices: migration, domain, API, tests, then the screen.

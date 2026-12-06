@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Turns on Android's FLAG_SECURE while this widget is on screen (no screenshots, no screen recording,
-/// hidden in recent apps). Wrap every screen that shows or captures documents, selfies or photos.
+/// Protects the screen while this widget is on it. Wrap every screen that shows or captures documents, selfies or
+/// photos.
+/// - Android: FLAG_SECURE (no screenshots, no screen recording, hidden in recent apps).
+/// - iOS (ios/Runner/AppDelegate.swift): hidden in the app switcher and covered while the screen is recorded or
+///   mirrored. iOS has no public way to block a screenshot.
 class SecureScreen extends StatefulWidget {
   const SecureScreen({super.key, required this.child});
 
@@ -31,7 +34,7 @@ class _SecureScreenState extends State<SecureScreen> {
     try {
       await SecureScreen.channel.invokeMethod<void>('setSecure', {'secure': secure});
     } on MissingPluginException {
-      // Not Android (tests, future iOS): nothing to do.
+      // No platform side (widget tests): nothing to do.
     } on PlatformException {
       // Never block the member because the flag could not be set.
     }

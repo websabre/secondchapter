@@ -1,5 +1,18 @@
 # Changelog
 
+## iOS-1: the app runs on iPhone (2026-12-06)
+
+- **Scope change (owner):** iOS is in the MVP, through TestFlight, with Apple in-app purchase for Plus. CLAUDE.md,
+  `docs/spec.md` and `docs/go-live.md` updated; new `docs/ios.md`; owner items in `docs/open-questions.md`.
+- **App (`apps/mobile/ios`):** bundle ID `com.secondchapter.app`, iPhone only, iOS 15+. Permission texts for photos,
+  camera and Face ID in English and Telugu (Telugu needs native review). Photo screens are hidden in the app
+  switcher and covered while recording or mirroring (`SecureScreenGuard` on the existing `second_chapter/secure`
+  channel). No Dart behaviour change.
+- **Tests:** the end-to-end sign-up passes on the iPhone 17 Pro simulator against the local API (code accepted in
+  1.8 s, onboarding done in 3.3 s). The test was updated for the consent checkbox (slice A) and the Suggestions
+  landing (slice D). Flutter: 1209 pass; analyzer clean.
+- Not yet: Apple in-app purchase (iOS-2, iOS-3), signing and TestFlight (iOS-4). No TestFlight build before iOS-3.
+
 ## Web slice W: promo site redesign (2026-12-06)
 
 - **Promo site (`apps/web`)** now uses the app's design system, token set A "Teal and marigold", so the site and the

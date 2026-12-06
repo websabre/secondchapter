@@ -1,0 +1,5 @@
+/* Shown by iOS when the app asks for a permission. Keep in step with Info.plist. */
+"CFBundleDisplayName" = "Second Chapter";
+"NSPhotoLibraryUsageDescription" = "Choose a photo for your profile, or a picture of your document for verification.";
+"NSCameraUsageDescription" = "Take a selfie, a profile photo, or a picture of your document for verification.";
+"NSFaceIDUsageDescription" = "Unlock Second Chapter with Face ID instead of a new code.";

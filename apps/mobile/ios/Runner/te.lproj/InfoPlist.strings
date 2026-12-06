@@ -1,0 +1,5 @@
+/* Telugu: needs native review. Shown by iOS when the app asks for a permission. */
+"CFBundleDisplayName" = "Second Chapter";
+"NSPhotoLibraryUsageDescription" = "మీ ప్రొఫైల్ కోసం ఫోటోను లేదా ధృవీకరణ కోసం మీ పత్రం చిత్రాన్ని ఎంచుకోండి.";
+"NSCameraUsageDescription" = "ధృవీకరణ కోసం సెల్ఫీ, ప్రొఫైల్ ఫోటో లేదా మీ పత్రం చిత్రాన్ని తీయండి.";
+"NSFaceIDUsageDescription" = "కొత్త కోడ్‌కు బదులుగా Face IDతో Second Chapterను తెరవండి.";

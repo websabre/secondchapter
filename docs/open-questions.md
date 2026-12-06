@@ -18,6 +18,30 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised by the iOS app, 2026-12-06
+
+Owner decision 2026-12-06: iOS is in the MVP, through TestFlight, with Apple in-app purchase for Plus.
+See `docs/ios.md`.
+
+- [ ] **Apple Developer Program membership** (paid, yearly). As an organisation it needs a D-U-N-S number and the
+      company's legal name; as an individual, the seller name shown in the App Store is the owner's own name.
+      Blocks signing, TestFlight and App Store Connect.
+- [ ] **Apple in-app purchase in India:** confirm with Apple's App Review Guidelines (3.1.1) and current
+      India-specific rules whether any alternative to Apple's purchase is allowed for this app. Until confirmed,
+      iOS uses Apple's purchase only, and Razorpay is never offered in the iOS app. TODO(owner, counsel).
+- [ ] **App Store product IDs and prices** for Plus (monthly and any other plan), and how they relate to the
+      Razorpay prices. Apple sets prices from its own price points, so they may not match exactly.
+- [ ] **A sign-in for Apple's App Review.** Reviewers need to sign in without an Indian phone. Proposal: one
+      review-only phone number, set by an environment variable, with a fixed code, accepted only in production,
+      rate-limited, audited, and turned off after review. This is an exception to the OTP rules, so it needs the
+      owner's approval.
+- [ ] **Reply-guarantee extension for Apple subscribers:** Apple controls the renewal date; an extension uses
+      Apple's renewal-date extension API (App Store Server API key needed). Handled manually in the pilot.
+- [ ] **iOS screenshot blocking:** iOS has no public API to block a screenshot. Built: the photo screens are hidden
+      in the app switcher and covered while the screen is recorded or mirrored. Not built: the "secure text field"
+      workaround some apps use, which relies on undocumented behaviour and may break in an iOS update. Owner to
+      accept, or ask for the workaround.
+
 ## Raised in the UI redesign (slice K), 2026-12-06
 
 - [ ] **K-Q1, in-app offline banner.** Add `connectivity_plus` (BSD-3-Clause) to show "You're offline" across the

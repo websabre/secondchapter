@@ -156,7 +156,7 @@ moves (`.github/workflows/release.yml`).
 - OCR of documents;
 - LLM moderation;
 - Truecaller;
-- iOS;
+- iOS (in progress: docs/ios.md);
 - calls.
 
 The app works without them: notifications are in-app and real time, and every photo and document is checked by a

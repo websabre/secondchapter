@@ -15,10 +15,10 @@ Phase 0 (weeks 1 to 6)
 Concierge test: waitlist site, manual verification and matching by your team, no app
 Enough verified sign-ups and responses to justify building (Gate A)
 Phase 1 MVP (weeks 7 to 20)
-Android app, admin console, Clear-to-Match, Chapter Card, curated discovery, Reveal Ladder, free chat, one paid plan
+Android and iOS apps, admin console, Clear-to-Match, Chapter Card, curated discovery, Reveal Ladder, free chat, one paid plan
 Pilot health in Hyderabad and Visakhapatnam (Gate B)
 Phase 2 (months 6 to 9)
-Slow Start, Circle, Hindi, iOS, automated reply guarantee
+Slow Start, Circle, Hindi, automated reply guarantee (iOS moved into the MVP, owner 2026-12-06)
 Retention and conversion targets (Gate C)
 Phase 3 (month 10 on)
 More cities and languages, NRI track, e-Courts lookup
@@ -162,8 +162,7 @@ Expired badges prompt re-verification
 Later
 FR-113
 Platform
-iOS app; voice and video with masked numbers
-Parity with Android flows
+Voice and video with masked numbers (the iOS app moved into the MVP on 2026-12-06: see docs/ios.md)
 Later
 Architecture and tech stack
 This section matches the project brief. It is the reference for the implementation prompt.
@@ -171,8 +170,8 @@ Layer
 Choice
 Notes
 Mobile app
-Flutter (Dart), Android first, iOS later
-Localisation from day one (Telugu, English, Hindi-ready); Android secure flag on photo screens; SMS autofill for codes
+Flutter (Dart), Android and iOS (iPhone) from one codebase
+Localisation from day one (Telugu, English, Hindi-ready); protected photo screens (Android secure flag; on iOS, hidden in the app switcher and covered while recording); SMS autofill for codes. iOS details: docs/ios.md
 Promo site
 Astro with Tailwind, static, one page
 Hosted on Cloudflare Pages; waitlist form posts to the API, protected by Cloudflare Turnstile

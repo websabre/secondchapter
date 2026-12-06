@@ -1,5 +1,6 @@
 // End to end on a device or emulator against a real API with the fake OTP sender (Development):
-//   flutter test integration_test/sign_in_e2e_test.dart --dart-define=API_BASE_URL=http://10.0.2.2:8080
+//   Android emulator: flutter test integration_test/sign_in_e2e_test.dart --dart-define=API_BASE_URL=http://10.0.2.2:8080
+//   iOS simulator:    flutter test integration_test/sign_in_e2e_test.dart -d <simulator> --dart-define=API_BASE_URL=http://localhost:8080
 // Reads the code from the API's development-only /dev/otp endpoint, as a tester would read WhatsApp.
 import 'dart:convert';
 import 'dart:math';
@@ -54,6 +55,8 @@ void main() {
     await tester.pumpAndSettle();
     final signedIn = watch.elapsed;
 
+    await tester.tap(find.byKey(const Key('consent-check')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('agree')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('name')), 'E2E లక్ష్మి');
@@ -69,7 +72,9 @@ void main() {
     watch.stop();
 
     expect(state.stage, Stage.home);
-    expect(find.text('స్వాగతం, E2E లక్ష్మి'), findsOneWidget);
+    // A new member lands on Suggestions, which asks for the Clear-to-Match badge first (slice D).
+    expect(find.byKey(const Key('needs-badge')), findsOneWidget);
+    expect(find.text('ముందు మీ బ్యాడ్జ్ పొందండి'), findsOneWidget);
     // ignore: avoid_print
     print('E2E: code accepted after ${signedIn.inMilliseconds} ms; onboarding finished after ${watch.elapsedMilliseconds} ms');
   });
