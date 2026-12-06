@@ -14,5 +14,6 @@ export 'components/profile.dart';
 export 'components/requests.dart';
 export 'components/scaled_icon.dart';
 export 'components/sheets.dart';
+export 'components/support.dart';
 export 'theme.dart';
 export 'tokens.dart';

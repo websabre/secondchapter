@@ -93,3 +93,9 @@ Built: `screens/I-plus.md`, with screens in `screens/I/`. Includes decision 2
   days before the end is designed in `docs/billing/plan-terms.md`, to be built before launch.
 
 Approved by the owner with these decisions ("then go ahead with slice J"), 2026-12-06.
+
+## Slice J (Support and safety)
+
+Built and waiting for the owner's review: `screens/J-support-safety.md`, with screens in `screens/J/`. No API change
+and no dependency. Open: J-Q1 (the reported member's name in My reports) and J-Q2 (tap-to-call helplines with
+`url_launcher`).

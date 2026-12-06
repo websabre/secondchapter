@@ -76,6 +76,7 @@ void main() {
     await tapKey(tester, 'report-u2');
     await tapKey(tester, 'reason-fake_profile');
     await tapKey(tester, 'report-send');
+    await tapKey(tester, 'report-done'); // slice J: the sheet confirms first
     expect(h.api.lastReport!['memberId'], 'u2');
     expect(h.api.lastReport!['reason'], 'fake_profile');
     expect(find.byKey(const Key('card-u2')), findsNothing);
@@ -108,7 +109,9 @@ void main() {
     await start(tester, h);
     await tapKey(tester, 'view-u2');
     await tapKey(tester, 'detail-report');
+    await tapKey(tester, 'reason-fake_profile'); // slice J: no reason is chosen in advance
     await tapKey(tester, 'report-send');
+    await tapKey(tester, 'report-done');
     expect(h.api.lastReport!['memberId'], 'u2');
     expect(find.text("Today's suggestions"), findsOneWidget);
     expect(find.byKey(const Key('card-u2')), findsNothing);

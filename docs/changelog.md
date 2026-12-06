@@ -1,5 +1,26 @@
 # Changelog
 
+## Mobile slice J: Support and safety (2026-12-06)
+
+- **Help and support** lists your requests for help as cards: topic, ticket number, status (Waiting for us,
+  Answered, Closed), "Asked on …", and "We reply by …", or that a late request was passed to the person in charge.
+  Guide: `docs/ui/screens/J-support-safety.md`.
+- **Ask for help** is its own screen: large topic choices (none chosen at first) and a message. Send asks for both
+  if missing. Then a page with the ticket number and when we reply, and **Done**.
+- **A request** reads as a conversation, with the reply box while it is open; a closed one offers Ask for help.
+- **Staying safe** (new): five tips and the helplines 112 and 1930.
+- **Report sheet:** large reason choices (none chosen at first), a note, and "Also block" as a switch. After sending,
+  the sheet says where the outcome will appear, and **Done** closes it. A failed report keeps the sheet and the
+  choice.
+- **My reports:** cards with Checking or Decided, the due time or the outcome in words, and **Ask support about
+  this**, which opens Ask for help with Safety chosen.
+- Loading, error with Try again, and empty states on all three lists. Before: a spinner that never stopped on
+  failure.
+- New component `CaseCard` with `CaseStatusPill`. The screens moved to `lib/features/support/`, re-exported from
+  `messaging_screens.dart`. No API change.
+- 68 goldens and 17 accessibility checks. 10 new widget tests (`test/support_test.dart`); `messaging_test.dart` and
+  `discovery_test.dart` updated for the added steps.
+
 ## Mobile: free Plus says the reply guarantee comes with paid plans (2026-12-06)
 
 - During the pilot, What you have now shows "25 suggestions a day" and "The reply guarantee comes with paid plans."

@@ -133,6 +133,12 @@ has goldens in English and Telugu at 100% and 200%.
 **Used in slice I:** `PlanCard` as designed, one choice among plans, with its feature list left empty (Plus's
 unlocks are listed once above the cards). No new component.
 
+**Changed in slice J** (`components/support.dart`):
+- `CaseCard`: one request for help or one report: a title and a subtitle, a `CaseStatusPill`, history lines, and an
+  action slot. The tap target and the summary are one accessibility node ("…, Waiting for us, …, button"); the
+  actions stay separate.
+- `CaseStatus` and `CaseStatusPill`: waiting, answered, closed, checking, decided. Each has its own icon and words.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

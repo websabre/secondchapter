@@ -109,10 +109,13 @@ void main() {
     await tester.pumpAndSettle();
     await openMe(tester);
     await tapKey(tester, 'open-support');
+    await tapKey(tester, 'ticket-new'); // slice J: asking for help is its own screen
+    await tapKey(tester, 'topic-verification');
     await tester.enterText(find.byKey(const Key('ticket-message')), 'I cannot upload my document.');
     await tapKey(tester, 'ticket-send');
 
     expect(find.text('Ticket SC-001041. We reply within 24 hours.'), findsOneWidget);
+    await tapKey(tester, 'ticket-done');
     expect(find.byKey(const Key('ticket-t1')), findsOneWidget);
   });
 }

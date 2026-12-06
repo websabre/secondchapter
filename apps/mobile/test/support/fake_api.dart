@@ -235,6 +235,10 @@ class FakeApi {
   final reports = <Map<String, dynamic>>[];
   Map<String, dynamic>? lastReport;
   final tickets = <Map<String, dynamic>>[];
+  int reportStatus = 200;
+  int reportsListStatus = 200;
+  int ticketsListStatus = 200;
+  int ticketOpenStatus = 200;
 
   String get requiredDocument => vClaim == 'widowed' ? 'death_certificate' : 'decree';
 
@@ -405,6 +409,12 @@ class FakeApi {
     if (seg.length == 4 && seg[1] == 'support' && seg[2] == 'tickets') {
       return _json(200, tickets.firstWhere((t) => t['id'] == seg[3]));
     }
+    if (route.startsWith('POST /v1/support/tickets/') && seg.length == 5 && seg[4] == 'messages') {
+      final t = tickets.firstWhere((t) => t['id'] == seg[3]);
+      (t['messages'] as List).add({'fromStaff': false, 'body': (jsonDecode(request.body) as Map)['message'], 'at': '2026-12-02T01:00:00Z'});
+      t['status'] = 'open';
+      return _json(200, t);
+    }
     if (route == 'GET /v1/requests') {
       if (requestListFailures > 0) {
         requestListFailures--;
@@ -484,13 +494,17 @@ class FakeApi {
       case 'GET /v1/notifications/unread-count':
         return _json(200, {'count': notifications.where((n) => n['read'] != true).length});
       case 'POST /v1/reports':
+        if (reportStatus != 200) return _problem(reportStatus, 'server_error');
         lastReport = body;
         return _json(200, {'id': 'rep1', 'status': 'open'});
       case 'GET /v1/reports':
+        if (reportsListStatus != 200) return _problem(reportsListStatus, 'server_error');
         return _json(200, reports);
       case 'GET /v1/support/tickets':
+        if (ticketsListStatus != 200) return _problem(ticketsListStatus, 'server_error');
         return _json(200, tickets);
       case 'POST /v1/support/tickets':
+        if (ticketOpenStatus != 200) return _problem(ticketOpenStatus, 'server_error');
         final t = {'id': 't${tickets.length + 1}', 'number': 'SC-00104${tickets.length + 1}', 'category': body['category'], 'status': 'open',
           'createdAt': '2026-12-02T00:00:00Z', 'responseDueAt': '2026-12-03T00:00:00Z', 'responseHours': 24, 'escalated': false, 'escalatedTo': null,
           'messages': [{'fromStaff': false, 'body': body['message'], 'at': '2026-12-02T00:00:00Z'}]};

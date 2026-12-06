@@ -142,4 +142,13 @@ Slice I (Plus):
 - `planStopHelp`, `planHelpButton`, `planFreeUntilTitle`, `planWhatYouHave`, `planUnverifiedBody`, `planGuaranteePaidOnly`
 - no longer used on the plan screen: `planTitle`, `planUnlocks`, `planRecurring`, `planOneOff` (the screen uses `plusTitle`, `planWhatPlusAdds` and the card notes). Left in the ARB files until the clean-up pass
 
+Slice J (support and safety):
+- `supportBody`, `supportYourRequests`, `supportEmpty`, `ticketNumber`, `ticketAsked`, `ticketDue`, `ticketLate`
+- `supportAskBody`, `ticketNeedTopic`, `ticketNeedMessage`, `ticketSentTitle`, `ticketBy`, `doneButton`, `ticketClosed`
+- `safetyTipsTitle`, `safetyTip1` to `safetyTip5`, `safetyDangerTitle`, `safety112`, `safety1930`
+- `reportNeedReason`, `reportSentTitle`, `reportSentBody`
+- `myReportsBody`, `reportedOn`, `reportDue`, `reportDecided`, `reportAskSupport`, `myReportsEmpty`, `caseChecking`, `caseDecided`
+- Telugu uses "ఫిర్యాదు" for report, as the existing strings do. `reportPerson` (slice G) uses "రిపోర్ట్": align it in review
+- no longer used: `reportOpen`, `reportSent` (replaced by `reportDue` and `reportSentBody`). Left in the ARB files until the clean-up pass
+
 Each slice adds its own new keys to this list.
