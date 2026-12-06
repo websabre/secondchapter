@@ -124,6 +124,8 @@ staff account exists.
 - **Renewal and deletion.**
   - `renewal-reminder` runs hourly. It writes one `plan_renewing` notification per renewal
     (`subscriptions.renewal_reminded_for`).
+  - `pilot-ending` runs daily at 10:00 IST. Within 7 days of `Features:FreePlusUntil`, while the pilot is on, it
+    writes one `pilot_ending` notification to each live member. The notification is its own once-only marker.
   - `BillingMemberEraser` is the first step of account deletion. It cancels any active gateway subscription.
 - **Pilot flag.** `Features:FreePlusForAll` gives every member the Plus suggestion limit and closes checkout.
   `Features:FreePlusUntil` (optional) is the planned end, sent as `pilotEndsAt` while the pilot is on and the date

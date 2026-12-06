@@ -22,6 +22,9 @@ public sealed class Notification
 
         /// <summary>System event (no actor): an automatic renewal is due soon.</summary>
         public const string PlanRenewing = "plan_renewing";
+
+        /// <summary>System event (no actor): the free-Plus pilot ends within 7 days (owner decision I-Q2).</summary>
+        public const string PilotEnding = "pilot_ending";
     }
 
     public static class Targets

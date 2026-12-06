@@ -21,6 +21,7 @@ public static class BackgroundJobs
         services.AddScoped<SupportEscalationJob>();
         services.AddScoped<SubscriptionExpiryJob>();
         services.AddScoped<RenewalReminderJob>();
+        services.AddScoped<PilotEndingJob>();
         services.AddScoped<DataRetentionJob>();
         services.Configure<RetentionOptions>(configuration.GetSection(RetentionOptions.SectionName));
         services.Configure<Messaging.SupportOptions>(configuration.GetSection(Messaging.SupportOptions.SectionName));
@@ -64,6 +65,7 @@ internal sealed class RecurringJobsRegistration(
         jobs.AddOrUpdate<DataRetentionJob>("data-retention", j => j.RunAsync(CancellationToken.None), Cron.Daily(3, 15));
         jobs.AddOrUpdate<SubscriptionExpiryJob>("subscription-expiry", j => j.RunAsync(CancellationToken.None), Cron.Hourly(5));
         jobs.AddOrUpdate<RenewalReminderJob>("renewal-reminder", j => j.RunAsync(CancellationToken.None), Cron.Hourly(20));
+        jobs.AddOrUpdate<PilotEndingJob>("pilot-ending", j => j.RunAsync(CancellationToken.None), Cron.Daily(4, 30)); // 10:00 IST
         if (verification.Enabled || storageRegistered)
         {
             jobs.AddOrUpdate<Verification.VerificationDocumentJob>("verification-document-sweep", j => j.SweepAsync(CancellationToken.None), Cron.Hourly(45));
