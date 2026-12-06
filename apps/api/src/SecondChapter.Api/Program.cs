@@ -125,6 +125,10 @@ builder.Services.AddCors(o => o.AddPolicy(WaitlistEndpoints.CorsPolicy, p => p
     .WithMethods("POST")
     .WithHeaders("Content-Type")));
 builder.Services.Configure<InternalApiOptions>(builder.Configuration.GetSection(InternalApiOptions.SectionName));
+builder.Services.AddOptions<AppStatusOptions>()
+    .Bind(builder.Configuration.GetSection(AppStatusOptions.SectionName))
+    .Validate(o => string.IsNullOrWhiteSpace(o.MinAppVersion) || AppStatusOptions.IsVersion(o.MinAppVersion), "AppStatus:MinAppVersion must look like 1.2.0")
+    .ValidateOnStart();
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(

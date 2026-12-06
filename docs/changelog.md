@@ -1,5 +1,14 @@
 # Changelog
 
+## API: minimum app version and maintenance on /v1/status (2026-12-06)
+
+- `GET /v1/status` adds `minAppVersion` (oldest Android app version allowed, or null for any), `maintenance` and
+  `maintenanceUntil` (shown only while maintenance is on and the time is ahead). `status` stays `ok` during
+  maintenance. UI decision 3, for slice K. Additive; OpenAPI updated.
+- Set by the operator: `APP_MIN_VERSION`, `APP_MAINTENANCE`, `APP_MAINTENANCE_UNTIL` (env examples and staging
+  compose). A malformed version stops the API at start. Procedure in `docs/deploy.md`.
+- Tests: 6 new cases in `HealthAndStatusTests`.
+
 ## Mobile: call buttons for 112 and 1930 (2026-12-06)
 
 - Staying safe: each helpline keeps its number and purpose as text, with a **Call 112** / **Call 1930** button under

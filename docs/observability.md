@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | `GET /health/live` | Process is up (checks no dependencies) | Docker `HEALTHCHECK`, uptime monitor |
 | `GET /health/ready` | Postgres and Redis/Valkey answer (API); Postgres (admin) | Smoke test, alerts |
-| `GET /v1/status` | Service, version, environment, server time | Mobile hello screen, deploy verification |
+| `GET /v1/status` | Service, version, environment, server time; `minAppVersion`, `maintenance`, `maintenanceUntil` for the app | Mobile hello screen, deploy verification |
 
 The health responses list each check's status only, never exception text, because that can contain
 hostnames or connection strings.

@@ -99,6 +99,9 @@ services:
       Features__FreePlusUntil: ${FEATURE_FREE_PLUS_UNTIL:-}
       Features__ExtraSuggestions: ${FEATURE_EXTRA_SUGGESTIONS:-true}
       Features__ReplyGuarantee: ${FEATURE_REPLY_GUARANTEE:-true}
+      AppStatus__MinAppVersion: ${APP_MIN_VERSION:-}
+      AppStatus__Maintenance: ${APP_MAINTENANCE:-false}
+      AppStatus__MaintenanceUntil: ${APP_MAINTENANCE_UNTIL:-}
       Alerts__WebhookUrl: ${ALERT_WEBHOOK_URL:-}
       Alerts__Environment: ${ALERT_ENVIRONMENT:-staging}
     expose:

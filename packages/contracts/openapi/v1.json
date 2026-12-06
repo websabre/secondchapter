@@ -136,6 +136,7 @@
           "System"
         ],
         "summary": "Service status for the app\u0027s hello screen and uptime checks.",
+        "description": "Also tells the app the oldest version it may run (minAppVersion) and whether the service is closed for maintenance. Both are set by the operator (AppStatus settings); null minAppVersion means any version may run. Status stays \u0022ok\u0022 during maintenance, so uptime checks do not alert.",
         "operationId": "GetStatus",
         "responses": {
           "200": {
@@ -4927,6 +4928,23 @@
           },
           "serverTime": {
             "type": "string",
+            "format": "date-time"
+          },
+          "minAppVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maintenance": {
+            "type": "boolean",
+            "default": false
+          },
+          "maintenanceUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }

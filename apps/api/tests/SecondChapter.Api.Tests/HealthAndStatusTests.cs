@@ -61,6 +61,70 @@ public class HealthAndStatusTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Status_by_default_sets_no_minimum_version_and_no_maintenance()
+    {
+        await using var factory = fixture.CreateFactory();
+        var body = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/v1/status");
+
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("minAppVersion").ValueKind);
+        Assert.False(body.GetProperty("maintenance").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("maintenanceUntil").ValueKind);
+    }
+
+    [Fact]
+    public async Task Status_reports_the_minimum_app_version_and_maintenance_set_by_the_operator()
+    {
+        var until = DateTimeOffset.UtcNow.AddHours(2);
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string>
+        {
+            ["AppStatus:MinAppVersion"] = "1.2.0",
+            ["AppStatus:Maintenance"] = "true",
+            ["AppStatus:MaintenanceUntil"] = until.ToString("O"),
+        });
+        var status = await factory.CreateClient().GetFromJsonAsync<StatusResponse>("/v1/status");
+
+        Assert.NotNull(status);
+        Assert.Equal("ok", status.Status); // uptime checks do not alert during planned maintenance
+        Assert.Equal("1.2.0", status.MinAppVersion);
+        Assert.True(status.Maintenance);
+        Assert.Equal(until.ToUnixTimeSeconds(), status.MaintenanceUntil!.Value.ToUnixTimeSeconds());
+    }
+
+    [Theory]
+    [InlineData("false", "+2")] // an end time without maintenance is not shown
+    [InlineData("true", "-1")]  // an end time already past is not shown
+    public async Task Maintenance_end_time_is_shown_only_while_maintenance_is_on_and_still_ahead(string on, string hours)
+    {
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string>
+        {
+            ["AppStatus:Maintenance"] = on,
+            ["AppStatus:MaintenanceUntil"] = DateTimeOffset.UtcNow.AddHours(int.Parse(hours)).ToString("O"),
+        });
+        var status = await factory.CreateClient().GetFromJsonAsync<StatusResponse>("/v1/status");
+
+        Assert.Null(status!.MaintenanceUntil);
+    }
+
+    [Fact]
+    public async Task An_empty_minimum_version_means_any_version()
+    {
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string> { ["AppStatus:MinAppVersion"] = "" });
+        var status = await factory.CreateClient().GetFromJsonAsync<StatusResponse>("/v1/status");
+
+        Assert.Null(status!.MinAppVersion);
+    }
+
+    [Fact]
+    public async Task A_malformed_minimum_version_stops_the_api_from_starting()
+    {
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string> { ["AppStatus:MinAppVersion"] = "1.2" });
+
+        var error = Record.Exception(() => factory.CreateClient());
+        Assert.NotNull(error);
+        Assert.Contains("MinAppVersion", error.ToString());
+    }
+
+    [Fact]
     public async Task Unknown_route_returns_problem_details()
     {
         await using var factory = fixture.CreateFactory();

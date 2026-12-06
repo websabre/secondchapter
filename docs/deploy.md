@@ -156,6 +156,22 @@ or use any external uptime service. TODO(owner): choose one; Uptime Kuma is MIT-
 - Check the promo site every 5 minutes.
 - Do not monitor the admin: it is reachable only over Tailscale.
 
+## Maintenance and forcing an update (slice K)
+
+The app reads `GET /v1/status` when it starts and when it comes back to the foreground. Three settings drive it, set
+in Coolify and applied by a restart of the API:
+
+- `APP_MAINTENANCE=true` shows every member the maintenance screen, with `APP_MAINTENANCE_UNTIL` as the expected end
+  if set (ISO 8601, UTC). The API keeps running and `status` stays `ok`, so uptime checks don't alert. Set it back to
+  `false` and restart when done; the app's Try again button, or reopening the app, lets members back in.
+- `APP_MIN_VERSION=1.2.0` asks anyone on an older app to update before going on; the screen opens the Play Store
+  listing. Raise it only after the new version is live on the Play Store for everyone, or members are locked out
+  with nothing to update to. Empty means any version may run. A value that isn't `major.minor.patch` stops the API
+  from starting, so a typo is caught at deploy.
+
+When the API itself is down (a deploy or an outage), the app can't read the flag; it shows "We can't reach Second
+Chapter" with Try again instead.
+
 ## Rotating secrets
 
 - `INTERNAL_API_KEY`: change it in Coolify, then redeploy both api and admin together.
