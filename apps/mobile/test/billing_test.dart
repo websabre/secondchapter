@@ -150,4 +150,17 @@ void main() {
     expect(find.text('Plus'), findsWidgets); // slice I: the screen is called Plus
     expect(find.byKey(const Key('plan-live-count')), findsOneWidget);
   });
+
+  testWidgets('the pilot-ending notice opens the plan screen with the countdown', (tester) async {
+    final h = verified()
+      ..api.freePlusForAll = true
+      ..api.pilotEndsAt = DateTime.now().add(const Duration(days: 3)).toUtc().toIso8601String();
+    h.api.notifications.add({'id': 'n-pilot', 'type': 'pilot_ending', 'targetType': 'plan', 'targetId': 'm-1', 'read': false, 'createdAt': '2026-12-30T00:00:00Z', 'actor': null});
+    await tester.pumpWidget(h.app);
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'open-notifications');
+    await tester.tap(find.text('Free Plus is ending soon. See the date and the prices after it. Nothing is charged unless you choose a plan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Free Plus ends in'), findsOneWidget);
+  });
 }

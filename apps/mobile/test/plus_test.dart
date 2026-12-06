@@ -103,6 +103,32 @@ void main() {
     expect(find.byKey(const Key('plan-promise')), findsNothing);
   });
 
+  group('the last 7 days of the pilot count down (owner decision I-Q2)', () {
+    String inDays(int d) {
+      final t = DateTime.now().add(Duration(days: d));
+      return DateTime(t.year, t.month, t.day, 18).toUtc().toIso8601String(); // evening, India time
+    }
+
+    for (final (days, words) in [(3, 'Free Plus ends in 3 days, on '), (1, 'Free Plus ends tomorrow, '), (0, 'Free Plus ends today, ')]) {
+      testWidgets('$days days left: "$words…"', (tester) async {
+        final h = verified()
+          ..api.freePlusForAll = true
+          ..api.pilotEndsAt = inDays(days);
+        await openPlus(tester, h);
+        expect(find.textContaining(words), findsOneWidget);
+      });
+    }
+
+    testWidgets('8 days left still names only the date', (tester) async {
+      final h = verified()
+        ..api.freePlusForAll = true
+        ..api.pilotEndsAt = inDays(8);
+      await openPlus(tester, h);
+      expect(find.textContaining('Plus is free for everyone until'), findsOneWidget);
+      expect(find.textContaining('Free Plus ends'), findsNothing);
+    });
+  });
+
   testWidgets('without an end date the pilot banner says "during the pilot"', (tester) async {
     final h = verified()..api.freePlusForAll = true;
     await openPlus(tester, h);

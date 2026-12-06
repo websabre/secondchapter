@@ -680,5 +680,7 @@
   "updateStoreFallback": "Play Store యాప్ తెరిచి Second Chapter కోసం వెతకండి.",
   "sessionExpiredTitle": "దయచేసి మళ్లీ సైన్ ఇన్ చేయండి",
   "sessionExpiredBody": "మీ భద్రత కోసం, ఈ ఫోన్‌లో మిమ్మల్ని సైన్ అవుట్ చేశాం. మీ ప్రొఫైల్, మ్యాచ్‌లు, చాట్‌లు అలాగే ఉన్నాయి.",
-  "sessionSignIn": "సైన్ ఇన్ చేయండి"
+  "sessionSignIn": "సైన్ ఇన్ చేయండి",
+  "n_pilot_ending": "ఉచిత Plus త్వరలో ముగుస్తుంది. తేదీ, ఆ తర్వాతి ధరలు చూడండి. మీరు ప్లాన్ ఎంచుకుంటే తప్ప ఏమీ వసూలు చేయం",
+  "planFreeEndingTitle": "{days, plural, =0{ఉచిత Plus ఈ రోజు, {date}న ముగుస్తుంది} =1{ఉచిత Plus రేపు, {date}న ముగుస్తుంది} other{ఉచిత Plus {days} రోజుల్లో, {date}న ముగుస్తుంది}}"
 }

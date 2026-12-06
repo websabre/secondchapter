@@ -1060,5 +1060,8 @@
   "updateStoreFallback": "Open the Play Store app and search for Second Chapter.",
   "sessionExpiredTitle": "Please sign in again",
   "sessionExpiredBody": "For your safety, you were signed out on this phone. Your profile, matches and chats are kept.",
-  "sessionSignIn": "Sign in"
+  "sessionSignIn": "Sign in",
+  "n_pilot_ending": "Free Plus is ending soon. See the date and the prices after it. Nothing is charged unless you choose a plan",
+  "planFreeEndingTitle": "{days, plural, =0{Free Plus ends today, {date}} =1{Free Plus ends tomorrow, {date}} other{Free Plus ends in {days} days, on {date}}}",
+  "@planFreeEndingTitle": {"placeholders": {"days": {"type": "int"}, "date": {"type": "String"}}}
 }

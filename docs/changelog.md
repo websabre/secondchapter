@@ -1,5 +1,16 @@
 # Changelog
 
+## Pilot-ending reminder (2026-12-06)
+
+- **API:** a daily job, `pilot-ending` (10:00 IST). Within 7 days of `FEATURE_FREE_PLUS_UNTIL`, while free Plus is
+  on, it sends each live member one in-app notice, `pilot_ending`, which opens the plan screen. Nothing is sent
+  without a date, before the window, after the end, or to paused or dormant members. Owner decision I-Q2. No
+  migration; no contract change (a new notification type). Tests: 4 cases in `PilotEndingTests`.
+- **App:** the notice reads "Free Plus is ending soon. See the date and the prices after it. Nothing is charged
+  unless you choose a plan". In the last 7 days the plan screen's banner counts down: "Free Plus ends in 3 days,
+  on {date}", then "tomorrow" and "today". Tests: 5 cases in `plus_test.dart` and `billing_test.dart`. No golden:
+  the text depends on today's date, and the banner itself is unchanged.
+
 ## Mobile: string clean-up (2026-12-06)
 
 - Removed 18 strings that no screen reads any more from the English and Telugu files. They're listed in

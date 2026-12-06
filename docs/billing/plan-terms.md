@@ -47,16 +47,20 @@ During the pilot every member gets Plus at no charge, whatever their gender (`FE
   once the launch date is known; it is never set in code.
 - **No reply guarantee during free Plus (owner, I-Q1):** no one is paying, so the guarantee is left out of what Plus
   includes, and the screen says it comes with paid plans. A member still on a plan they paid for keeps it.
-- **Reminder 7 days before the end (owner, I-Q2), planned, not built.** Design:
-  - a daily job, `pilot-ending`, does nothing until `FEATURE_FREE_PLUS_UNTIL` is set and the pilot is on;
-  - from 7 days before the end, it writes one in-app notification, `pilot_ending`, to each live member, once only
-    (a per-member marker, like `renewal_reminded_for`). The text gives the end date and the prices after it, and
-    says nothing is charged unless the member chooses a plan. It opens the plan screen;
-  - in those 7 days the plan screen's banner adds "Free Plus ends in {n} days";
-  - tests: nothing before the window, one per member inside it, none for paused, deleted or dormant members, and
-    none after the pilot is switched off.
-
-  Build it before the launch date is set (tracked in `docs/open-questions.md`).
+- **Reminder 7 days before the end (owner, I-Q2), built 2026-12-06:**
+  - a daily job, `pilot-ending` (10:00 IST), does nothing until `FEATURE_FREE_PLUS_UNTIL` is set and the pilot is
+    on;
+  - from 7 days before the end, it writes one in-app notification, `pilot_ending`, to each live member (active,
+    and seen in the last 14 days). It sends once only: the notification itself is the marker, so no migration was
+    needed. If the end date moves later, the member gets one more reminder for the new date;
+  - the text: "Free Plus is ending soon. See the date and the prices after it. Nothing is charged unless you choose
+    a plan". It opens the plan screen. **Changed from the design:** a notification carries no values, so the date
+    and the prices are on the plan screen it opens, not in the notice itself;
+  - in those 7 days the plan screen's banner title counts down: "Free Plus ends in {n} days, on {date}", then
+    "tomorrow" and "today";
+  - tests: `PilotEndingTests` (nothing before the window, one per live member inside it, none for paused or
+    dormant members, none with the pilot off, none without a date or after it), and `plus_test.dart` and
+    `billing_test.dart` in the app.
 
 ## Renewal (Plus monthly)
 

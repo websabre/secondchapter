@@ -152,6 +152,7 @@ Slice J (support and safety):
 - `reportOpen` was removed in the clean-up pass (replaced by `reportDue`). `reportSent` stays: the design-system gallery uses it
 - J-Q2 (call buttons): `safetyCallButton`, `safetyDialHint` ("కాల్ మీరే నొక్కాలి": you press call yourself; check the tone), `safetyNoDialer` ("అతికించండి" for paste: check it is the word members know)
 - slice K (system states): `offlineTitle`, `offlineBody`, `unreachableTitle`, `unreachableBody`, `maintenanceTitle`, `maintenanceBody`, `maintenanceUntil`, `updateTitle`, `updateBody`, `updateButton`, `updateStoreFallback`, `sessionExpiredTitle`, `sessionExpiredBody`, `sessionSignIn`. "Second Chapter", "Play Store" and "Wi-Fi" stay in Latin script, as elsewhere. "యొక్క" in `updateBody` may read as stiff: check in review
+- pilot-ending reminder (I-Q2): `n_pilot_ending`, `planFreeEndingTitle` (plural: today, tomorrow, {n} days). "Plus" stays in Latin script, as in the other plan strings
 
 **Clean-up pass (2026-12-06):** 18 keys that no screen reads were removed from both ARB files: `serverChecking`,
 `serverConnected`, `serverUnreachable` (the M0 hello screen), `consentAgree`, `consentLoading`, `homeBody`,

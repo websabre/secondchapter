@@ -105,8 +105,8 @@ the date and decision.
       (b) Play Billing only.
       The pilot is not blocked, because Plus is free and checkout is closed. Decide before paid plans start;
       either way it is about a milestone of work.
-- [ ] **Build the pilot-ending reminder** (owner I-Q2): one in-app notice 7 days before `FEATURE_FREE_PLUS_UNTIL`,
-      designed in `docs/billing/plan-terms.md`. Must ship before the launch date is set. Engineering.
+- [x] **Build the pilot-ending reminder** (owner I-Q2): built 2026-12-06 (`pilot-ending` job, plan-screen
+      countdown). See `docs/billing/plan-terms.md`.
 - [ ] Set `FEATURE_FREE_PLUS_UNTIL` to 8 weeks after the first real members join, once the launch date is known.
       Owner action.
 - [ ] Counsel: the refund table and the 48-hour window for unwanted renewals (`docs/billing/plan-terms.md`),

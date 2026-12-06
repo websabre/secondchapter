@@ -56,6 +56,21 @@ class _PlanScreenState extends State<PlanScreen> {
 
   String _date(String iso) => DateFormat.yMMMd(AppScope.read(context).languageCode).format(DateTime.parse(iso).toLocal());
 
+  /// The last 7 days count down (owner decision I-Q2); the pilot-ending notice opens this screen.
+  String _pilotTitle(AppLocalizations l10n, String? ends) {
+    if (ends == null) return l10n.planFreeTitle;
+    final days = _daysLeft(ends);
+    return days == null ? l10n.planFreeUntilTitle(_date(ends)) : l10n.planFreeEndingTitle(days, _date(ends));
+  }
+
+  /// Whole calendar days until the pilot ends, when that is 7 or fewer; otherwise null.
+  int? _daysLeft(String iso) {
+    final end = DateTime.parse(iso).toLocal();
+    final now = DateTime.now();
+    final days = DateTime(end.year, end.month, end.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    return days >= 0 && days <= 7 ? days : null;
+  }
+
   List<Map<String, dynamic>> get _plans => ((_screen?['plans'] as List?) ?? const []).cast<Map<String, dynamic>>();
 
   Future<void> _run(Future<(_Note, String)?> Function() action) async {
@@ -279,7 +294,7 @@ class _PlanScreenState extends State<PlanScreen> {
             AppBanner(
               key: const Key('plan-free'),
               kind: BannerKind.success,
-              title: pilotEnds != null ? l10n.planFreeUntilTitle(_date(pilotEnds)) : l10n.planFreeTitle,
+              title: _pilotTitle(l10n, pilotEnds),
               message: l10n.planFreeBody(
                 _rupees(_plans.where((p) => p['code'] == 'plus_month').firstOrNull?['pricePaise'] as num? ?? 0),
                 _rupees(_plans.where((p) => p['code'] == 'plus_week').firstOrNull?['pricePaise'] as num? ?? 0),
