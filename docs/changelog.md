@@ -1,5 +1,11 @@
 # Changelog
 
+## Mobile: My reports names who was reported (2026-12-06)
+
+- Each report card is titled with the reported member's first name, with the reason and the date under it. Once
+  they have asked to delete their account it says "A member who has left". Owner decision J-Q1. Test in
+  `support_test.dart`; J goldens updated.
+
 ## API: the reported member's first name in My reports (2026-12-06)
 
 - `GET /v1/reports` and the `POST /v1/reports` reply add `reportedFirstName`, the reported member's first name. They

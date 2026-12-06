@@ -400,8 +400,12 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
           for (final r in items)
             CaseCard(
               key: Key('report-${r['id']}'),
-              title: label(l10n, 'rr_${r['reason']}'),
-              subtitle: l10n.reportedOn(dayAndTime(context, r['createdAt'] as String?)),
+              // Who was reported (owner decision J-Q1); null once they asked to delete their account. An older server
+              // without the field shows the reason as the title, as before.
+              title: r.containsKey('reportedFirstName') ? (r['reportedFirstName'] as String? ?? l10n.reportLeftMember) : label(l10n, 'rr_${r['reason']}'),
+              subtitle: r.containsKey('reportedFirstName')
+                  ? '${label(l10n, 'rr_${r['reason']}')} · ${l10n.reportedOn(dayAndTime(context, r['createdAt'] as String?))}'
+                  : l10n.reportedOn(dayAndTime(context, r['createdAt'] as String?)),
               status: CaseStatus.fromReport(r['outcome']),
               lines: [
                 if (r['outcome'] == null)

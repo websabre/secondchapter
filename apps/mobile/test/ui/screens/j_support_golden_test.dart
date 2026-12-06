@@ -56,8 +56,8 @@ Harness withTickets(Harness h) => approved(h)
 
 Harness withReports(Harness h) => approved(h)
   ..api.reports.addAll([
-    {'id': 'r1', 'targetMemberId': 'u3', 'reason': 'scam_or_money', 'status': 'open', 'outcome': null, 'createdAt': '2026-12-02T04:30:00Z', 'dueAt': '2026-12-03T04:30:00Z', 'resolvedAt': null},
-    {'id': 'r2', 'targetMemberId': 'u4', 'reason': 'fake_profile', 'status': 'resolved', 'outcome': 'suspended', 'createdAt': '2026-11-28T04:30:00Z', 'dueAt': '2026-11-29T04:30:00Z', 'resolvedAt': '2026-11-28T10:00:00Z'},
+    {'id': 'r1', 'targetMemberId': 'u3', 'reportedFirstName': 'Ravi', 'reason': 'scam_or_money', 'status': 'open', 'outcome': null, 'createdAt': '2026-12-02T04:30:00Z', 'dueAt': '2026-12-03T04:30:00Z', 'resolvedAt': null},
+    {'id': 'r2', 'targetMemberId': 'u4', 'reportedFirstName': null, 'reason': 'fake_profile', 'status': 'resolved', 'outcome': 'suspended', 'createdAt': '2026-11-28T04:30:00Z', 'dueAt': '2026-11-29T04:30:00Z', 'resolvedAt': '2026-11-28T10:00:00Z'},
   ]);
 
 Reach support = then(me, ['open-support']);

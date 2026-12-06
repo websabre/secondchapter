@@ -38,6 +38,7 @@ Profile, card or chat ─ Report ─ what happened ─ note ─ also block ─ S
 | J-9 | **A failed report or ticket** shows the error and keeps what was written. Before: nothing happened on screen. | Bug |
 | J-10 | **My reports:** each report is a card: reason, a status pill (Checking, Decided), "Reported on …", then either "We'll answer by …" or the outcome in words with "Decided on …". A decided report has **Ask support about this**, which opens Ask for help with Safety chosen. | Rule "reasons, not silence"; appeal path |
 | J-11 | **Loading, error and empty** states on all three lists. Before: a spinner that never stopped on failure. | Design system |
+| J-12 | **Who was reported** (owner decision J-Q1): each report card is titled with the reported member's first name (`reportedFirstName`, API commit 19ed8f7), with the reason and date under it. When they have asked to delete their account, it says "A member who has left". | Owner decision |
 
 ## Screens
 
@@ -127,6 +128,7 @@ Profile, card or chat ─ Report ─ what happened ─ note ─ also block ─ S
 | Ask | Ask support about this | దీని గురించి సహాయ బృందాన్ని అడగండి |
 | Empty | You haven't reported anyone. | మీరు ఎవరిపైనా ఫిర్యాదు చేయలేదు. |
 | Pills | Checking · Decided | పరిశీలిస్తున్నాం · నిర్ణయించాం |
+| Left | A member who has left | వెళ్లిపోయిన ఒక సభ్యులు |
 
 **The helplines are official numbers:** 112 is India's Emergency Response Support System (112.gov.in), and 1930 is the
 National Cyber Crime Helpline (cybercrime.gov.in). Check them again before each release.
@@ -167,10 +169,9 @@ National Cyber Crime Helpline (cybercrime.gov.in). Check them again before each 
 
 ## Questions for the owner
 
-- **J-Q1, who was reported.** My reports shows the reason and the outcome, but not the person's name: the API's
-  report view has only their member id. Options: (a) add the reported member's first name to `GET /v1/reports` (a
-  small additive change); (b) leave it as it is. For (a), a blocked member's name would still be shown to the person
-  who reported them.
+- **J-Q1, decided 2026-12-06:** show the reported member's first name, only to the reporter, and "A member who has
+  left" once they have asked to delete their account (J-12).
+- **J-Q3, open:** reports are deleted when the reported member's deletion completes (`docs/open-questions.md`).
 - **J-Q2, tap to call.** The helplines are text. Making 112 and 1930 open the phone's dialler needs `url_launcher`
   (BSD-3-Clause, from the Flutter team). Add it?
 

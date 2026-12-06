@@ -147,7 +147,7 @@ Slice J (support and safety):
 - `supportAskBody`, `ticketNeedTopic`, `ticketNeedMessage`, `ticketSentTitle`, `ticketBy`, `doneButton`, `ticketClosed`
 - `safetyTipsTitle`, `safetyTip1` to `safetyTip5`, `safetyDangerTitle`, `safety112`, `safety1930`
 - `reportNeedReason`, `reportSentTitle`, `reportSentBody`
-- `myReportsBody`, `reportedOn`, `reportDue`, `reportDecided`, `reportAskSupport`, `myReportsEmpty`, `caseChecking`, `caseDecided`
+- `myReportsBody`, `reportedOn`, `reportDue`, `reportDecided`, `reportAskSupport`, `myReportsEmpty`, `caseChecking`, `caseDecided`, `reportLeftMember` (uses the respectful plural "సభ్యులు" to stay gender-neutral: check in review)
 - Telugu uses "ఫిర్యాదు" for report, as the existing strings do. `reportPerson` (slice G) uses "రిపోర్ట్": align it in review
 - no longer used: `reportOpen`, `reportSent` (replaced by `reportDue` and `reportSentBody`). Left in the ARB files until the clean-up pass
 

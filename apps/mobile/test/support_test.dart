@@ -26,8 +26,8 @@ Map<String, dynamic> ticket(String id, {String status = 'open', bool escalated =
       'messages': messages ?? [{'fromStaff': false, 'body': 'I was charged twice.', 'at': '2026-12-02T04:30:00Z'}],
     };
 
-Map<String, dynamic> report(String id, {String? outcome}) => {
-      'id': id, 'targetMemberId': 'u3', 'reason': 'scam_or_money', 'status': outcome == null ? 'open' : 'resolved', 'outcome': outcome,
+Map<String, dynamic> report(String id, {String? outcome, String? name = 'Ravi'}) => {
+      'id': id, 'targetMemberId': 'u3', 'reason': 'scam_or_money', 'reportedFirstName': name, 'status': outcome == null ? 'open' : 'resolved', 'outcome': outcome,
       'createdAt': '2026-12-01T04:30:00Z', 'dueAt': '2026-12-02T04:30:00Z', 'resolvedAt': outcome == null ? null : '2026-12-01T09:30:00Z',
     };
 
@@ -155,6 +155,17 @@ void main() {
 
     await tapKey(tester, 'report-ask-r2');
     expect(tester.getSemantics(find.byKey(const Key('topic-safety'))), isSemantics(isChecked: true));
+  });
+
+  testWidgets('My reports names who was reported, or says they have left', (tester) async {
+    final h = verified()..api.reports.addAll([report('r1'), report('r2', outcome: 'suspended', name: null)]);
+    await tester.pumpWidget(h.app);
+    await tester.pumpAndSettle();
+    await openMe(tester);
+    await tapKey(tester, 'open-my-reports');
+    expect(find.descendant(of: find.byKey(const Key('report-r1')), matching: find.text('Ravi')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('report-r1')), matching: find.textContaining('Asked for money or a scam · Reported on')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('report-r2')), matching: find.text('A member who has left')), findsOneWidget);
   });
 
   testWidgets('lists that fail to load offer Try again', (tester) async {

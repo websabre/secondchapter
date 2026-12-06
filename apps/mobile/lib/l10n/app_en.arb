@@ -1072,5 +1072,6 @@
   "reportAskSupport": "Ask support about this",
   "myReportsEmpty": "You haven't reported anyone.",
   "caseChecking": "Checking",
-  "caseDecided": "Decided"
+  "caseDecided": "Decided",
+  "reportLeftMember": "A member who has left"
 }

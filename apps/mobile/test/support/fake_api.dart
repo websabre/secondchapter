@@ -496,7 +496,7 @@ class FakeApi {
       case 'POST /v1/reports':
         if (reportStatus != 200) return _problem(reportStatus, 'server_error');
         lastReport = body;
-        return _json(200, {'id': 'rep1', 'status': 'open'});
+        return _json(200, {'id': 'rep1', 'status': 'open', 'reportedFirstName': 'Ravi'});
       case 'GET /v1/reports':
         if (reportsListStatus != 200) return _problem(reportsListStatus, 'server_error');
         return _json(200, reports);
