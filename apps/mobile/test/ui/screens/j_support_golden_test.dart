@@ -5,9 +5,11 @@
 @Tags(['golden'])
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_chapter/app.dart';
+import 'package:second_chapter/services/dialer.dart';
 import 'package:second_chapter/services/secure_window.dart';
 
 import '../../support/fake_api.dart';
@@ -89,6 +91,11 @@ final screens = <String, (Harness Function(Harness), Reach)>{
   'j4-ticket-closed': ((h) => approved(h)..api.tickets.add(ticket('1', 'payments', 'closed')), then(support, ['ticket-1'])),
   'j5-safety': (approved, then(support, ['open-safety-tips'])),
   'j5-safety-danger': (approved, scrolledTo(then(support, ['open-safety-tips']), 'helpline-112')),
+  'j5-safety-copied': ((h) {
+    PhoneDialer.open = (_) async => false; // a phone with no dialler: the number is copied instead
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+    return approved(h);
+  }, scrolledTo(then(support, ['open-safety-tips', 'call-112']), 'dialer-fallback')),
   'j6-report': (approved, matchReport),
   'j6-report-check': (approved, then(matchReport, ['report-send'])),
   'j6-report-sent': (approved, then(matchReport, ['reason-harassment', 'report-send'])),

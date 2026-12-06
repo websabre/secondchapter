@@ -96,6 +96,13 @@ Approved by the owner with these decisions ("then go ahead with slice J"), 2026-
 
 ## Slice J (Support and safety)
 
-Built and waiting for the owner's review: `screens/J-support-safety.md`, with screens in `screens/J/`. No API change
-and no dependency. Open: J-Q1 (the reported member's name in My reports) and J-Q2 (tap-to-call helplines with
-`url_launcher`).
+Built: `screens/J-support-safety.md`, with screens in `screens/J/`.
+
+- **J-Q1, decided 2026-12-06:** My reports names the reported member (`reportedFirstName`, only to the reporter), or
+  "A member who has left". API commit 19ed8f7, app commit d440755.
+- **J-Q2, decided 2026-12-06:** tap-to-call buttons for 112 and 1930 that open the dialler with the number filled in
+  and never call by themselves; a copy-number fallback when there is no dialler. Dependency: `url_launcher`
+  (BSD-3-Clause). The Android manifest gains `tel` VIEW and DIAL entries under `<queries>`.
+- **J-Q3, open:** reports are deleted with the reported member's account (`docs/open-questions.md`).
+
+Approved by the owner with J-Q1 and J-Q2 ("then go ahead with slice K"), 2026-12-06.

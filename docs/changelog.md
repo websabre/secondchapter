@@ -1,5 +1,15 @@
 # Changelog
 
+## Mobile: call buttons for 112 and 1930 (2026-12-06)
+
+- Staying safe: each helpline keeps its number and purpose as text, with a **Call 112** / **Call 1930** button under
+  it. The button opens the phone app with the number filled in; the member presses call. It never calls by itself.
+  Owner decision J-Q2.
+- When the phone has no app that can dial, the number is copied and a banner says so.
+- New dependency: `url_launcher` (BSD-3-Clause). The Android manifest declares the `tel` intents it queries.
+- Tests: 2 new cases in `support_test.dart` (the dialler gets the number; the fallback copies it). New golden
+  `j5-safety-copied`; the J5 goldens updated.
+
 ## Mobile: My reports names who was reported (2026-12-06)
 
 - Each report card is titled with the reported member's first name, with the reason and the date under it. Once

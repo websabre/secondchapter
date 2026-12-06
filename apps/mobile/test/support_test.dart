@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:second_chapter/services/dialer.dart';
 import 'package:second_chapter/ui/ui.dart';
 
 import 'support/fake_api.dart';
@@ -105,7 +107,50 @@ void main() {
     expect(find.text('Never send money, gift cards or bank details, whatever the reason.'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('helpline-1930')));
     expect(find.text('Call 112 for police, ambulance or fire.'), findsOneWidget);
-    expect(find.textContaining('Call 1930'), findsOneWidget);
+    expect(find.textContaining('Lost money online? Call 1930'), findsOneWidget);
+  });
+
+  group('helplines (owner decision J-Q2)', () {
+    late Future<bool> Function(String) original;
+    final dialled = <String>[];
+    setUp(() {
+      original = PhoneDialer.open;
+      dialled.clear();
+    });
+    tearDown(() => PhoneDialer.open = original);
+
+    Future<void> openTips(WidgetTester tester) async {
+      await openSupport(tester, verified());
+      await tapKey(tester, 'open-safety-tips');
+    }
+
+    testWidgets('each number stays visible with its purpose, and its button opens the dialler with it', (tester) async {
+      PhoneDialer.open = (n) async {
+        dialled.add(n);
+        return true;
+      };
+      await openTips(tester);
+      expect(find.text('Call 112 for police, ambulance or fire.'), findsOneWidget);
+      expect(find.text('The buttons open your phone app with the number filled in. You press call.'), findsOneWidget);
+      await tapKey(tester, 'call-112');
+      await tapKey(tester, 'call-1930');
+      expect(dialled, ['112', '1930']);
+      expect(find.byKey(const Key('dialer-fallback')), findsNothing);
+    });
+
+    testWidgets('with no phone app, the number is copied and the member is told', (tester) async {
+      PhoneDialer.open = (n) async => false;
+      String? clipboard;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await openTips(tester);
+      await tapKey(tester, 'call-1930');
+      expect(clipboard, '1930');
+      expect(find.text("This phone can't open a phone app. We copied 1930, so you can paste it where you make calls."), findsOneWidget);
+    });
   });
 
   testWidgets('a report needs a reason, then confirms where the outcome will appear', (tester) async {

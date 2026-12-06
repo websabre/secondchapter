@@ -32,7 +32,7 @@ Profile, card or chat ─ Report ─ what happened ─ note ─ also block ─ S
 | J-3 | **Asking for help:** the topic is a list of large choices, not a dropdown. Nothing is chosen at first; Send asks for a topic and a few words if either is missing. Before: "My account" was preselected, and an empty message was sent to the server. | One task per screen; no wasted round trip |
 | J-4 | **After sending:** a page "We have your message" with the ticket number in large type and "We reply within 24 hours, by {day and time}". **Done** returns to the list, where the new request is at the top. Before: one line under the form. | Rule "support that answers" |
 | J-5 | **A request** reads as a conversation (`ChatBubble`), with "You" and "Second Chapter team". The reply box (`ChatComposer`) shows while it is open. A closed request says so and offers Ask for help. | Design system |
-| J-6 | **Safety tips** (new screen, from Help and support): five plain tips, then "If you are in danger" with 112 and the cyber crime helpline 1930. The numbers are text, not tap-to-call (see J-Q2). | Brief |
+| J-6 | **Safety tips** (new screen, from Help and support): five plain tips, then "If you are in danger" with 112 and the cyber crime helpline 1930. Each number stays visible as text with its purpose, and has a **Call 112** / **Call 1930** button that opens the phone app with the number filled in; the member presses call (owner decision J-Q2). | Brief |
 | J-7 | **Report sheet:** the design-system sheet with large reason choices (nothing chosen at first), a note, and "Also block this person" as a switch (on, as before). Send asks for a reason if none is chosen. Before: "Something else" was preselected. | Honest reports |
 | J-8 | **After reporting:** the sheet says "Thank you. We'll tell you what we did within 24 hours. You'll find it under My reports." with **Done**. Before: a short snackbar that disappeared. | Brief: the report flow shows the outcome |
 | J-9 | **A failed report or ticket** shows the error and keeps what was written. Before: nothing happened on screen. | Bug |
@@ -78,8 +78,13 @@ Profile, card or chat ─ Report ─ what happened ─ note ─ also block ─ S
   - "Keep chatting here until you have both agreed to share numbers.";
   - "Be careful with talk of investments, trading or a sudden emergency. Report it.";
   - "If something feels wrong, you can report or block from any profile or chat.";
-- **If you are in danger:** "Call 112 for police, ambulance or fire." · "Lost money online? Call 1930, the national
-  cyber crime helpline, or report it at cybercrime.gov.in."
+- **If you are in danger:** "The buttons open your phone app with the number filled in. You press call." Then each
+  helpline as text (`helpline-112`, `helpline-1930`) with its button under it (`call-112`, `call-1930`):
+  "Call 112 for police, ambulance or fire." · "Lost money online? Call 1930, the national cyber crime helpline, or
+  report it at cybercrime.gov.in.";
+- the buttons never place a call. They open the dialler (`tel:` link, `PhoneDialer` in `lib/services/dialer.dart`).
+  When no phone app can open it, the number is copied and a banner says so (`dialer-fallback`, read aloud). If even
+  copying fails, the number is still on screen as text.
 
 ### J6 Report
 
@@ -118,6 +123,9 @@ Profile, card or chat ─ Report ─ what happened ─ note ─ also block ─ S
 | Danger | If you are in danger | మీరు ప్రమాదంలో ఉంటే |
 | 112 | Call 112 for police, ambulance or fire. | పోలీసు, అంబులెన్స్ లేదా అగ్నిమాపక సేవల కోసం 112కు కాల్ చేయండి. |
 | 1930 | Lost money online? Call 1930, the national cyber crime helpline, or report it at cybercrime.gov.in. | ఆన్‌లైన్‌లో డబ్బు పోయిందా? జాతీయ సైబర్ క్రైమ్ హెల్ప్‌లైన్ 1930కు కాల్ చేయండి, లేదా cybercrime.gov.inలో ఫిర్యాదు చేయండి. |
+| Call button | Call {number} | {number}కు కాల్ చేయండి |
+| Dial hint | The buttons open your phone app with the number filled in. You press call. | బటన్‌లు మీ ఫోన్ యాప్‌ను నంబర్‌తో సహా తెరుస్తాయి. కాల్ మీరే నొక్కాలి. |
+| No dialler | This phone can't open a phone app. We copied {number}, so you can paste it where you make calls. | ఈ ఫోన్‌లో కాల్ చేసే యాప్ తెరవలేకపోయాం. {number} కాపీ చేశాం, కాల్ చేసే చోట అతికించండి. |
 | Need reason | Choose what happened. | ఏం జరిగిందో ఎంచుకోండి. |
 | Report sent | Report sent | ఫిర్యాదు పంపబడింది |
 | Report line | Thank you. We'll tell you what we did within 24 hours. You'll find it under My reports. | ధన్యవాదాలు. 24 గంటల్లో మేం ఏం చేశామో చెబుతాం. అది "నా ఫిర్యాదులు"లో కనిపిస్తుంది. |
@@ -161,6 +169,8 @@ National Cyber Crime Helpline (cybercrime.gov.in). Check them again before each 
   - a closed request has no reply box;
   - a reply appears in the conversation;
   - safety tips show both helplines;
+  - each Call button hands its number to the dialler (J-Q2);
+  - with no phone app, the number is copied and the member is told (J-Q2);
   - a report needs a reason, keeps the sheet open on failure, and shows "Report sent" before Done;
   - My reports shows the due time or the outcome, and Ask support opens with Safety chosen;
   - load failures offer Try again.
@@ -172,17 +182,19 @@ National Cyber Crime Helpline (cybercrime.gov.in). Check them again before each 
 - **J-Q1, decided 2026-12-06:** show the reported member's first name, only to the reporter, and "A member who has
   left" once they have asked to delete their account (J-12).
 - **J-Q3, open:** reports are deleted when the reported member's deletion completes (`docs/open-questions.md`).
-- **J-Q2, tap to call.** The helplines are text. Making 112 and 1930 open the phone's dialler needs `url_launcher`
-  (BSD-3-Clause, from the Flutter team). Add it?
+- **J-Q2, decided 2026-12-06:** add `url_launcher` (BSD-3-Clause, from the Flutter team). 112 and 1930 get buttons
+  that open the dialler with the number filled in, and never call by themselves. The numbers stay visible as text.
+  The Android manifest declares the `tel` intents (package visibility), and the number is copied when there is no
+  dialler.
 
 ## Screenshots
 
-- `J/screens-en-100.jpg` and `J/screens-te-200.jpg`: the 17 goldens in order:
+- `J/screens-en-100.jpg` and `J/screens-te-200.jpg`: the 18 goldens in order:
   - J1: empty, three requests, further down, load error;
   - J2: Ask for help, and its checks;
   - J3: the confirmation;
   - J4: answered, late, closed;
-  - J5: the tips, and the helplines;
+  - J5: the tips, the helplines with their Call buttons, and the copied-number banner;
   - J6: the report sheet, its check, and "Report sent";
   - J7: My reports, and empty.
 
@@ -191,6 +203,8 @@ Nothing was sent:
 - Help and support: the line, "You haven't asked for help yet.", Staying safe, My reports, and Ask for help;
 - Ask for help, then Send at once: "Choose a topic." and "Write a few words so we can help.";
 - Staying safe: the five tips, then "If you are in danger" with 112 and 1930;
+- Call 112 opened the Google phone app with 112 filled in, and no call was placed (screenshot checked, `dumpsys
+  telecom` showed no call). Back returned to Staying safe;
 - My reports: "You haven't reported anyone.";
 - from a suggestion, Report: the seven reasons (none chosen) and "Also block this person". Send report said "Choose
   what happened." and sent nothing; Back closed the sheet.

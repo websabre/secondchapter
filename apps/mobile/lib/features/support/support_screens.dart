@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
+import '../../services/dialer.dart';
 import '../../ui/ui.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
@@ -324,13 +326,42 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 }
 
-/// J5: plain tips and the official helplines (112: ERSS; 1930: National Cyber Crime Helpline).
-class SafetyTipsScreen extends StatelessWidget {
+/// J5: plain tips and the official helplines (112: ERSS; 1930: National Cyber Crime Helpline). Each number is shown
+/// with its purpose, and its button opens the dialler with the number filled in; it never calls by itself (owner
+/// decision J-Q2). With no phone app, the number is copied instead.
+class SafetyTipsScreen extends StatefulWidget {
   const SafetyTipsScreen({super.key});
+
+  @override
+  State<SafetyTipsScreen> createState() => _SafetyTipsScreenState();
+}
+
+class _SafetyTipsScreenState extends State<SafetyTipsScreen> {
+  String? _copied;
+
+  Future<void> _dial(String number) async {
+    setState(() => _copied = null);
+    if (await PhoneDialer.open(number)) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: number));
+      if (mounted) setState(() => _copied = number); // said only once it really is copied
+    } on PlatformException {
+      // Nothing more to do: the number stays visible on screen with its purpose.
+    }
+  }
+
+  Widget _helpline(AppLocalizations l10n, String number, String purpose) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.m),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          IconLine(key: Key('helpline-$number'), icon: Icons.local_phone_outlined, text: purpose),
+          SecondaryButton(key: Key('call-$number'), label: l10n.safetyCallButton(number), icon: Icons.dialpad, onPressed: () => _dial(number)),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final copied = _copied;
     return StepPage(
       title: l10n.safetyTipsTitle,
       onBack: () => Navigator.of(context).maybePop(),
@@ -342,8 +373,16 @@ class SafetyTipsScreen extends StatelessWidget {
         IconLine(icon: Icons.trending_up, text: l10n.safetyTip4),
         IconLine(icon: Icons.flag_outlined, text: l10n.safetyTip5),
         SectionHeading(title: l10n.safetyDangerTitle),
-        IconLine(key: const Key('helpline-112'), icon: Icons.local_phone_outlined, text: l10n.safety112),
-        IconLine(key: const Key('helpline-1930'), icon: Icons.local_phone_outlined, text: l10n.safety1930),
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.m),
+          child: Text(l10n.safetyDialHint, style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: AppColors.inkMuted)),
+        ),
+        if (copied != null) ...[
+          Semantics(liveRegion: true, child: AppBanner(key: const Key('dialer-fallback'), kind: BannerKind.info, message: l10n.safetyNoDialer(copied))),
+          const SizedBox(height: AppSpace.m),
+        ],
+        _helpline(l10n, '112', l10n.safety112),
+        _helpline(l10n, '1930', l10n.safety1930),
       ],
     );
   }

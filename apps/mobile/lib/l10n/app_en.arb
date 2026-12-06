@@ -1073,5 +1073,10 @@
   "myReportsEmpty": "You haven't reported anyone.",
   "caseChecking": "Checking",
   "caseDecided": "Decided",
-  "reportLeftMember": "A member who has left"
+  "reportLeftMember": "A member who has left",
+  "safetyCallButton": "Call {number}",
+  "@safetyCallButton": {"placeholders": {"number": {"type": "String"}}},
+  "safetyDialHint": "The buttons open your phone app with the number filled in. You press call.",
+  "safetyNoDialer": "This phone can't open a phone app. We copied {number}, so you can paste it where you make calls.",
+  "@safetyNoDialer": {"placeholders": {"number": {"type": "String"}}}
 }

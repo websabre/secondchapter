@@ -150,5 +150,6 @@ Slice J (support and safety):
 - `myReportsBody`, `reportedOn`, `reportDue`, `reportDecided`, `reportAskSupport`, `myReportsEmpty`, `caseChecking`, `caseDecided`, `reportLeftMember` (uses the respectful plural "సభ్యులు" to stay gender-neutral: check in review)
 - Telugu uses "ఫిర్యాదు" for report, as the existing strings do. `reportPerson` (slice G) uses "రిపోర్ట్": align it in review
 - no longer used: `reportOpen`, `reportSent` (replaced by `reportDue` and `reportSentBody`). Left in the ARB files until the clean-up pass
+- J-Q2 (call buttons): `safetyCallButton`, `safetyDialHint` ("కాల్ మీరే నొక్కాలి": you press call yourself; check the tone), `safetyNoDialer` ("అతికించండి" for paste: check it is the word members know)
 
 Each slice adds its own new keys to this list.
