@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../app_state.dart';
 import '../feedback/feedback_screen.dart';
+import '../discovery/discovery_screens.dart';
 import '../matching/matching_screens.dart';
-import '../messaging/messaging_screens.dart';
 import 'home_screen.dart';
 
-/// Signed-in home: four large, labelled tabs. "Me" holds profile, verification and settings.
+/// Signed-in home: four large, labelled tabs (checkpoint 1, decision 1): Suggestions, Requests, Chats, Me. The app
+/// opens on Suggestions. "Me" holds profile, verification and settings. Updates is in each tab's top bar.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -16,7 +17,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _tab = 3;
+  int _tab = 0;
 
   @override
   void initState() {
@@ -30,28 +31,21 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unread = AppScope.of(context).unreadNotifications;
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        key: const Key('open-notifications'),
-        tooltip: l10n.notificationsTitle,
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
-        child: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
-      ),
       body: IndexedStack(index: _tab, children: [
-        _tab == 0 ? const TodayScreen() : const SizedBox(),
+        _tab == 0 ? const SuggestionsScreen() : const SizedBox(),
         _tab == 1 ? const RequestsScreen() : const SizedBox(),
         _tab == 2 ? const MatchesScreen() : const SizedBox(),
-        const HomeScreen(),
+        _tab == 3 ? const HomeScreen() : const SizedBox(),
       ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
-          NavigationDestination(key: const Key('nav-today'), icon: const Icon(Icons.favorite_border), label: l10n.tabToday),
+          NavigationDestination(key: const Key('nav-today'), icon: const Icon(Icons.explore_outlined), label: l10n.tabToday),
           NavigationDestination(key: const Key('nav-requests'), icon: const Icon(Icons.inbox_outlined), label: l10n.tabRequests),
-          NavigationDestination(key: const Key('nav-matches'), icon: const Icon(Icons.people_outline), label: l10n.tabMatches),
+          NavigationDestination(key: const Key('nav-matches'), icon: const Icon(Icons.chat_bubble_outline), label: l10n.tabMatches),
           NavigationDestination(key: const Key('nav-me'), icon: const Icon(Icons.person_outline), label: l10n.tabMe),
         ],
       ),

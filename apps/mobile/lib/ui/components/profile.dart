@@ -159,6 +159,7 @@ class ProfileCard extends StatelessWidget {
     this.onTap,
     this.actions = const [],
     this.showActivity = true,
+    this.photoAspectRatio = 4 / 5,
   });
 
   final String name;
@@ -178,6 +179,10 @@ class ProfileCard extends StatelessWidget {
   /// Usually a PrimaryButton and a SecondaryButton, stacked.
   final List<Widget> actions;
 
+  /// 4:5 for a real photo. Suggestions are at step 0, where the photo is always hidden, so they use a short
+  /// placeholder (16:9) and the person's name stays above the fold.
+  final double photoAspectRatio;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -185,7 +190,7 @@ class ProfileCard extends StatelessWidget {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PhotoTile(reveal: reveal, name: name, image: image),
+        PhotoTile(reveal: reveal, name: name, image: image, aspectRatio: photoAspectRatio),
         const SizedBox(height: AppSpace.l),
         Semantics(
           header: true,

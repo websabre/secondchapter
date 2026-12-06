@@ -317,11 +317,16 @@ class AppState extends ChangeNotifier {
 
   // ---- Profile and Chapter Card (M4) ----
 
-  Future<MyProfile> loadProfile() async {
+  /// The cities a member can live in or search from, loaded once.
+  Future<void> loadCities() async {
     if (cities.isEmpty) {
       final list = await api.getList('/v1/cities', auth: false);
       cities = list.cast<Map<String, dynamic>>();
     }
+  }
+
+  Future<MyProfile> loadProfile() async {
+    await loadCities();
     return _profile(api.get('/v1/me/profile'));
   }
 
@@ -453,6 +458,9 @@ class AppState extends ChangeNotifier {
   Future<Map<String, dynamic>> filters() => api.get('/v1/discovery/filters');
 
   Future<Map<String, dynamic>> saveFilters(Map<String, Object?> f) => api.put('/v1/discovery/filters', f);
+
+  /// How many live profiles these unsaved filters would show (a number only; rate-limited on the server).
+  Future<int> previewFilters(Map<String, Object?> f) async => (await api.post('/v1/discovery/filters/preview', f))['count'] as int;
 
   /// Returns "sent" or "matched".
   Future<String> like(String memberId) async => (await api.post('/v1/discovery/$memberId/like', null))['status'] as String;

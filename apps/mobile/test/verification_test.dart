@@ -8,6 +8,7 @@ import 'support/fake_api.dart';
 Future<void> openVerification(WidgetTester tester, Harness h) async {
   await tester.pumpWidget(h.app);
   await tester.pumpAndSettle();
+  await openMe(tester);
   await tester.ensureVisible(find.byKey(const Key('open-verification')));
   await tester.tap(find.byKey(const Key('open-verification')));
   await tester.pumpAndSettle();
@@ -132,6 +133,7 @@ void main() {
     final h = Harness.onboarded()..api.vStatus = 'approved';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
 
     expect(find.byKey(const Key('home-badge')), findsOneWidget);
     expect(find.text('Marital status verified'), findsOneWidget);
@@ -204,6 +206,7 @@ void main() {
     final h = Harness.onboarded()..api.verificationFailures = 1;
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
     h.state.verification = null; // Home may have loaded it; open the flow cold.
     await tester.ensureVisible(find.byKey(const Key('open-verification')));
     await tester.tap(find.byKey(const Key('open-verification')));
@@ -234,6 +237,7 @@ void main() {
     final h = Harness.onboarded()..api.vStatus = 'approved';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
     await tester.ensureVisible(find.byKey(const Key('home-badge')));
     await tester.tap(find.byKey(const Key('home-badge')));
     await tester.pumpAndSettle();

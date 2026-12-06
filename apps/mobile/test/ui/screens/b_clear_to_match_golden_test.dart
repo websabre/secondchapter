@@ -28,6 +28,7 @@ Future<void> tap(WidgetTester t, String key) async {
 Future<void> openFlow(WidgetTester t, Harness h) async {
   await t.pumpWidget(h.app);
   await t.pumpAndSettle();
+  await openMe(t);
   await tap(t, 'open-verification');
 }
 
@@ -106,6 +107,7 @@ final screens = <String, (Harness Function(Harness), Reach)>{
   'b-load-error': ((h) => h, (t, h) async {
     await t.pumpWidget(h.app);
     await t.pumpAndSettle();
+    await openMe(t);
     h.state.verification = null;
     h.api.verificationFailures = 1;
     await tap(t, 'open-verification');

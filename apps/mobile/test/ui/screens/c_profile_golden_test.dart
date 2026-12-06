@@ -27,6 +27,7 @@ Future<void> tap(WidgetTester t, String key) async {
 Future<void> hub(WidgetTester t, Harness h) async {
   await t.pumpWidget(h.app);
   await t.pumpAndSettle();
+  await openMe(t);
   await tap(t, 'open-profile');
 }
 

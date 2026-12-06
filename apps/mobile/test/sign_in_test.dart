@@ -90,6 +90,8 @@ void main() {
     await tester.tap(find.byKey(const Key('biometric-later')));
     await tester.pumpAndSettle();
 
+    expect(find.text("Today's suggestions"), findsOneWidget, reason: 'the app opens on Suggestions');
+    await openMe(tester);
     expect(find.text('Welcome, Lakshmi'), findsOneWidget);
     expect(h.api.lastIdentityDob, '1972-03-05');
     expect(h.session.refresh, isNotNull);
@@ -111,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('biometric-yes')));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Ravi'), findsOneWidget);
+    await openMe(tester);    expect(find.text('Welcome, Ravi'), findsOneWidget);
     expect(h.settings.biometric, isTrue);
     expect(h.bio.prompts, 1, reason: 'the lock is confirmed with one unlock before it is turned on');
 
@@ -123,7 +125,7 @@ void main() {
     await enterPhoneAndSend(tester);
     await tester.enterText(find.byKey(const Key('code')), '123456');
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Ravi'), findsOneWidget);
+    await openMe(tester);    expect(find.text('Welcome, Ravi'), findsOneWidget);
   });
 
   testWidgets('no app lock offer when the phone has no fingerprint or screen lock', (tester) async {
@@ -136,7 +138,7 @@ void main() {
     await enterPhoneAndSend(tester);
     await tester.enterText(find.byKey(const Key('code')), '123456');
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Ravi'), findsOneWidget);
+    await openMe(tester);    expect(find.text('Welcome, Ravi'), findsOneWidget);
   });
 
   testWidgets('onboarding resumes where the member left off after the app is closed', (tester) async {
@@ -190,6 +192,7 @@ void main() {
     h.drafts.value = {'step': '1', 'name': 'Lakshmi'};
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
     await tester.ensureVisible(find.byKey(const Key('logout')));
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();
@@ -334,6 +337,7 @@ void main() {
       ..session.refresh = 'r';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
     await tester.ensureVisible(find.byKey(const Key('biometric-switch')));
     await tester.tap(find.byKey(const Key('biometric-switch')));
     await tester.pumpAndSettle();
@@ -351,7 +355,7 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     await tester.tap(find.byKey(const Key('unlock-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Ravi'), findsOneWidget);
+    await openMe(tester);    expect(find.text('Welcome, Ravi'), findsOneWidget);
     expect(next.bio.prompts, 1);
   });
 
@@ -363,6 +367,7 @@ void main() {
       ..session.refresh = 'r';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
 
     await tester.ensureVisible(find.byKey(const Key('delete-account')));
     await tester.tap(find.byKey(const Key('delete-account')));
@@ -384,6 +389,7 @@ void main() {
       ..session.refresh = 'r';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
     await tester.ensureVisible(find.byKey(const Key('logout')));
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();

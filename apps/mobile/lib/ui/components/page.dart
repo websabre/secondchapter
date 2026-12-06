@@ -23,6 +23,7 @@ class StepPage extends StatelessWidget {
     this.children = const [],
     this.primary,
     this.secondary,
+    this.wrapActions = false,
   });
 
   final String title;
@@ -46,18 +47,43 @@ class StepPage extends StatelessWidget {
   /// A second action under it, usually a SecondaryButton or TextAction.
   final Widget? secondary;
 
+  /// For a tab's top bar (Updates and the language button): when the actions don't fit on one line, as at 200%
+  /// text on a small phone, they wrap onto a second line instead of overflowing. The bar then grows to fit.
+  final bool wrapActions;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        leading: onBack == null ? null : BackButton(onPressed: onBack),
-        automaticallyImplyLeading: false,
-        actions: [...topActions, const SizedBox(width: AppSpace.s)],
-      ),
+      appBar: wrapActions
+          ? null
+          : AppBar(
+              leading: onBack == null ? null : BackButton(onPressed: onBack),
+              automaticallyImplyLeading: false,
+              actions: [...topActions, const SizedBox(width: AppSpace.s)],
+            ),
       body: SafeArea(
         child: Column(
           children: [
+            if (wrapActions)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: kToolbarHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s),
+                  child: Row(
+                    children: [
+                      if (onBack != null) BackButton(onPressed: onBack),
+                      Expanded(
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: topActions,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.s, AppSpace.screen, AppSpace.xl),

@@ -11,6 +11,7 @@ import '../messaging/messaging_screens.dart';
 import '../privacy/privacy_screen.dart';
 import '../profile/profile_screens.dart';
 import '../verification/verification_flow.dart';
+import 'updates_button.dart';
 
 /// Placeholder home after sign-in: greeting and account settings (biometric unlock, sign out, delete).
 /// Verification (M3), profile and matches (M4/M5) are added here.
@@ -49,6 +50,8 @@ class HomeScreen extends StatelessWidget {
     return StepScaffold(
       title: l10n.homeTitle(state.me?.name ?? ''),
       body: l10n.homeBody,
+      topActions: const [UpdatesButton(), LanguageButton()],
+      wrapActions: true,
       children: [
         if (state.me?.clearToMatch ?? false)
           const Align(alignment: AlignmentDirectional.centerStart, child: VerifiedBadge(key: Key('home-badge')))

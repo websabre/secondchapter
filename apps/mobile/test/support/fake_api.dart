@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Key;
+
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:second_chapter/app.dart';
@@ -151,6 +154,11 @@ class FakeApi {
   final liked = <String>[];
   final passed = <String>[];
   bool likeMatches = false;
+  /// The filter sheet's live count: a function of the unsaved filters, so tests can show it changing.
+  int Function(Map<String, dynamic> f) filterPreviewCount = (f) => ((f['ageMax'] as int) - (f['ageMin'] as int)).clamp(0, 99);
+  int filterPreviewStatus = 200;
+  int todayFailures = 0;
+  final previewBodies = <Map<String, dynamic>>[];
   Map<String, dynamic> filter = {'city': 'hyderabad', 'radiusKm': 50, 'ageMin': 30, 'ageMax': 50, 'languages': <String>[], 'children': 'any', 'community': null, 'citiesInRange': ['hyderabad']};
   final receivedRequests = <Map<String, dynamic>>[];
   final sentRequests = <Map<String, dynamic>>[];
@@ -416,9 +424,17 @@ class FakeApi {
         return _json(200, t);
       case 'GET /v1/discovery/today':
         if (vStatus != 'approved') return _problem(403, 'verification_required');
+        if (todayFailures > 0) {
+          todayFailures--;
+          return _problem(500, 'server_error');
+        }
         return _json(200, todayCards);
       case 'GET /v1/discovery/filters':
         return _json(200, filter);
+      case 'POST /v1/discovery/filters/preview':
+        previewBodies.add(body);
+        if (filterPreviewStatus != 200) return _problem(filterPreviewStatus, 'rate_limited');
+        return _json(200, {'count': filterPreviewCount(body)});
       case 'PUT /v1/discovery/filters':
         filter = {...filter, ...body};
         return _json(200, filter);
@@ -565,4 +581,11 @@ class FakePaymentLauncher implements PaymentLauncher {
     opened.add(checkout);
     return next;
   }
+}
+
+/// The app opens on Suggestions (slice D, checkpoint 1 decision 1). Tests of the screens under Me go there first,
+/// as a member would.
+Future<void> openMe(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('nav-me')));
+  await tester.pumpAndSettle();
 }

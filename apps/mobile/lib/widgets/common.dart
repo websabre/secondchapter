@@ -8,7 +8,8 @@ import '../ui/ui.dart';
 /// One task per screen. Kept for the screens not yet redesigned; it is the design system's StepPage with the
 /// language button, so they already share its layout.
 class StepScaffold extends StatelessWidget {
-  const StepScaffold({super.key, required this.title, this.body, required this.children, this.bottom, this.onBack});
+  const StepScaffold({super.key, required this.title, this.body, required this.children, this.bottom, this.onBack,
+      this.topActions = const [LanguageButton()], this.wrapActions = false});
 
   final String title;
   final String? body;
@@ -16,12 +17,17 @@ class StepScaffold extends StatelessWidget {
   final Widget? bottom;
   final VoidCallback? onBack;
 
+  /// The tabs put Updates before the language button.
+  final List<Widget> topActions;
+  final bool wrapActions;
+
   @override
   Widget build(BuildContext context) => StepPage(
         title: title,
         body: body,
         onBack: onBack,
-        topActions: const [LanguageButton()],
+        topActions: topActions,
+        wrapActions: wrapActions,
         primary: bottom,
         children: children,
       );

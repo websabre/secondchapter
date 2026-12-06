@@ -57,6 +57,10 @@ One word for each idea, used everywhere: in the app, the promo site and support 
 | community | సామాజిక వర్గం | Optional field and filter only; never required | needs native review |
 | who sees this | ఇది ఎవరు చూస్తారు | The rung chooser | needs native review |
 | GST included | జీఎస్టీతో కలిపి | | needs native review |
+| suggestions | సూచనలు | The first tab: daily suggestions, never "matches" (a match is mutual) | needs native review |
+| chats | చాట్‌లు | The tab with mutual matches | needs native review |
+| updates | అప్‌డేట్‌లు | Kept as the English word; the notifications button | needs native review |
+| not now | ఇప్పుడు కాదు | A pass: hides the person for 3 months, not forever | needs native review |
 
 ## Strings added in the redesign, waiting for native review
 
@@ -94,5 +98,12 @@ Slice C (profile):
 - `photosWhoSees`, `photoTipJustYou`, `photoTipRecent`, `photoPreviewTitle`, `photoUseButton`, `photosMax`, `deletePhotoConfirmTitle`, `deletePhotoConsequence`, `ownPhotoLabel`
 - `previewProfileTitle`, `previewProfileBody`, `previewRungLabel`, `previewHiddenCount`, `previewActivityNote`, `previewFamilyName`, `previewPhone`, `previewCommunity`
 - changed: `profileComplete`, `familyNameLabel`, `communityLabel` (the who-sees part moved to the helper line)
+
+Slice D (discovery):
+- `updatesButton`, `updatesNew`, `suggestionsBody`, `filterSummary`, `passHint`, `passDone`, `seeFullCard`, `fullCardLater`
+- `todayEmptyTitle`, `changeFiltersButton`, `needsBadgeTitle`, `pausedTitle`, `pausedBody`
+- `languagesFilterLabel`, `languagesFilterHelper`, `communityFilterLabel`, `communityFilterHelper`
+- `filterCount`, `filterCounting`, `filterCountUnavailable`
+- changed: `tabToday` (Suggestions), `tabMatches` and `matchesTitle` (Chats), `passButton` (Not now), `todayEmpty`
 
 Each slice adds its own new keys to this list.

@@ -20,6 +20,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 Future<void> openProfile(WidgetTester tester, Harness h) async {
   await tester.pumpWidget(h.app);
   await tester.pumpAndSettle();
+  await openMe(tester);
   await tapKey(tester, 'open-profile');
 }
 

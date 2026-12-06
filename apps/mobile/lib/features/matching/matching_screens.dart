@@ -6,6 +6,7 @@ import '../../services/api_client.dart';
 import '../../services/secure_window.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
+import '../home/updates_button.dart';
 import '../messaging/messaging_screens.dart';
 
 /// A profile as the API projects it for the current rung (see ProfileProjection on the server).
@@ -55,198 +56,6 @@ class ProfileCardView extends StatelessWidget {
   }
 }
 
-/// FR-30: today's curated suggestions as text cards (no photo until you both say yes).
-class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key});
-
-  @override
-  State<TodayScreen> createState() => _TodayScreenState();
-}
-
-class _TodayScreenState extends State<TodayScreen> {
-  List<Map<String, dynamic>>? _cards;
-  Object? _error;
-  String? _notice;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final cards = await AppScope.read(context).today();
-      if (mounted) setState(() => _cards = cards);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e);
-    }
-  }
-
-  Future<void> _act(Map<String, dynamic> card, bool like) async {
-    final state = AppScope.read(context);
-    final l10n = AppLocalizations.of(context);
-    final id = card['memberId'] as String;
-    try {
-      String? notice;
-      if (like) {
-        notice = await state.like(id) == 'matched' ? l10n.matchedMessage : l10n.likeSent;
-      } else {
-        await state.pass(id);
-      }
-      if (mounted) {
-        setState(() {
-          _cards!.remove(card);
-          _notice = notice;
-        });
-      }
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final needsBadge = _error is ApiException && (_error as ApiException).code == 'verification_required';
-    return StepScaffold(
-      title: l10n.todayTitle,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const Key('open-filters'),
-            icon: const Icon(Icons.tune, semanticLabel: ''),
-            label: Text(l10n.filtersButton),
-            onPressed: () async {
-              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FiltersScreen()));
-              setState(() => _cards = null);
-              _load();
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (_notice != null) Text(_notice!, key: const Key('today-notice'), style: Theme.of(context).textTheme.titleLarge),
-        if (needsBadge) Text(l10n.todayNeedsVerification, key: const Key('needs-badge'))
-        else if (_error != null) ErrorText(errorMessage(l10n, _error!))
-        else if (_cards == null) const Center(child: CircularProgressIndicator())
-        else if (_cards!.isEmpty) Text(l10n.todayEmpty, key: const Key('today-empty'))
-        else
-          for (final card in List.of(_cards!))
-            Card(
-              key: Key('card-${card['memberId']}'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  ProfileCardView(card: card),
-                  const SizedBox(height: 12),
-                  FilledButton(key: Key('like-${card['memberId']}'), onPressed: () => _act(card, true), child: Text(l10n.likeButton)),
-                  const SizedBox(height: 8),
-                  OutlinedButton(key: Key('pass-${card['memberId']}'), onPressed: () => _act(card, false), child: Text(l10n.passButton)),
-                ]),
-              ),
-            ),
-      ],
-    );
-  }
-}
-
-class FiltersScreen extends StatefulWidget {
-  const FiltersScreen({super.key});
-
-  @override
-  State<FiltersScreen> createState() => _FiltersScreenState();
-}
-
-class _FiltersScreenState extends State<FiltersScreen> {
-  Map<String, dynamic>? _f;
-  Object? _error;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final state = AppScope.read(context);
-    Future.wait([state.filters(), if (state.cities.isEmpty) state.loadProfile()]).then((r) {
-      if (mounted) setState(() => _f = Map.of(r[0] as Map<String, dynamic>));
-    }, onError: (Object e) {
-      if (mounted) setState(() => _error = e);
-    });
-  }
-
-  Future<void> _save() async {
-    setState(() => _busy = true);
-    final nav = Navigator.of(context);
-    try {
-      await AppScope.read(context).saveFilters({
-        'city': _f!['city'], 'radiusKm': _f!['radiusKm'], 'ageMin': _f!['ageMin'], 'ageMax': _f!['ageMax'],
-        'languages': _f!['languages'], 'children': _f!['children'], 'community': _f!['community'],
-      });
-      nav.pop();
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final l10n = AppLocalizations.of(context);
-    final f = _f;
-    return StepScaffold(
-      title: l10n.filtersTitle,
-      body: l10n.filtersStateNote,
-      onBack: () => Navigator.of(context).maybePop(),
-      bottom: BusyButton(key: const Key('save-filters'), label: l10n.saveButton, busy: _busy || f == null, onPressed: _save),
-      children: [
-        if (f == null && _error == null) const Center(child: CircularProgressIndicator()),
-        if (f != null) ...[
-          DropdownButtonFormField<String>(
-            key: const Key('filter-city'),
-            initialValue: f['city'] as String,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.cityLabel),
-            items: [for (final c in state.cities) DropdownMenuItem(value: c['code'] as String, child: Text(c['name'] as String))],
-            onChanged: (v) => setState(() => f['city'] = v),
-          ),
-          const SizedBox(height: 16),
-          Text(l10n.radiusLabel, style: Theme.of(context).textTheme.titleLarge),
-          Wrap(spacing: 8, children: [
-            for (final km in [25, 50, 100, 200])
-              ChoiceChip(key: Key('radius-$km'), label: Text(l10n.radiusKm(km)), selected: f['radiusKm'] == km, onSelected: (_) => setState(() => f['radiusKm'] = km)),
-          ]),
-          const SizedBox(height: 16),
-          Text(l10n.ageBandLabel(f['ageMin'] as int, f['ageMax'] as int), style: Theme.of(context).textTheme.titleLarge),
-          RangeSlider(
-            key: const Key('age-band'),
-            min: 18,
-            max: 80,
-            divisions: 62,
-            values: RangeValues((f['ageMin'] as int).toDouble(), (f['ageMax'] as int).toDouble()),
-            labels: RangeLabels('${f['ageMin']}', '${f['ageMax']}'),
-            onChanged: (v) => setState(() {
-              f['ageMin'] = v.start.round();
-              f['ageMax'] = v.end.round();
-            }),
-          ),
-          const SizedBox(height: 16),
-          Text(l10n.childrenFilterLabel, style: Theme.of(context).textTheme.titleLarge),
-          RadioGroup<String>(
-            groupValue: f['children'] as String,
-            onChanged: (v) => setState(() => f['children'] = v),
-            child: Column(children: [
-              for (final c in ['any', 'no_children', 'has_children']) RadioListTile<String>(key: Key('children-$c'), title: Text(label(l10n, 'children_$c')), value: c),
-            ]),
-          ),
-        ],
-        ErrorText(_error == null ? null : errorMessage(l10n, _error!)),
-      ],
-    );
-  }
-}
-
 /// FR-51: every like and number request with its status and history.
 class RequestsScreen extends StatefulWidget {
   const RequestsScreen({super.key});
@@ -282,6 +91,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final state = AppScope.of(context);
     return StepScaffold(
       title: l10n.requestsTitle,
+      topActions: const [UpdatesButton(), LanguageButton()],
+      wrapActions: true,
       children: [
         SegmentedButton<String>(
           segments: [
@@ -366,6 +177,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
     final l10n = AppLocalizations.of(context);
     return StepScaffold(
       title: l10n.matchesTitle,
+      topActions: const [UpdatesButton(), LanguageButton()],
+      wrapActions: true,
       children: [
         if (_items == null) const Center(child: CircularProgressIndicator())
         else if (_items!.isEmpty) Text(l10n.matchesEmpty)

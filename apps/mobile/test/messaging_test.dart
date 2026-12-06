@@ -106,6 +106,7 @@ void main() {
     final h = verified();
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
     await tapKey(tester, 'open-support');
     await tester.enterText(find.byKey(const Key('ticket-message')), 'I cannot upload my document.');
     await tapKey(tester, 'ticket-send');

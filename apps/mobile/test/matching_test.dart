@@ -22,57 +22,7 @@ void main() {
     });
   });
 
-  testWidgets('today shows text cards with last active and reply rate, and interest is sent', (tester) async {
-    final h = verified();
-    h.api.todayCards.add(FakeApi.profileCard('u2', 'Ravi'));
-    await tester.pumpWidget(h.app);
-    await tester.pumpAndSettle();
-    await tapKey(tester, 'nav-today');
-
-    expect(find.text('Ravi'), findsOneWidget);
-    expect(find.text('Active 3 days ago · Replies to 80%'), findsOneWidget);
-    expect(find.text('Your marital status: Widowed'), findsOneWidget);
-    expect(find.byKey(const Key('photo-blurred')), findsNothing); // no photo on the card
-    await tapKey(tester, 'like-u2');
-
-    expect(h.api.liked, ['u2']);
-    expect(find.text('We let them know you are interested.'), findsOneWidget);
-    expect(find.text('Ravi'), findsNothing);
-  });
-
-  testWidgets('a mutual like says so; not for me removes the card', (tester) async {
-    final h = verified()..api.likeMatches = true;
-    h.api.todayCards..add(FakeApi.profileCard('u2', 'Ravi'))..add(FakeApi.profileCard('u3', 'Kiran'));
-    await tester.pumpWidget(h.app);
-    await tester.pumpAndSettle();
-    await tapKey(tester, 'nav-today');
-    await tapKey(tester, 'like-u2');
-    expect(find.text('You both said yes. Their blurred photo is now visible.'), findsOneWidget);
-    await tapKey(tester, 'pass-u3');
-    expect(h.api.passed, ['u3']);
-  });
-
-  testWidgets('unverified members are pointed to verification', (tester) async {
-    final h = Harness.onboarded();
-    await tester.pumpWidget(h.app);
-    await tester.pumpAndSettle();
-    await tapKey(tester, 'nav-today');
-    expect(find.byKey(const Key('needs-badge')), findsOneWidget);
-  });
-
-  testWidgets('filters save the radius and say results stay in the state', (tester) async {
-    final h = verified();
-    await tester.pumpWidget(h.app);
-    await tester.pumpAndSettle();
-    await tapKey(tester, 'nav-today');
-    await tapKey(tester, 'open-filters');
-    expect(find.text("Results always stay in your city's state."), findsOneWidget);
-    await tapKey(tester, 'radius-100');
-    await tapKey(tester, 'children-no_children');
-    await tapKey(tester, 'save-filters');
-    expect(h.api.filter['radiusKm'], 100);
-    expect(h.api.filter['children'], 'no_children');
-  });
+  // Suggestions and filters: test/discovery_test.dart (slice D).
 
   testWidgets('requests show status and history; a number request can be accepted', (tester) async {
     final h = verified();

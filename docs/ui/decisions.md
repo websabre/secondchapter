@@ -45,4 +45,10 @@ Approved by the owner ("please go ahead with slice C"), 2026-12-05.
 
 ## Slice C (Profile)
 
-Built and waiting for the owner's review: `screens/C-profile.md`, with screens in `screens/C/`.
+Approved by the owner ("please go ahead with slice D"), 2026-12-05.
+
+## Slice D (Discovery)
+
+Built and waiting for the owner's review: `screens/D-discovery.md`, with screens in `screens/D/`. Includes
+decision 1 (bottom bar and Updates), decision 3 (the filter count, API commit b728f37), decision 8 (Not now) and
+decision 10 (age steppers).

@@ -66,20 +66,52 @@ class SecondaryButton extends StatelessWidget {
 /// A small action in a sentence, a list row or the top bar (Change number, Report, Updates). At least 48dp.
 /// [destructive] uses the error colour for Block, Delete and End this match.
 class TextAction extends StatelessWidget {
-  const TextAction({super.key, required this.label, required this.onPressed, this.icon, this.destructive = false});
+  const TextAction({super.key, required this.label, required this.onPressed, this.icon, this.destructive = false, this.badge, this.badgeLabel});
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool destructive;
 
+  /// A short count after the label, e.g. "3" on Updates. [badgeLabel] is what the screen reader hears instead
+  /// ("3 new"), so the button reads "Updates, 3 new".
+  final String? badge;
+  final String? badgeLabel;
+
   @override
   Widget build(BuildContext context) {
     final style = destructive ? TextButton.styleFrom(foregroundColor: AppColors.error) : null;
-    final text = Text(label, textAlign: TextAlign.start);
-    return icon == null
+    final Widget text = badge == null
+        ? Text(label, textAlign: TextAlign.start)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(label, textAlign: TextAlign.start)),
+              const SizedBox(width: AppSpace.xs),
+              Container(
+                constraints: const BoxConstraints(minWidth: AppSize.icon),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs + 2),
+                decoration: BoxDecoration(color: AppColors.accentContainer, borderRadius: BorderRadius.circular(AppRadius.chip)),
+                child: Text(
+                  badge!,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(color: AppColors.onAccentContainer),
+                ),
+              ),
+            ],
+          );
+    final button = icon == null
         ? TextButton(onPressed: onPressed, style: style, child: text)
         : TextButton.icon(onPressed: onPressed, style: style, icon: ScaledIcon(icon!), label: text);
+    if (badge == null) return button;
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: '$label, ${badgeLabel ?? badge}',
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: button,
+    );
   }
 }
 

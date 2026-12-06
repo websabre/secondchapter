@@ -13,6 +13,7 @@ Future<void> tapKey(WidgetTester tester, String key) async {
 Future<void> openPlans(WidgetTester tester, Harness h) async {
   await tester.pumpWidget(h.app);
   await tester.pumpAndSettle();
+  await openMe(tester);
   await tapKey(tester, 'open-plans');
 }
 

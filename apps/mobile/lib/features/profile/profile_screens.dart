@@ -8,6 +8,7 @@ import '../../services/secure_window.dart';
 import '../../ui/ui.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
+import '../shared/answers.dart';
 
 // Slice C screens (docs/ui/screens/C-profile.md): the profile hub, details, the Chapter Card with "Who sees this"
 // on each answer, the one line, photos, who sees what, and the preview of what a match sees.
@@ -15,8 +16,7 @@ import '../../widgets/labels.dart';
 /// The five plain-words Reveal Ladder steps, from "Everyone who sees your card" to "Only on your full card".
 List<String> _rungLabels(AppLocalizations l10n) => [for (var r = 0; r <= 4; r++) label(l10n, 'rung_$r')];
 
-/// The words for an answer: "2 children", "With my parents".
-String _answer(AppLocalizations l10n, String field, String value) => label(l10n, field == 'children' ? 'v_children_$value' : 'v_$value');
+String _answer(AppLocalizations l10n, String field, String value) => answerText(l10n, field, value);
 
 String? _apiTitle(Object e) => e is ApiException ? e.data['title'] as String? : null;
 
@@ -157,7 +157,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   bool _busy = false;
 
   // Each language in its own script, as the member would write it.
-  static const _languageNames = {'te': 'తెలుగు', 'en': 'English', 'hi': 'हिन्दी', 'ur': 'اردو', 'ta': 'தமிழ்', 'kn': 'ಕನ್ನಡ', 'mr': 'मराठी', 'or': 'ଓଡ଼ିଆ'};
+  static const _languageNames = languageNames;
 
   @override
   void initState() {
@@ -797,9 +797,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
     } else if (card == null) {
       body = const [LoadingSkeleton(shape: SkeletonShape.card, rows: 1)];
     } else {
-      final fields = (card['fields'] as List<dynamic>).cast<Map<String, dynamic>>();
-      final shown = [for (final f in fields) if (f['field'] != 'one_line') f];
-      final oneLine = fields.where((f) => f['field'] == 'one_line').map((f) => f['value'] as String?).firstOrNull;
+      final shown = answerFields(card);
+      final oneLine = oneLineOf(card);
       // Card answers the member has given (an empty "what matters most" counts as none), against those shown here.
       // The one line is left out of both counts: it shows on the card itself.
       final answered = state.profile?.fields.entries
@@ -821,12 +820,6 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
               final (url, headers) = state.ownPhoto(photos.first['id'] as String);
               return NetworkImage(url, headers: headers);
             })();
-      String value(Map<String, dynamic> f) {
-        final field = f['field'] as String;
-        final values = (f['values'] as List<dynamic>?)?.cast<String>();
-        return values != null ? values.map((v) => _answer(l10n, field, v)).join(', ') : _answer(l10n, field, f['value'] as String);
-      }
-
       body = [
         ProfileCard(
           key: const Key('preview-card'),
@@ -841,7 +834,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
           showActivity: false,
         ),
         const SizedBox(height: AppSpace.l),
-        for (final f in shown) FieldRow(label: label(l10n, 'q_${f['field']}'), value: value(f)),
+        for (final f in shown) FieldRow(label: label(l10n, 'q_${f['field']}'), value: fieldText(l10n, f)),
         if (card['familyName'] != null) FieldRow(label: l10n.previewFamilyName, value: card['familyName'] as String),
         if (card['phone'] != null) FieldRow(label: l10n.previewPhone, value: card['phone'] as String),
         if (card['community'] != null && (card['community'] as String).isNotEmpty) FieldRow(label: l10n.previewCommunity, value: card['community'] as String),

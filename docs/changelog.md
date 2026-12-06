@@ -1,5 +1,20 @@
 # Changelog
 
+## Mobile slice D: Discovery (2026-12-05)
+
+- **The bottom bar is Suggestions, Requests, Chats, Me**, and the app opens on Suggestions, with a compass for
+  Suggestions instead of a heart. Guide: `docs/ui/screens/D-discovery.md`.
+- **Updates** replaces the floating bell: a labelled button in every tab's top bar, read as "Updates, 3 new".
+- **Suggestions** are vertical cards with Interested, **Not now** ("Not now hides {name} for 3 months") and
+  Report. A filter summary sits under the heading.
+- **See full card:** each answer with its question, then the same actions.
+- **Filters:** a live count of the people who fit, from the new preview endpoint; age from/to steppers instead of
+  the slider; languages and the optional community can now be chosen.
+- **States:** needs badge (with Start verification), paused, empty (with Change filters), loading, and error with
+  Try again.
+- Existing tests that use Me now open the Me tab first (`openMe`), since the app opens on Suggestions.
+- 68 goldens and 17 accessibility checks. 16 new widget tests (`test/discovery_test.dart`).
+
 ## API: filter count preview (2026-12-05)
 
 - New `POST /v1/discovery/filters/preview`: the same body as `PUT /v1/discovery/filters`, returns `{ "count": n }`.

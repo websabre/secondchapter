@@ -15,7 +15,7 @@ Future<void> tapKey(WidgetTester tester, String key) async {
 }
 
 final screens = <String, (bool verified, Open open)>{
-  'me': (true, (t) async {}),
+  'me': (true, openMe),
   'today': (true, (t) => tapKey(t, 'nav-today')),
   'requests': (true, (t) => tapKey(t, 'nav-requests')),
   'matches': (true, (t) => tapKey(t, 'nav-matches')),
@@ -29,12 +29,30 @@ final screens = <String, (bool verified, Open open)>{
     await tapKey(t, 'open-chat');
   }),
   'notifications': (true, (t) => tapKey(t, 'open-notifications')),
-  'profile': (true, (t) => tapKey(t, 'open-profile')),
-  'plans': (true, (t) => tapKey(t, 'open-plans')),
-  'privacy': (true, (t) => tapKey(t, 'open-privacy')),
-  'feedback': (true, (t) => tapKey(t, 'open-feedback')),
-  'support': (true, (t) => tapKey(t, 'open-support')),
-  'verification': (false, (t) => tapKey(t, 'open-verification')),
+  'profile': (true, (t) async {
+    await openMe(t);
+    await tapKey(t, 'open-profile');
+  }),
+  'plans': (true, (t) async {
+    await openMe(t);
+    await tapKey(t, 'open-plans');
+  }),
+  'privacy': (true, (t) async {
+    await openMe(t);
+    await tapKey(t, 'open-privacy');
+  }),
+  'feedback': (true, (t) async {
+    await openMe(t);
+    await tapKey(t, 'open-feedback');
+  }),
+  'support': (true, (t) async {
+    await openMe(t);
+    await tapKey(t, 'open-support');
+  }),
+  'verification': (false, (t) async {
+    await openMe(t);
+    await tapKey(t, 'open-verification');
+  }),
 };
 
 Harness harness(bool verified, String lang) {

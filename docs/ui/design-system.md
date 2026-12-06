@@ -93,6 +93,13 @@ has goldens in English and Telugu at 100% and 200%.
 | `ModerationBanner` | C | waiting, approved, not approved (with reason), appeal sent | Live region: the state, and the reason |
 | `FieldRow` | C | n/a | "Question, answer", read together |
 
+**Changed in slice D:**
+- `TextAction` takes an optional `badge` (a count in a marigold pill) and `badgeLabel`. Updates uses them, read as
+  "Updates, 3 new".
+- `StepPage.wrapActions`: a tab's top bar (Updates and the language button) wraps onto a second line instead of
+  overflowing at 200% text on a small phone. Other screens keep the standard app bar.
+- `ProfileCard.photoAspectRatio`: 4:5 by default. Suggestions use 16:9, because at step 0 the photo is always hidden.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

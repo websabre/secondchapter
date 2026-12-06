@@ -56,6 +56,7 @@ void main() {
     final h = verified()..settings.lang = 'te'..api.language = 'te';
     await tester.pumpWidget(h.app);
     await tester.pumpAndSettle();
+    await openMe(tester);
     await tapKey(tester, 'open-feedback');
     expect(find.text('చాలా బాగుంది'), findsOneWidget);
     await tapKey(tester, 'rating-5');

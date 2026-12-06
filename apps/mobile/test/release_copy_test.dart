@@ -22,6 +22,7 @@ void main() {
         ..api.identityProvider = 'fake';
       await tester.pumpWidget(h.app);
       await tester.pumpAndSettle();
+      await openMe(tester);
       await tester.ensureVisible(find.byKey(const Key('open-verification')));
       await tester.tap(find.byKey(const Key('open-verification')));
       await tester.pumpAndSettle();
