@@ -146,7 +146,9 @@ staff account exists.
 - **Chats list previews** (`GET /v1/matches`, UI checkpoint 1 decision 3): each item carries `lastMessage`
   (`text`, cut to 120 characters, `sentAt`, `mine`) and `unread` (messages from the other member not yet seen).
   Two grouped queries per page, not one per match. The list only holds the caller's own matches, so only the two
-  members see either field. The order is unchanged (newest match first).
+  members see either field. **Order:** most recent activity first: the newest message's time, or the match's
+  creation time when there is no message yet, then id as a tie-break so pages don't overlap. A correlated `MAX`
+  over the `(MatchId, SentAt)` index; no migration. Owner decision on E-Q1, 2026-12-06.
 - **Pause:** `MemberStatus.Paused` is hidden by `DiscoveryService.Visible()`. Today and likes refuse paused
   members.
 - **Backups:** the `backup` service image is in `infra/backup`; see `docs/ops/backup-restore.md`.

@@ -1,5 +1,12 @@
 # Changelog
 
+## API: Chats ordered by latest activity (2026-12-06)
+
+- `GET /v1/matches` now lists matches by most recent activity: the newest message, or when the match was made if
+  there is none yet. Before, the newest match came first. The fields are unchanged; only the order changes. Owner
+  decision on open question E-Q1. No migration; it uses the existing `(MatchId, SentAt)` index.
+- OpenAPI summary updated. Test: `The_list_puts_the_most_recent_activity_first`.
+
 ## Mobile slice E: Matches and the Reveal Ladder (2026-12-06)
 
 - **Chats** rows show the newest message ("You: …" when it's yours), its time, the unread count and "Asks to share

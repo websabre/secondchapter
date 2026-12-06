@@ -43,7 +43,9 @@ public static class MatchingEndpoints
         r.MapPost("/{id:guid}/decline", DeclineAsync).WithName("DeclineRequest").Produces<RequestItem>();
 
         var m = app.MapGroup("/v1/matches").WithTags("Matches").RequireMember();
-        m.MapGet("/", MatchesAsync).WithName("ListMatches").Produces<PagedList<MatchItem>>();
+        m.MapGet("/", MatchesAsync).WithName("ListMatches")
+            .WithSummary("Your matches, most recent activity first: the newest message, or when the match was made if there is none yet.")
+            .Produces<PagedList<MatchItem>>();
         m.MapGet("/{id:guid}", MatchAsync).WithName("GetMatch").Produces<MatchDetail>();
         m.MapPost("/{id:guid}/reveal/{rung:int}", RevealAsync).WithName("AgreeToRung")
             .WithSummary("Agree to open a rung. It opens only when both agree; rung 3 sends a number request.").Produces<MatchDetail>();
@@ -386,7 +388,12 @@ public static class MatchingEndpoints
         var q = db.Matches.Include(x => x.Grants).AsNoTracking()
             .Where(x => (x.MemberA == me.Id || x.MemberB == me.Id) && (x.State == MatchState.Mutual || x.State == MatchState.Chatting));
         var total = await q.CountAsync(ct);
-        var rows = await q.OrderByDescending(x => x.CreatedAt).Skip(paging.Skip).Take(paging.PageSize).ToListAsync(ct);
+        // Most recent activity first (owner decision on E-Q1, 2026-12-06): a match with a fresh message rises above a
+        // quiet newer one. Uses the (MatchId, SentAt) index; Id breaks ties so pages never overlap.
+        var rows = await q
+            .OrderByDescending(x => db.Messages.Where(m => m.MatchId == x.Id).Max(m => (DateTimeOffset?)m.SentAt) ?? x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Skip(paging.Skip).Take(paging.PageSize).ToListAsync(ct);
         var ids = rows.Select(x => x.Id).ToList();
         var last = (await db.Messages.AsNoTracking().Where(m => ids.Contains(m.MatchId))
             .GroupBy(m => m.MatchId).Select(g => g.OrderByDescending(m => m.SentAt).First()).ToListAsync(ct))

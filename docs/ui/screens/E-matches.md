@@ -22,7 +22,8 @@ Chats ─ row ─ Match ─┬─ Chat (slice G)
 
 **One API change, committed separately (fd46423):** each item of `GET /v1/matches` gains `lastMessage` (text cut to
 120 characters, `sentAt`, `mine`) and `unread`. This is additive and approved in checkpoint 1, decision 3. Only
-the two members see them. The list order is unchanged (newest match first); see open question E-Q1.
+the two members see them. **Follow-up (owner decision on E-Q1):** the list is ordered by most recent activity, the
+newest message or, before any, when the match was made.
 
 | # | Change | Why |
 | --- | --- | --- |
@@ -116,9 +117,8 @@ the two members see them. The list order is unchanged (newest match first); see 
 
 ## Open questions
 
-- **E-Q1:** should Chats be ordered by the newest message rather than the newest match? It needs a server change to
-  the order of `GET /v1/matches`, which isn't additive, so it isn't in this slice. It's listed in
-  `docs/open-questions.md`.
+- **E-Q1, resolved 2026-12-06:** Chats are ordered by most recent activity. The owner chose it at the slice E
+  checkpoint; the server change was committed separately.
 
 ## Accessibility
 

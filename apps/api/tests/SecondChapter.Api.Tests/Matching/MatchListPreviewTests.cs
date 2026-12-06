@@ -60,6 +60,35 @@ public class MatchListPreviewTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task The_list_puts_the_most_recent_activity_first()
+    {
+        await using var factory = fixture.CreateFactory();
+        var members = new Members(factory);
+        var me = await members.CreateAsync("hyderabad", 45, Gender.Man);
+        async Task<Guid> MatchWithAsync()
+        {
+            var other = await members.CreateAsync("hyderabad", 43, Gender.Woman);
+            await me.Http.PostAsync($"/v1/discovery/{other.Id}/like", null);
+            var r = await (await other.Http.PostAsync($"/v1/discovery/{me.Id}/like", null)).Content.ReadFromJsonAsync<JsonElement>();
+            return r.GetProperty("matchId").GetGuid();
+        }
+
+        async Task<List<Guid>> OrderAsync() =>
+            (await me.Http.GetFromJsonAsync<JsonElement>("/v1/matches")).GetProperty("items").EnumerateArray()
+            .Select(i => i.GetProperty("id").GetGuid()).ToList();
+
+        var older = await MatchWithAsync();
+        var newer = await MatchWithAsync();
+        Assert.Equal([newer, older], await OrderAsync()); // no messages: newest match first
+
+        await SendAsync(me, older, "Hello again");
+        Assert.Equal([older, newer], await OrderAsync()); // a fresh message rises above a quiet newer match
+
+        await SendAsync(me, newer, "Namaste");
+        Assert.Equal([newer, older], await OrderAsync());
+    }
+
+    [Fact]
     public async Task A_long_message_is_cut_short_in_the_list()
     {
         await using var factory = fixture.CreateFactory();

@@ -1544,6 +1544,7 @@
         "tags": [
           "Matches"
         ],
+        "summary": "Your matches, most recent activity first: the newest message, or when the match was made if there is none yet.",
         "operationId": "ListMatches",
         "parameters": [
           {

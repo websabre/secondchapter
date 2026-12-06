@@ -20,9 +20,6 @@ the date and decision.
 
 ## Raised in the UI redesign (slice E), 2026-12-06
 
-- [ ] **E-Q1: order Chats by newest message?** `GET /v1/matches` lists the newest match first, so a match with a
-      fresh message can sit below a quiet newer one. Ordering by last message changes the API's order (and its
-      cursor), which isn't additive, so slice E keeps the order. Owner decision.
 - [ ] **`label()` generator.** `lib/widgets/labels.dart` says it is generated, but the script isn't in the repo,
       so slice E added the `ladderWhat_*` entries by hand. Either restore the script or drop the "generated" note.
       Engineering; no product impact.
@@ -174,6 +171,9 @@ the date and decision.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-06 — E-Q1: Chats are ordered by most recent activity (newest message, or when the match was made).
+  Owner decision; `GET /v1/matches` changed its order, fields unchanged.
 
 - 2026-12-05 — Staff management is built: admins add staff with a one-time password (replaced by the person after
   the authenticator step), change roles, remove or give back access, and reset authenticators and passwords. A lost

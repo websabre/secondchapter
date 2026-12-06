@@ -54,6 +54,6 @@ now) and decision 10 (age steppers). Approved by the owner ("please go ahead wit
 
 ## Slice E (Matches and the Reveal Ladder)
 
-Built and waiting for the owner's review: `screens/E-matches.md`, with screens in `screens/E/`. Includes decision 3
-(`lastMessage` and `unread` on the match list, API commit fd46423). Open question E-Q1: order Chats by newest
-message.
+Built per decision 3 (`lastMessage` and `unread` on the match list, API commit fd46423). Approved by the owner
+("start slice F"), 2026-12-06, with E-Q1 decided: Chats are ordered by most recent activity (a separate API
+commit).
