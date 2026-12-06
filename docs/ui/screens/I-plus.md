@@ -40,6 +40,7 @@ Me ─ Plans and payment ─┬─ pilot on ──────── banner "fre
 | I-9 | **Payment results** are banners: received (success), not completed (info), failed or terms changed (error). | Design system |
 | I-10 | **Loading and error:** a skeleton, then on failure an error with **Try again**. Before, a failed load kept the spinner forever. | Design system; bug |
 | I-11 | **The result is always seen.** After paying, a cancelled payment or stopping renewal, the page scrolls back to the top, where the banner is. Pay and Stop renewal sit lower down, so the banner was off screen (found in the goldens). With reduced motion it jumps instead of scrolling. | One task per screen |
+| I-12 | **Free Plus shows no reply guarantee** (owner decision I-Q1). Under What you have now: "25 suggestions a day", then the note "The reply guarantee comes with paid plans." The API leaves the guarantee out of the unlocks while free Plus is on (commit 8c58043). | Owner decision |
 
 **Not built, by decision 2:** the Play billing sheet and "cancel via Play". Paying opens the Razorpay sheet through
 `PaymentLauncher`, which is the swappable payment component. Play Billing is its own milestone.
@@ -73,7 +74,10 @@ Me ─ Plans and payment ─┬─ pilot on ──────── banner "fre
 
 - success banner (`plan-free`): "Plus is free for everyone until 31 Mar 2027", with the existing line "You already have
   everything below. After the pilot, Plus will cost ₹399 a month or ₹99 a week, GST included. …";
-- the count, **What you have now**, and **Always free**. No plans, no Pay, and no clauses.
+- the count, **What you have now** ("25 suggestions a day", then "The reply guarantee comes with paid plans.",
+  `plan-guarantee-paid`), and **Always free**. No plans, no Pay, no clauses, and no reply promise.
+- **Planned, not built:** in the last 7 days the banner adds "Free Plus ends in {n} days", alongside an in-app
+  reminder (owner decision I-Q2; design in `docs/billing/plan-terms.md`).
 
 ### I4 Plus: not on sale
 

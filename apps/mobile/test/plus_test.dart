@@ -95,6 +95,12 @@ void main() {
     expect(find.text('Plus is free for everyone until Mar 31, 2027'), findsOneWidget);
     expect(find.text('What you have now'), findsOneWidget);
     expect(find.byKey(const Key('plan-terms')), findsNothing);
+    // Owner decision I-Q1: free Plus shows the suggestions, and says the reply guarantee comes with paid plans.
+    await tester.ensureVisible(find.byKey(const Key('plan-guarantee-paid')));
+    expect(find.text('25 suggestions a day'), findsOneWidget);
+    expect(find.text('The reply guarantee comes with paid plans.'), findsOneWidget);
+    expect(find.textContaining('Reply guarantee:'), findsNothing);
+    expect(find.byKey(const Key('plan-promise')), findsNothing);
   });
 
   testWidgets('without an end date the pilot banner says "during the pilot"', (tester) async {

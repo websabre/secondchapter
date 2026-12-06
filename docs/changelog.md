@@ -1,5 +1,11 @@
 # Changelog
 
+## Mobile: free Plus says the reply guarantee comes with paid plans (2026-12-06)
+
+- During the pilot, What you have now shows "25 suggestions a day" and "The reply guarantee comes with paid plans."
+  The reply promise and its clause appear only with paid plans (owner decision I-Q1). Test in `plus_test.dart`;
+  pilot goldens updated.
+
 ## API: no reply guarantee with free Plus (2026-12-06)
 
 - While Plus is free for everyone, `GET /v1/billing/plans` leaves `reply_guarantee` out of each plan's `unlocks`. No

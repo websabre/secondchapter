@@ -85,9 +85,11 @@ Built and waiting for the owner's review: `screens/I-plus.md`, with screens in `
 (Razorpay through the swappable `PaymentLauncher`; Play Billing later) and decision 3 (`pilotEndsAt`, API commit
 1816248). No dependency.
 
-- **I-Q1, the reply guarantee during the pilot.** "What you have now" lists the server's unlocks, including the reply
-  guarantee, which promises a free period or a refund to people paying nothing. Kept as the server sends it, because
-  the slice is presentation only. Options: (a) leave it out of the unlocks while the pilot is on (a small API change);
-  (b) keep it as it is.
-- **I-Q2, the pilot end date.** `FEATURE_FREE_PLUS_UNTIL` is empty until you choose the pilot length. Until then the
-  banner says "during the pilot".
+- **I-Q1, decided 2026-12-06:** no reply guarantee while free Plus is on. The API leaves it out unless the member is
+  on a paid plan (8c58043); the pilot screen shows the 25 daily suggestions and "The reply guarantee comes with paid
+  plans."
+- **I-Q2, decided 2026-12-06:** the pilot runs 8 weeks from the first real members, set by `FEATURE_FREE_PLUS_UNTIL`
+  once the launch date is known; there's no date in code, and no date on the banner until it is set. A reminder 7
+  days before the end is designed in `docs/billing/plan-terms.md`, to be built before launch.
+
+Approved by the owner with these decisions ("then go ahead with slice J"), 2026-12-06.

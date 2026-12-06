@@ -134,12 +134,15 @@ class FakeApi {
   int termsVersion = 1;
   final checkoutTermsVersions = <Object?>[];
 
-  Map<String, dynamic> planScreen() => {
+  Map<String, dynamic> planScreen() {
+    // As the API: free Plus carries no reply guarantee unless the member is on a plan they paid for.
+    final unlocks = freePlusForAll && currentPlan == null ? ['daily_suggestions_25'] : ['daily_suggestions_25', 'reply_guarantee'];
+    return {
         'available': plansAvailable,
         'liveMatchingProfiles': liveMatching,
         'plans': [
-          {'code': 'plus_month', 'days': 30, 'recurring': true, 'pricePaise': 39900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
-          {'code': 'plus_week', 'days': 7, 'recurring': false, 'pricePaise': 9900, 'currency': 'INR', 'unlocks': ['daily_suggestions_25', 'reply_guarantee']},
+          {'code': 'plus_month', 'days': 30, 'recurring': true, 'pricePaise': 39900, 'currency': 'INR', 'unlocks': unlocks},
+          {'code': 'plus_week', 'days': 7, 'recurring': false, 'pricePaise': 9900, 'currency': 'INR', 'unlocks': unlocks},
         ],
         'alwaysFree': ['chat_with_matches', 'likes', 'requests_tracker', 'reveal_ladder', 'daily_suggestions_10'],
         'current': currentPlan,
@@ -150,7 +153,9 @@ class FakeApi {
         'replyGuaranteeMinContacts': 3,
         'renewalReminderDays': 3,
         'pilotEndsAt': pilotEndsAt,
+        'replyGuaranteeOnPaidPlans': true,
       };
+  }
 
   // Matching (M5)
   final todayCards = <Map<String, dynamic>>[];

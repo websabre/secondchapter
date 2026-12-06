@@ -1030,5 +1030,6 @@
   "planFreeUntilTitle": "Plus is free for everyone until {date}",
   "@planFreeUntilTitle": {"placeholders": {"date": {"type": "String"}}},
   "planWhatYouHave": "What you have now",
-  "planUnverifiedBody": "Until then no one is shown to you, so Plus adds nothing yet."
+  "planUnverifiedBody": "Until then no one is shown to you, so Plus adds nothing yet.",
+  "planGuaranteePaidOnly": "The reply guarantee comes with paid plans."
 }

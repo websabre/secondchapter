@@ -294,6 +294,8 @@ class _PlanScreenState extends State<PlanScreen> {
           if (pilot && current == null) ...[
             SectionHeading(title: l10n.planWhatYouHave),
             _checks((_plans.firstOrNull?['unlocks'] as List?)?.cast<String>() ?? const [], l10n),
+            // Free Plus carries no reply guarantee (owner decision I-Q1); say where it comes from instead.
+            if (s['replyGuaranteeOnPaidPlans'] == true) IconLine(key: const Key('plan-guarantee-paid'), icon: Icons.info_outline, text: l10n.planGuaranteePaidOnly),
           ],
           if (selling) ..._choose(l10n, s),
           if (current != null) ...[

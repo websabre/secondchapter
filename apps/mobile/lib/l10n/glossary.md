@@ -139,7 +139,7 @@ Slice H (Me and settings):
 Slice I (Plus):
 - `plusTitle`, `plusBody`, `planWhatPlusAdds`, `planChooseTitle`, `planMonthNote`, `planWeekNote`
 - `planPromiseTitle`, `planPromise1`, `planPromise2`, `planPromise3`
-- `planStopHelp`, `planHelpButton`, `planFreeUntilTitle`, `planWhatYouHave`, `planUnverifiedBody`
+- `planStopHelp`, `planHelpButton`, `planFreeUntilTitle`, `planWhatYouHave`, `planUnverifiedBody`, `planGuaranteePaidOnly`
 - no longer used on the plan screen: `planTitle`, `planUnlocks`, `planRecurring`, `planOneOff` (the screen uses `plusTitle`, `planWhatPlusAdds` and the card notes). Left in the ARB files until the clean-up pass
 
 Each slice adds its own new keys to this list.
