@@ -12,6 +12,7 @@ using SecondChapter.Domain.Auditing;
 using SecondChapter.Domain.Billing;
 using SecondChapter.Domain.Matching;
 using SecondChapter.Infrastructure.Billing;
+using SecondChapter.Infrastructure.Billing.Apple;
 using SecondChapter.Infrastructure.Persistence;
 
 namespace SecondChapter.Api.Features.Billing;
@@ -31,6 +32,7 @@ public static class BillingEndpoints
             .WithSummary("Checkout callback; the signature is checked on the server.").Produces<PlanScreen>();
         member.MapPost("/cancel", CancelAsync).WithName("CancelPlan").WithSummary("One tap: stops renewal; paid days stay.").Produces<PlanScreen>();
         g.MapPost("/webhook", WebhookAsync).WithName("RazorpayWebhook").ExcludeFromDescription().DisableAntiforgery();
+        g.MapAppleBilling();
 
         var admin = app.MapGroup("/admin/v1/billing").AddEndpointFilter<InternalOnlyFilter>().ExcludeFromDescription();
         admin.MapGet("/payments", PaymentsAsync).RequireStaff(StaffRoles.Support, StaffRoles.Admin);
@@ -40,12 +42,19 @@ public static class BillingEndpoints
         return app;
     }
 
-    /// <summary>Prices include GST (<see cref="PlanScreen.PricesIncludeGst"/>).</summary>
-    public sealed record PlanView(string Code, int Days, bool Recurring, long PricePaise, string Currency, IReadOnlyList<string> Unlocks);
+    /// <summary>
+    /// Prices include GST (<see cref="PlanScreen.PricesIncludeGst"/>). <c>AppleProductId</c>: the App Store product the iOS
+    /// app sells this plan as (null while Apple purchase is off); on iOS the app shows Apple's own price for it.
+    /// </summary>
+    public sealed record PlanView(string Code, int Days, bool Recurring, long PricePaise, string Currency, IReadOnlyList<string> Unlocks,
+        string? AppleProductId);
 
-    /// <summary>NextRenewalAt and NextRenewalPaise are set only while the plan renews automatically.</summary>
+    /// <summary>
+    /// NextRenewalAt and NextRenewalPaise are set only while the plan renews automatically. <c>Store</c> is "razorpay" or
+    /// "app_store": an App Store plan is cancelled in Apple's subscription settings, not with <c>/cancel</c>.
+    /// </summary>
     public sealed record CurrentPlan(Guid Id, string PlanCode, string Status, bool AutoRenew, DateTimeOffset StartedAt, DateTimeOffset EndsAt,
-        DateTimeOffset? NextRenewalAt, long? NextRenewalPaise);
+        DateTimeOffset? NextRenewalAt, long? NextRenewalPaise, string Store);
 
     /// <summary>
     /// Everything the member needs before paying (FR-80). The app renders the terms from these values, so the clauses always
@@ -61,9 +70,14 @@ public static class BillingEndpoints
     public sealed record CheckoutRequest(string? Plan, int? TermsVersion);
     public sealed record CheckoutView(Guid PaymentId, string KeyId, string? OrderId, string? SubscriptionId, long AmountPaise, string Currency, string PlanCode);
     public sealed record ConfirmRequest(Guid PaymentId, string? GatewayPaymentId, string? Signature);
-    /// <summary>MemberId is null for a record kept for accounting after the account was deleted.</summary>
+    /// <summary>
+    /// MemberId is null for a record kept for accounting after the account was deleted. Store is "razorpay" or "app_store";
+    /// StoreEnvironment is "Sandbox" for TestFlight and App Review purchases (no money moved).
+    /// </summary>
     public sealed record AdminPayment(Guid Id, Guid? MemberId, string PlanCode, long AmountPaise, long RefundedPaise, string Status, string? GatewayPaymentId,
-        DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid? SubscriptionId);
+        DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid? SubscriptionId, string Store, string? StoreEnvironment);
+
+    public static string StoreName(PaymentStore store) => store == PaymentStore.AppStore ? "app_store" : "razorpay";
     public sealed record RefundRequest(long? AmountPaise, string? Reason);
     public sealed record ExtendRequest(int Days, string? Reason);
     /// <summary>SuggestedExtensionDays: the policy remedy, one more period of the same plan (docs/billing/plan-terms.md).</summary>
@@ -74,8 +88,8 @@ public static class BillingEndpoints
     private static IReadOnlyList<string> Unlocks(FeatureFlags f) =>
         [.. f.ExtraSuggestions ? new[] { $"daily_suggestions_{f.PlusDailySuggestions}" } : [], .. f.ReplyGuarantee ? new[] { "reply_guarantee" } : []];
 
-    private static async Task<PlanScreen> ScreenAsync(Guid memberId, AppDbContext db, DiscoveryService discovery, IOptions<BillingOptions> billing,
-        IOptions<FeatureFlags> flags, TimeProvider clock, CancellationToken ct)
+    public static async Task<PlanScreen> ScreenForAsync(Guid memberId, AppDbContext db, DiscoveryService discovery, IOptions<BillingOptions> billing,
+        IOptions<FeatureFlags> flags, IOptions<AppleStoreOptions> apple, TimeProvider clock, CancellationToken ct)
     {
         var f = flags.Value;
         var me = await db.Members.SingleAsync(m => m.Id == memberId, ct);
@@ -89,11 +103,13 @@ public static class BillingEndpoints
         var unlocks = pilot && current is null ? Unlocks(f).Where(u => u != "reply_guarantee").ToList() : Unlocks(f);
         return new PlanScreen(
             f.PaidPlans && !f.FreePlusForAll && unlocks.Count > 0,
-            o.Plans().Select(p => new PlanView(p.Code, p.Days, p.Recurring, p.PricePaise, "INR", unlocks)).ToList(),
+            o.Plans().Select(p => new PlanView(p.Code, p.Days, p.Recurring, p.PricePaise, "INR", unlocks,
+                apple.Value.Enabled ? apple.Value.ProductFor(p.Code) : null)).ToList(),
             await discovery.IsClearToMatchAsync(memberId, ct) ? await discovery.LiveMatchingCountAsync(me, ct) : 0,
             ["chat_with_matches", "likes", "requests_tracker", "reveal_ladder", $"daily_suggestions_{f.FreeDailySuggestions}"],
             current is null ? null : new CurrentPlan(current.Id, current.PlanCode, SecondChapter.Api.Features.Profile.ProfileProjection.Snake(current.Status), current.AutoRenew,
-                current.StartedAt, current.EndsAt, renews ? current.EndsAt : null, renews ? o.Find(current.PlanCode)?.PricePaise : null),
+                current.StartedAt, current.EndsAt, renews ? current.EndsAt : null,
+                renews && current.Store == PaymentStore.Razorpay ? o.Find(current.PlanCode)?.PricePaise : null, StoreName(current.Store)),
             pilot,
             PricesIncludeGst: true,
             o.TermsVersion,
@@ -105,8 +121,8 @@ public static class BillingEndpoints
     }
 
     private static async Task<IResult> PlansAsync(HttpContext http, AppDbContext db, DiscoveryService discovery, IOptions<BillingOptions> billing,
-        IOptions<FeatureFlags> flags, TimeProvider clock, CancellationToken ct) =>
-        TypedResults.Ok(await ScreenAsync(CurrentMember.From(http).Id, db, discovery, billing, flags, clock, ct));
+        IOptions<FeatureFlags> flags, IOptions<AppleStoreOptions> apple, TimeProvider clock, CancellationToken ct) =>
+        TypedResults.Ok(await ScreenForAsync(CurrentMember.From(http).Id, db, discovery, billing, flags, apple, clock, ct));
 
     private static async Task<IResult> CheckoutAsync(CheckoutRequest r, HttpContext http, AppDbContext db, IPaymentGateway gateway,
         IOptions<BillingOptions> billing, IOptions<FeatureFlags> flags, TimeProvider clock, CancellationToken ct)
@@ -158,7 +174,8 @@ public static class BillingEndpoints
     }
 
     private static async Task<IResult> ConfirmAsync(ConfirmRequest r, HttpContext http, AppDbContext db, IPaymentGateway gateway, BillingService billingService,
-        DiscoveryService discovery, IOptions<BillingOptions> billing, IOptions<FeatureFlags> flags, TimeProvider clock, CancellationToken ct)
+        DiscoveryService discovery, IOptions<BillingOptions> billing, IOptions<FeatureFlags> flags, IOptions<AppleStoreOptions> apple, TimeProvider clock,
+        CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var payment = await db.Payments.SingleOrDefaultAsync(p => p.Id == r.PaymentId && p.MemberId == me.Id, ct);
@@ -173,15 +190,18 @@ public static class BillingEndpoints
         }
 
         await billingService.ActivateAsync(payment, r.GatewayPaymentId, ct);
-        return TypedResults.Ok(await ScreenAsync(me.Id, db, discovery, billing, flags, clock, ct));
+        return TypedResults.Ok(await ScreenForAsync(me.Id, db, discovery, billing, flags, apple, clock, ct));
     }
 
+    /// <remarks>Razorpay plans only. An App Store plan is cancelled in Apple's settings; Apple then tells this server.</remarks>
     private static async Task<IResult> CancelAsync(HttpContext http, AppDbContext db, IPaymentGateway gateway, DiscoveryService discovery,
-        IOptions<BillingOptions> billing, IOptions<FeatureFlags> flags, IAuditWriter audit, TimeProvider clock, CancellationToken ct)
+        IOptions<BillingOptions> billing, IOptions<FeatureFlags> flags, IOptions<AppleStoreOptions> apple, IAuditWriter audit, TimeProvider clock,
+        CancellationToken ct)
     {
         var me = CurrentMember.From(http);
         var now = clock.GetUtcNow();
-        foreach (var s in await db.Subscriptions.Where(s => s.MemberId == me.Id && s.Status == SubscriptionStatus.Active).ToListAsync(ct))
+        foreach (var s in await db.Subscriptions.Where(s => s.MemberId == me.Id && s.Status == SubscriptionStatus.Active && s.Store == PaymentStore.Razorpay)
+            .ToListAsync(ct))
         {
             if (s.GatewaySubscriptionId is { } gid)
             {
@@ -193,7 +213,7 @@ public static class BillingEndpoints
 
         await db.SaveChangesAsync(ct);
         await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{me.Id}", "billing.cancelled", now, $"member:{me.Id}"), cancellationToken: ct);
-        return TypedResults.Ok(await ScreenAsync(me.Id, db, discovery, billing, flags, clock, ct));
+        return TypedResults.Ok(await ScreenForAsync(me.Id, db, discovery, billing, flags, apple, clock, ct));
     }
 
     private static async Task<IResult> WebhookAsync(HttpContext http, AppDbContext db, IPaymentGateway gateway, BillingService billingService,
@@ -272,7 +292,8 @@ public static class BillingEndpoints
         var subs = await db.Subscriptions.AsNoTracking().Where(s => s.LastPaymentId != null && ids.Contains(s.LastPaymentId.Value))
             .ToDictionaryAsync(s => s.LastPaymentId!.Value, s => s.Id, ct);
         return TypedResults.Ok(new PagedList<AdminPayment>(rows.Select(p => new AdminPayment(p.Id, p.MemberId, p.PlanCode, p.AmountPaise, p.RefundedPaise,
-            SecondChapter.Api.Features.Profile.ProfileProjection.Snake(p.Status), p.GatewayPaymentId, p.CreatedAt, p.PaidAt, subs.TryGetValue(p.Id, out var sid) ? sid : null)).ToList(),
+            SecondChapter.Api.Features.Profile.ProfileProjection.Snake(p.Status), p.GatewayPaymentId, p.CreatedAt, p.PaidAt, subs.TryGetValue(p.Id, out var sid) ? sid : null,
+            StoreName(p.Store), p.StoreEnvironment)).ToList(),
             paging.Page, paging.PageSize, total));
     }
 
@@ -284,6 +305,13 @@ public static class BillingEndpoints
         if (payment?.GatewayPaymentId is null)
         {
             return ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound, "Not found.");
+        }
+
+        if (payment.Store == PaymentStore.AppStore)
+        {
+            // Apple is the seller for App Store purchases: only Apple can refund them. Staff can still add days (extend).
+            return ApiErrors.Problem(StatusCodes.Status409Conflict, "refund_by_apple",
+                "Apple refunds App Store purchases. The member asks Apple at reportaproblem.apple.com; this record updates when Apple refunds.");
         }
 
         var amount = r.AmountPaise ?? payment.AmountPaise - payment.RefundedPaise;

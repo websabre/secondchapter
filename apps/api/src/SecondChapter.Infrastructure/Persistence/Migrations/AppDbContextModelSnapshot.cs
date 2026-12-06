@@ -301,6 +301,19 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("Store")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Razorpay")
+                        .HasColumnName("store");
+
+                    b.Property<string>("StoreEnvironment")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("store_environment");
+
                     b.Property<int>("TermsVersion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -406,8 +419,19 @@ namespace SecondChapter.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("Store")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Razorpay")
+                        .HasColumnName("store");
+
                     b.HasKey("Id")
                         .HasName("pk_subscriptions");
+
+                    b.HasIndex("GatewaySubscriptionId")
+                        .HasDatabaseName("ix_subscriptions_gateway_subscription_id");
 
                     b.HasIndex("MemberId", "Status")
                         .HasDatabaseName("ix_subscriptions_member_id_status");

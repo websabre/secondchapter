@@ -141,6 +141,7 @@ builder.Services.AddHealthChecks()
 builder.Services.AddScoped<SecondChapter.Api.Features.Matching.DiscoveryService>();
 builder.Services.AddScoped<SecondChapter.Api.Features.Messaging.NotificationService>();
 builder.Services.AddScoped<SecondChapter.Api.Features.Billing.BillingService>();
+builder.Services.AddScoped<SecondChapter.Api.Features.Billing.AppleBillingService>();
 SecondChapter.Infrastructure.Billing.BillingRegistration.AddBilling(builder.Services, builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<SecondChapter.Api.Features.Messaging.IPushSender, SecondChapter.Api.Features.Messaging.NoPushSender>();
 

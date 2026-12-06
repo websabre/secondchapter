@@ -19,6 +19,11 @@
     <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Apple Root CA - G3 (apple.com/certificateauthority); its SHA-256 is checked in AppleSignedData. -->
+    <EmbeddedResource Include="Billing\Apple\AppleRootCA-G3.cer" LogicalName="AppleRootCA-G3.cer" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

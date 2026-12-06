@@ -2253,6 +2253,37 @@
         }
       }
     },
+    "/v1/billing/apple/verify": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "iOS: records a StoreKit 2 purchase (or a restored one) after checking Apple\u0027s signature. Safe to repeat.",
+        "operationId": "AppleVerifyPurchase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/feedback/prompt": {
       "get": {
         "tags": [
@@ -2378,6 +2409,30 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AppleVerifyRequest": {
+        "required": [
+          "signedTransaction",
+          "termsVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "signedTransaction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "termsVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -2696,7 +2751,8 @@
           "startedAt",
           "endsAt",
           "nextRenewalAt",
-          "nextRenewalPaise"
+          "nextRenewalPaise",
+          "store"
         ],
         "type": "object",
         "properties": {
@@ -2736,6 +2792,9 @@
               "string"
             ],
             "format": "int64"
+          },
+          "store": {
+            "type": "string"
           }
         }
       },
@@ -4379,7 +4438,8 @@
           "recurring",
           "pricePaise",
           "currency",
-          "unlocks"
+          "unlocks",
+          "appleProductId"
         ],
         "type": "object",
         "properties": {
@@ -4413,6 +4473,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "appleProductId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

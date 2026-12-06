@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- One Apple test signer for the unit and API tests. -->
+    <Compile Include="..\SecondChapter.UnitTests\Billing\AppleTestSigner.cs" Link="Billing\AppleTestSigner.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\SecondChapter.Api\SecondChapter.Api.csproj" />
   </ItemGroup>
 

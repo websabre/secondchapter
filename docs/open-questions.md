@@ -35,6 +35,11 @@ See `docs/ios.md`.
       review-only phone number, set by an environment variable, with a fixed code, accepted only in production,
       rate-limited, audited, and turned off after review. This is an exception to the OTP rules, so it needs the
       owner's approval.
+- [ ] **Accounting for App Store sales (CA):** Apple is the seller for App Store purchases and pays us its
+      proceeds. Payments are recorded with the member's price (0 in the sandbox) and kept like Razorpay records.
+      Confirm with the CA how GST and the retention rule apply to them. TODO(CA).
+- [ ] **Terms version for iOS (iOS-3):** the iPhone rows in `docs/billing/plan-terms.md` (Apple cancels and refunds)
+      will show on the iOS plan screen. Decide whether that raises `BILLING_TERMS_VERSION` for everyone.
 - [ ] **Reply-guarantee extension for Apple subscribers:** Apple controls the renewal date; an extension uses
       Apple's renewal-date extension API (App Store Server API key needed). Handled manually in the pilot.
 - [ ] **iOS screenshot blocking:** iOS has no public API to block a screenshot. Built: the photo screens are hidden

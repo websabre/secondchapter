@@ -46,6 +46,25 @@ public class BillingPageTests(AdminFixture fx)
     }
 
     [Fact]
+    public async Task App_store_payments_show_the_store_and_no_refund_button()
+    {
+        var payment = Guid.NewGuid();
+        fx.Api.Json("GET admin/v1/billing/payments", new
+        {
+            items = new[] { new { id = payment, memberId = Guid.NewGuid(), planCode = "plus_month", amountPaise = 0L, refundedPaise = 0L, status = "paid",
+                gatewayPaymentId = "2000000123", createdAt = DateTimeOffset.UtcNow, paidAt = DateTimeOffset.UtcNow, subscriptionId = Guid.NewGuid(),
+                store = "app_store", storeEnvironment = "Sandbox" } },
+            page = 1, pageSize = 50, total = 1,
+        });
+        fx.Api.Json("GET admin/v1/billing/reply-guarantee", Array.Empty<object>());
+        var (client, _) = await fx.SignedInAsync(StaffRoles.Admin);
+        var html = WebUtility.HtmlDecode(await (await client.GetAsync("/billing")).Content.ReadAsStringAsync());
+        Assert.Contains("App Store (test, no money)", html);
+        Assert.Contains("data-testid=\"refund-by-apple\"", html);
+        Assert.DoesNotContain("data-testid=\"refund\"", html);
+    }
+
+    [Fact]
     public async Task Support_can_extend_but_sees_no_refund_button()
     {
         var (_, sub) = Arrange();

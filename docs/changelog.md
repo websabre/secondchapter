@@ -1,5 +1,25 @@
 # Changelog
 
+## iOS-2: Apple in-app purchase on the API (2026-12-06)
+
+- **New:** `POST /v1/billing/apple/verify` (member) records a StoreKit 2 purchase or a restored one, and
+  `POST /v1/billing/apple/notifications` (Apple's server notifications, version 2) handles renewals, renewal on or
+  off, expiry, refunds and revocations. Each is checked against Apple's certificate chain: Apple Root CA - G3,
+  bundled and pinned by fingerprint. Each transaction and each notification is applied once. A purchase made for
+  another account is refused. Sandbox purchases (TestFlight, App Review) record no money.
+- **Contract (additive):** `appleProductId` on each plan; `store` (`razorpay` or `app_store`) on the current plan.
+  Admin payments gain `store` and `storeEnvironment`.
+- **Fixes for Apple plans:** one-tap cancel, admin refunds and account deletion leave App Store plans alone, since
+  only Apple can cancel or refund them. Deleting an account with an Apple plan now completes instead of retrying.
+  The admin console shows "App Store" and no refund button for those payments.
+- **Migration** `AppleInAppPurchase` (additive): `store` on payments and subscriptions, `store_environment` on
+  payments, and an index on `subscriptions.gateway_subscription_id`. It applies on a clean database and from
+  `StaffManagement`.
+- **Config:** `APPLE_IAP_ENABLED` (off), `APPLE_BUNDLE_ID`, `APPLE_ACCEPT_SANDBOX`, `APPLE_PRODUCT_PLUS_*`. Docs:
+  `docs/billing/apple-iap.md`, plus the "On iPhone" section of `docs/billing/plan-terms.md`.
+- **Tests:** 20 unit (signature, chain, markers, tampering, amounts, domain rules) and 12 API tests. In total:
+  unit 195, API 170 and admin 48, all passing.
+
 ## iOS-1: the app runs on iPhone (2026-12-06)
 
 - **Scope change (owner):** iOS is in the MVP, through TestFlight, with Apple in-app purchase for Plus. CLAUDE.md,

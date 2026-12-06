@@ -201,6 +201,7 @@ different values from staging**. Generate random secrets with `openssl rand -bas
 | Chat at rest | `MESSAGES_KEY_M1` | |
 | Support | `SUPPORT_RESPONSE_HOURS=24`, `SUPPORT_ESCALATION_OWNER_STAFF_ID` | Staff ID after the admin creates staff |
 | Billing | `BILLING_GATEWAY=razorpay`, `RAZORPAY_*`, `PLUS_*_PRICE_PAISE`, `BILLING_TERMS_VERSION` | Live keys only in production |
+| Apple purchase (iOS) | `APPLE_IAP_ENABLED`, `APPLE_BUNDLE_ID`, `APPLE_ACCEPT_SANDBOX`, `APPLE_PRODUCT_PLUS_*` | No secret: Apple's signature is checked against Apple's root, bundled. In App Store Connect, set the server notification URL (version 2) to `https://<api>/v1/billing/apple/notifications` (`docs/billing/apple-iap.md`) |
 | Pilot flags | `FEATURE_PAID_PLANS=false`, `FEATURE_FREE_PLUS_FOR_ALL=true`, `FEATURE_FREE_PLUS_UNTIL` | Set the end date 8 weeks after the first real members join (I-Q2) |
 | App control | `APP_MIN_VERSION`, `APP_MAINTENANCE`, `APP_MAINTENANCE_UNTIL` | `docs/deploy.md`, "Maintenance and forcing an update" |
 | Backups | `BACKUP_AGE_RECIPIENT`, `BACKUP_CRON`, `BACKUP_KEEP_DAYS`, `BACKUP_RCLONE_REMOTE`, `BACKUP_S3_*` | The `age` private key stays offline |

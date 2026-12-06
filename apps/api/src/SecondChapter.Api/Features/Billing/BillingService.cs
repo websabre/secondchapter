@@ -15,7 +15,8 @@ namespace SecondChapter.Api.Features.Billing;
 /// </summary>
 public sealed class BillingService(AppDbContext db, IOptions<BillingOptions> options, IAuditWriter audit, TimeProvider clock, IFunnel funnel, IOpsCounters counters)
 {
-    public async Task<bool> ActivateAsync(Payment payment, string gatewayPaymentId, CancellationToken ct)
+    /// <param name="storeEndsAt">App Store: Apple's end date for this period (null for Razorpay and for a week pass).</param>
+    public async Task<bool> ActivateAsync(Payment payment, string gatewayPaymentId, CancellationToken ct, DateTimeOffset? storeEndsAt = null)
     {
         var now = clock.GetUtcNow();
         if (!payment.MarkPaid(gatewayPaymentId, now))
@@ -37,16 +38,16 @@ public sealed class BillingService(AppDbContext db, IOptions<BillingOptions> opt
             && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Cancelled)).OrderByDescending(s => s.EndsAt).FirstOrDefaultAsync(ct);
         if (current is not null && current.PlanCode == plan.Code && plan.Recurring && current.GatewaySubscriptionId == payment.GatewaySubscriptionId)
         {
-            current.Renew(plan, payment.Id, now);
+            current.Renew(plan, payment.Id, now, storeEndsAt);
         }
         else
         {
-            db.Subscriptions.Add(Subscription.Start(memberId, plan, payment.Id, payment.GatewaySubscriptionId, now));
+            db.Subscriptions.Add(Subscription.Start(memberId, plan, payment.Id, payment.GatewaySubscriptionId, now, payment.Store, storeEndsAt));
         }
 
         await db.SaveChangesAsync(ct);
         await audit.AppendAsync(AuditLogEntry.Create(AuditActorType.Member, $"member:{memberId}", "billing.paid", now, $"payment:{payment.Id}",
-            $"plan={plan.Code};paise={payment.AmountPaise}"), cancellationToken: ct);
+            $"plan={plan.Code};paise={payment.AmountPaise};store={(payment.Store == PaymentStore.AppStore ? "app_store" : "razorpay")}"), cancellationToken: ct);
         await counters.IncrementAsync(OpsCounterNames.PaymentPaid);
         if (await db.Payments.CountAsync(p => p.MemberId == memberId && p.PaidAt != null, ct) == 1)
         {

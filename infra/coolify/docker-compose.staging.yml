@@ -94,6 +94,11 @@ services:
       Billing__PlusMonthPricePaise: ${PLUS_MONTH_PRICE_PAISE:-39900}
       Billing__PlusWeekPricePaise: ${PLUS_WEEK_PRICE_PAISE:-9900}
       Billing__TermsVersion: ${BILLING_TERMS_VERSION:-1}
+      AppleStore__Enabled: ${APPLE_IAP_ENABLED:-false}
+      AppleStore__BundleId: ${APPLE_BUNDLE_ID:-com.secondchapter.app}
+      AppleStore__AcceptSandbox: ${APPLE_ACCEPT_SANDBOX:-true}
+      AppleStore__Products__plus_month: ${APPLE_PRODUCT_PLUS_MONTH:-}
+      AppleStore__Products__plus_week: ${APPLE_PRODUCT_PLUS_WEEK:-}
       Features__PaidPlans: ${FEATURE_PAID_PLANS:-false}
       Features__FreePlusForAll: ${FEATURE_FREE_PLUS_FOR_ALL:-false}
       Features__FreePlusUntil: ${FEATURE_FREE_PLUS_UNTIL:-}

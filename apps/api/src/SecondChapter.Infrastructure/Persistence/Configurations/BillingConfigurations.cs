@@ -26,6 +26,8 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.FailureReason).HasMaxLength(100);
         b.Property(x => x.TermsVersion).HasDefaultValue(1);
+        b.Property(x => x.Store).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PaymentStore.Razorpay).HasSentinel(PaymentStore.Razorpay);
+        b.Property(x => x.StoreEnvironment).HasMaxLength(20);
     }
 }
 
@@ -40,6 +42,8 @@ internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subsc
         b.Property(x => x.PlanCode).HasMaxLength(30);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.GatewaySubscriptionId).HasMaxLength(64);
+        b.HasIndex(x => x.GatewaySubscriptionId); // App Store notifications find the plan by original transaction id
+        b.Property(x => x.Store).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PaymentStore.Razorpay).HasSentinel(PaymentStore.Razorpay);
         b.HasIndex(x => new { x.MemberId, x.Status });
         b.HasIndex(x => new { x.Status, x.EndsAt });
     }

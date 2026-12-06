@@ -220,7 +220,9 @@ public sealed class FakePaymentGateway(IOptions<BillingOptions> options) : IPaym
 
 /// <summary>
 /// Account deletion (FR-70): stop every automatic renewal at the gateway before our records go, so a deleted member is
-/// never charged again. Runs first in <see cref="Jobs.MemberDeletionJob"/>; if the gateway cannot be reached the job fails
+/// never charged again by Razorpay. An App Store subscription cannot be cancelled by the server: only the member can,
+/// in Apple's settings, and the iOS app says so before deletion. If Apple renews it afterwards, the payment is recorded
+/// detached (BillingService, "billing.paid_after_deletion") and Apple handles any refund. Runs first in <see cref="Jobs.MemberDeletionJob"/>; if the gateway cannot be reached the job fails
 /// and the hourly sweep retries it (and the failed-job alert fires), still well inside 24 hours.
 /// </summary>
 internal sealed class BillingMemberEraser(AppDbContext db, IPaymentGateway gateway, TimeProvider clock, ILogger<BillingMemberEraser> logger)
@@ -229,7 +231,7 @@ internal sealed class BillingMemberEraser(AppDbContext db, IPaymentGateway gatew
     public async Task EraseAsync(Guid memberId, CancellationToken cancellationToken)
     {
         var renewing = await db.Subscriptions
-            .Where(s => s.MemberId == memberId && s.Status == SubscriptionStatus.Active && s.GatewaySubscriptionId != null)
+            .Where(s => s.MemberId == memberId && s.Status == SubscriptionStatus.Active && s.GatewaySubscriptionId != null && s.Store == PaymentStore.Razorpay)
             .ToListAsync(cancellationToken);
         foreach (var s in renewing)
         {
@@ -268,6 +270,15 @@ public static class BillingRegistration
         }
 
         services.AddScoped<Jobs.IMemberDataEraser, BillingMemberEraser>();
+
+        services.Configure<Apple.AppleStoreOptions>(configuration.GetSection(Apple.AppleStoreOptions.SectionName));
+        var apple = configuration.GetSection(Apple.AppleStoreOptions.SectionName).Get<Apple.AppleStoreOptions>() ?? new Apple.AppleStoreOptions();
+        if (apple.Enabled && o.Plans().All(p => apple.ProductFor(p.Code) is null))
+        {
+            throw new InvalidOperationException("AppleStore:Enabled needs at least one AppleStore:Products entry.");
+        }
+
+        services.AddSingleton<Apple.AppleSignedData>();
         return services;
     }
 }

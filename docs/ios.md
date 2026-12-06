@@ -8,8 +8,8 @@ purchase for Plus. It is the same Flutter app as Android (`apps/mobile`); only t
 | Slice | What | Status |
 | --- | --- | --- |
 | iOS-1 | iOS project, permissions, protected photo screens, runs on the simulator | Done |
-| iOS-2 | API: Apple in-app purchase (verify the signed transaction; Apple's server notifications) | Next |
-| iOS-3 | App: Apple in-app purchase on the plan screen, restore purchases, manage subscription | Planned |
+| iOS-2 | API: Apple in-app purchase (verify the signed transaction; Apple's server notifications). See `billing/apple-iap.md` | Done |
+| iOS-3 | App: Apple in-app purchase on the plan screen, restore purchases, manage subscription, delete dialog note | Next |
 | iOS-4 | Signing, CI build, App Store Connect listing, privacy label, app icon (same final artwork as Android, still a placeholder), TestFlight | Needs the Apple account |
 
 **Before any TestFlight build:** iOS-3 must be in. Until then the iOS plan screen would offer Razorpay, which Apple
@@ -61,7 +61,7 @@ flutter test integration_test/sign_in_e2e_test.dart -d "iPhone 17 Pro" \
 
 A debug build installed by hand quits at launch: Flutter debug builds need `flutter run` attached.
 
-## Apple in-app purchase (iOS-2 and iOS-3, planned)
+## Apple in-app purchase (API built in iOS-2; app in iOS-3)
 
 - The app buys with StoreKit 2 through the `in_app_purchase` plugin (Flutter team, BSD-3). Each purchase carries
   `appAccountToken` = the member's ID, so a purchase cannot be moved to another account.

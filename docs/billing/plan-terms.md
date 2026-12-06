@@ -89,6 +89,22 @@ During the pilot every member gets Plus at no charge, whatever their gender (`FE
 - TODO(counsel): Consumer Protection (E-Commerce) Rules and RBI e-mandate rules. Check this table, and the 48-hour
   window, before payments go live.
 
+## On iPhone: bought through Apple (owner decision 2026-12-06)
+
+On iOS, Plus is bought with Apple's in-app purchase (Apple's rules for digital subscriptions). Apple is the seller, so
+some rules above work differently. Technical detail: `docs/billing/apple-iap.md`.
+
+| Topic | On iPhone |
+| --- | --- |
+| Price | Apple's price for the product in India, shown by Apple in the app. TODO(owner): App Store price points may not match ₹399 and ₹99 exactly |
+| Renewal reminder | Apple sends its own; the in-app reminder still runs on our side |
+| Stop renewal | One tap opens Apple's subscription settings, where the member stops it. Plus continues until the end of the period, as on Android |
+| Refunds | Only Apple can refund. The member asks Apple (reportaproblem.apple.com); our record updates when Apple refunds. Staff cannot refund an Apple purchase |
+| Reply guarantee | Staff add the free period (extension) as on Android. A refund instead means asking Apple |
+| Account deleted | The server cannot stop an Apple subscription. The app tells the member to stop it in Apple's settings before deleting. If Apple renews later, the payment is kept detached and Apple handles any refund |
+
+These rows will be shown on the iOS plan screen and delete dialog (slice iOS-3), which may raise the terms version.
+
 ## Reply guarantee
 
 **Promise (app text):** *If you contact at least 3 verified, active members in your first 14 days and none of them
