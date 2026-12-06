@@ -81,7 +81,7 @@ own commit (e685820).
 
 ## Slice I (Plus)
 
-Built and waiting for the owner's review: `screens/I-plus.md`, with screens in `screens/I/`. Includes decision 2
+Built: `screens/I-plus.md`, with screens in `screens/I/`. Includes decision 2
 (Razorpay through the swappable `PaymentLauncher`; Play Billing later) and decision 3 (`pilotEndsAt`, API commit
 1816248). No dependency.
 
