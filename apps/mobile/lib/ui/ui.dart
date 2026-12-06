@@ -11,6 +11,7 @@ export 'components/forms.dart';
 export 'components/inputs.dart';
 export 'components/page.dart';
 export 'components/profile.dart';
+export 'components/requests.dart';
 export 'components/scaled_icon.dart';
 export 'components/sheets.dart';
 export 'theme.dart';

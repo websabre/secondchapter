@@ -1,5 +1,19 @@
 # Changelog
 
+## Mobile slice F: Requests (2026-12-06)
+
+- **Each request is a card**: first letter, name, what it is in words ("Is interested in you", "Asks to share family
+  name and phone number", …), a status pill, and a dated history ("Today, 10:05", "1 Dec, 10:00"), with "Open
+  until {date}" while it is open. Guide: `docs/ui/screens/F-requests.md`.
+- **Answers say what they do**: "Yes, I'm interested too" or "Agree to share", then "No, thank you", which now asks
+  first and says what the other person sees. A line after each answer says what happened, with Open chat.
+- **States:** loading, error with Try again (before, the spinner never stopped), empty per tab with See
+  suggestions, and **Show more** for the next page (before, only the first 25 were shown). An already-answered
+  request says so instead of failing.
+- From a notification, Requests now has Back.
+- New components: `SegmentTabs`, `RequestCard`, `InitialAvatar` (shared with `ChatRow`). No API change.
+- 52 goldens and 13 accessibility checks. 10 new widget tests (`test/requests_test.dart`), 1 updated.
+
 ## API: Chats ordered by latest activity (2026-12-06)
 
 - `GET /v1/matches` now lists matches by most recent activity: the newest message, or when the match was made if

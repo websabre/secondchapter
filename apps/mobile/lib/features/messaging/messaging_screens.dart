@@ -9,7 +9,7 @@ import '../../services/api_client.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
 import '../matches/match_screens.dart';
-import '../matching/matching_screens.dart';
+import '../requests/requests_screen.dart';
 import '../profile/profile_screens.dart';
 import '../verification/verification_flow.dart';
 
@@ -173,7 +173,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final id = n['targetId'] as String;
     final Widget screen = switch (n['targetType']) {
       'match' => MatchScreen(matchId: id),
-      'request' => const RequestsScreen(),
+      'request' => RequestsScreen(onBack: () => nav.maybePop()),
       'verification' => const VerificationFlow(),
       'photo' => const PhotosScreen(),
       'report' => const MyReportsScreen(),

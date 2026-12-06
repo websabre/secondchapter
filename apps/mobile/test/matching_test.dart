@@ -34,7 +34,8 @@ void main() {
     await tester.pumpAndSettle();
     await tapKey(tester, 'nav-requests');
 
-    expect(find.text('Number request · Ravi'), findsOneWidget);
+    expect(find.text('Ravi'), findsOneWidget);
+    expect(find.text('Asks to share family name and phone number'), findsOneWidget);
     expect(find.text('Seen'), findsOneWidget);
     expect(find.textContaining('Sent '), findsOneWidget);
     await tapKey(tester, 'accept-r1');

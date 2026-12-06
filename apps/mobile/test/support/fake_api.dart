@@ -191,6 +191,15 @@ class FakeApi {
   Map<String, dynamic>? lastMessage;
   int unread = 0;
   int matchListFailures = 0;
+
+  /// Slice F: the requests list fails this many times; pages of this size; answering returns 409 invalid_state.
+  int requestListFailures = 0;
+  int requestPageSize = 25;
+  bool requestAlreadyAnswered = false;
+  final requestPagesAsked = <int>[];
+
+  /// When answering records `respondedAt`; null means now. Goldens fix it so the pixels don't change daily.
+  String? answerTime;
   bool matchEnded = false;
 
   // Chat, notifications, safety, support (M6)
@@ -305,10 +314,11 @@ class FakeApi {
       return http.Response('', 204);
     }
     if (request.method == 'POST' && seg.length == 4 && seg[1] == 'requests') {
+      if (requestAlreadyAnswered) return _problem(409, 'invalid_state');
       answered[seg[2]] = seg[3] == 'accept';
       final r = receivedRequests.firstWhere((x) => x['id'] == seg[2]);
       r['status'] = seg[3] == 'accept' ? 'accepted' : 'declined';
-      r['respondedAt'] = DateTime.now().toUtc().toIso8601String();
+      r['respondedAt'] = answerTime ?? DateTime.now().toUtc().toIso8601String();
       return _json(200, r);
     }
     if (seg.length == 5 && seg[1] == 'matches' && seg[3] == 'reveal') {
@@ -347,7 +357,15 @@ class FakeApi {
       return _json(200, tickets.firstWhere((t) => t['id'] == seg[3]));
     }
     if (route == 'GET /v1/requests') {
-      return _json(200, {'items': request.url.queryParameters['direction'] == 'sent' ? sentRequests : receivedRequests, 'page': 1, 'pageSize': 25, 'total': 1});
+      if (requestListFailures > 0) {
+        requestListFailures--;
+        return _problem(503, 'unavailable');
+      }
+      final all = request.url.queryParameters['direction'] == 'sent' ? sentRequests : receivedRequests;
+      final page = int.tryParse(request.url.queryParameters['page'] ?? '') ?? 1;
+      requestPagesAsked.add(page);
+      final items = all.skip((page - 1) * requestPageSize).take(requestPageSize).toList();
+      return _json(200, {'items': items, 'page': page, 'pageSize': requestPageSize, 'total': all.length});
     }
     if (route == 'POST /v1/me/profile/photos') {
       photos.add({'id': 'p${photos.length + 1}', 'position': photos.length, 'status': 'pending', 'reasonCode': null});

@@ -57,3 +57,7 @@ now) and decision 10 (age steppers). Approved by the owner ("please go ahead wit
 Built per decision 3 (`lastMessage` and `unread` on the match list, API commit fd46423). Approved by the owner
 ("start slice F"), 2026-12-06, with E-Q1 decided: Chats are ordered by most recent activity (a separate API
 commit).
+
+## Slice F (Requests)
+
+Built and waiting for the owner's review: `screens/F-requests.md`, with screens in `screens/F/`. No API change.

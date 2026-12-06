@@ -133,7 +133,6 @@ class ChatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.m),
       child: Semantics(
@@ -155,13 +154,7 @@ class ChatRow extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: AppSize.iconLarge,
-                    height: AppSize.iconLarge,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
-                    child: Text(initial, style: text.titleLarge!.copyWith(color: AppColors.onPrimaryContainer), textScaler: TextScaler.noScaling),
-                  ),
+                  InitialAvatar(name: name),
                   const SizedBox(width: AppSpace.l),
                   Expanded(
                     child: Column(
@@ -211,6 +204,29 @@ class ChatRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The first letter of a name in a circle. Lists use it instead of a photo, so they need no secure flag.
+/// Decorative: the name is always written next to it.
+class InitialAvatar extends StatelessWidget {
+  const InitialAvatar({super.key, required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    return ExcludeSemantics(
+      child: Container(
+        width: AppSize.iconLarge,
+        height: AppSize.iconLarge,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+        child: Text(initial,
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(color: AppColors.onPrimaryContainer), textScaler: TextScaler.noScaling),
       ),
     );
   }

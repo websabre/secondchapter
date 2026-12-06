@@ -110,6 +110,13 @@ has goldens in English and Telugu at 100% and 200%.
 - `showConfirmDialog` takes an optional `confirmKey` (default `confirm-yes`), so screens can keep existing keys.
 - `ProfileCard.photoKey` is passed to its `PhotoTile`, so tests can find which photo variant is shown.
 
+**Changed in slice F** (`components/requests.dart`):
+- `SegmentTabs`: two to four labelled choices in one row, one selected, each at least 48dp, labels wrapping at 200%.
+  Read as "Received, selected, button". Replaces Material's `SegmentedButton` on Requests.
+- `RequestCard`: one like or number request: initial and name, what it is, then at full width a `StatusPill` and
+  history lines, then an action slot. Everything but the actions reads as one item.
+- `InitialAvatar` (`components/chat.dart`): the first-letter circle, shared by `ChatRow` and `RequestCard`.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

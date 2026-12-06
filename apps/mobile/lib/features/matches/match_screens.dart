@@ -10,21 +10,9 @@ import '../../widgets/labels.dart';
 import '../home/updates_button.dart';
 import '../messaging/messaging_screens.dart';
 import '../shared/answers.dart';
+import '../shared/when.dart';
 
 // Slice E screens (docs/ui/screens/E-matches.md): the Chats tab and one match with its Reveal Ladder.
-
-/// "14:05" today, "Yesterday", otherwise a short date, in the member's language.
-String chatTime(BuildContext context, String? iso) {
-  if (iso == null) return '';
-  final t = DateTime.parse(iso).toLocal();
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(t.year, t.month, t.day);
-  final material = MaterialLocalizations.of(context);
-  if (day == today) return material.formatTimeOfDay(TimeOfDay.fromDateTime(t), alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat);
-  if (today.difference(day).inDays == 1) return AppLocalizations.of(context).timeYesterday;
-  return material.formatShortMonthDay(t);
-}
 
 /// E1: every mutual match, with its newest message, the unread count and whether they asked to share more.
 class ChatsScreen extends StatefulWidget {

@@ -5,7 +5,7 @@ import '../../app_state.dart';
 import '../feedback/feedback_screen.dart';
 import '../discovery/discovery_screens.dart';
 import '../matches/match_screens.dart';
-import '../matching/matching_screens.dart';
+import '../requests/requests_screen.dart';
 import 'home_screen.dart';
 
 /// Signed-in home: four large, labelled tabs (checkpoint 1, decision 1): Suggestions, Requests, Chats, Me. The app
@@ -35,7 +35,7 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: IndexedStack(index: _tab, children: [
         _tab == 0 ? const SuggestionsScreen() : const SizedBox(),
-        _tab == 1 ? const RequestsScreen() : const SizedBox(),
+        _tab == 1 ? RequestsScreen(onOpenSuggestions: () => setState(() => _tab = 0)) : const SizedBox(),
         _tab == 2 ? ChatsScreen(onOpenSuggestions: () => setState(() => _tab = 0)) : const SizedBox(),
         _tab == 3 ? const HomeScreen() : const SizedBox(),
       ]),

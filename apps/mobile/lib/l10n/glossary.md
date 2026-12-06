@@ -112,4 +112,12 @@ Slice E (matches and the Reveal Ladder):
 - `stopSharingTitle`, `stopSharingBody`, `endMatchTitle`, `endMatchBody`, `blockTitle`, `blockBody`
 - `matchEndedTitle`, `matchEndedBody`
 
+Slice F (requests):
+- `requestsBody`, `requestLikeReceived`, `requestLikeSent`, `requestNumberReceived`, `requestNumberSent`
+- `historyOpenUntil`, `timeToday`, `dayAndTime`
+- `acceptLikeButton`, `acceptNumberButton`, `declineRequestButton`, `declineTitle`, `declineLikeBody`, `declineNumberBody`, `declineConfirm`
+- `acceptedLikeNotice`, `acceptedNumberNotice`, `declinedNotice`, `requestAlreadyAnswered`, `openChatButton`
+- `requestsEmptyTitle`, `requestsEmptyBody`, `sentEmptyTitle`, `sentEmptyBody`, `showMoreButton`
+- no longer used: `requestsEmpty`, `acceptButton`, `declineButton`; `kind_*` stays in the `label()` table only. Left in the ARB files until a clean-up pass, so no translation is lost
+
 Each slice adds its own new keys to this list.

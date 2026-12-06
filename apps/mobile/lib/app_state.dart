@@ -470,6 +470,10 @@ class AppState extends ChangeNotifier {
   Future<List<Map<String, dynamic>>> requests(String direction) async =>
       ((await api.get('/v1/requests?direction=$direction'))['items'] as List<dynamic>).cast<Map<String, dynamic>>();
 
+  /// One page of requests, with the paging fields (`items`, `page`, `pageSize`, `total`).
+  Future<Map<String, dynamic>> requestsPage(String direction, int page) =>
+      api.get('/v1/requests?direction=$direction&page=$page');
+
   Future<void> answerRequest(String id, bool accept) => api.post('/v1/requests/$id/${accept ? 'accept' : 'decline'}', null);
 
   Future<List<Map<String, dynamic>>> matches() async =>
