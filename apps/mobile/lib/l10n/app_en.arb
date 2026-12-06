@@ -951,5 +951,15 @@
   "requestsEmptyBody": "When someone is interested in you, or asks to share numbers, it shows here.",
   "sentEmptyTitle": "You haven't sent any yet",
   "sentEmptyBody": "When you tap Interested on a suggestion, you can follow it here.",
-  "showMoreButton": "Show more"
+  "showMoreButton": "Show more",
+  "chatSafetyButton": "Report or block",
+  "chatSafetyTitle": "Keep yourself safe",
+  "chatSafetyBody": "If something feels wrong, tell us. We look at every report, and you'll see what we decided in My reports.",
+  "reportPerson": "Report {name}",
+  "@reportPerson": {"placeholders": {"name": {"type": "String"}}},
+  "blockPerson": "Block {name}",
+  "@blockPerson": {"placeholders": {"name": {"type": "String"}}},
+  "chatEarlier": "Show earlier messages",
+  "chatWarning": "This message mentions money or investments. Never send money to someone you met here.",
+  "chatTextKept": "Your message is still in the box, so you can change it."
 }

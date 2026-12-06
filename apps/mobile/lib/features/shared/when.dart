@@ -44,3 +44,26 @@ String shortDate(BuildContext context, String? iso) {
   final t = _local(iso);
   return t == null ? '' : MaterialLocalizations.of(context).formatShortMonthDay(t);
 }
+
+/// A bubble's time: "10:42 AM".
+String clockTime(BuildContext context, String? iso) {
+  final t = _local(iso);
+  return t == null ? '' : _clock(context, t);
+}
+
+/// A conversation's day line: "Today", "Yesterday", "1 Dec".
+String dayLabel(BuildContext context, String? iso) {
+  final t = _local(iso);
+  if (t == null) return '';
+  final l10n = AppLocalizations.of(context);
+  final days = _daysAgo(t);
+  if (days == 0) return l10n.timeToday;
+  if (days == 1) return l10n.timeYesterday;
+  return MaterialLocalizations.of(context).formatShortMonthDay(t);
+}
+
+/// The calendar day of an ISO time, in local time, for grouping.
+DateTime? localDay(String? iso) {
+  final t = _local(iso);
+  return t == null ? null : DateTime(t.year, t.month, t.day);
+}

@@ -119,7 +119,10 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # Goldens show times in local time; pin India time so they match on any runner.
       - run: flutter test
+        env:
+          TZ: Asia/Kolkata
       - name: Restore the upload key (runner temp only, deleted with the runner)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}

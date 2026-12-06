@@ -1,5 +1,20 @@
 # Changelog
 
+## Mobile slice G: Chat (2026-12-06)
+
+- **Your message appears at once** as Sending…, then Sent, then Seen. Guide: `docs/ui/screens/G-chat.md`.
+- **Offline or a server error:** the message stays in the conversation as "Not sent. Tap to try again". The retry
+  reuses its `clientKey`, so it can never arrive twice (decision 4).
+- **A refused message** shows its reason in a banner just above the box, and your text goes back into the box.
+- **A received message about money or investments** has a warning banner above it, with Report.
+- **Report or block** in the chat's top bar opens a sheet; Block asks first and returns to the tabs.
+- Messages are grouped by day with their times; **Show earlier messages** loads older pages; loading, error,
+  empty and ended states.
+- New components: `ChatComposer`, `DayDivider`. `PrimaryButton.expand`. No API change.
+- CI runs `flutter test` with `TZ=Asia/Kolkata`, because goldens show local times.
+- 40 goldens and 10 accessibility checks. 10 new widget tests (`test/chat_test.dart`); one existing test updated for
+  the refusal copy.
+
 ## Mobile slice F: Requests (2026-12-06)
 
 - **Each request is a card**: first letter, name, what it is in words ("Is interested in you", "Asks to share family

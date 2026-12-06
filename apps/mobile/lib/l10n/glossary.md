@@ -120,4 +120,9 @@ Slice F (requests):
 - `requestsEmptyTitle`, `requestsEmptyBody`, `sentEmptyTitle`, `sentEmptyBody`, `showMoreButton`
 - no longer used: `requestsEmpty`, `acceptButton`, `declineButton`; `kind_*` stays in the `label()` table only. Left in the ARB files until a clean-up pass, so no translation is lost
 
+Slice G (chat):
+- `chatSafetyButton`, `chatSafetyTitle`, `chatSafetyBody`, `reportPerson`, `blockPerson`
+- `chatEarlier`, `chatWarning`, `chatTextKept`
+- `beCareful` now appears only in the component gallery; the chat uses `chatWarning`
+
 Each slice adds its own new keys to this list.

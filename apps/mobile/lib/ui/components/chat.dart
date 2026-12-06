@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../tokens.dart';
+import 'buttons.dart';
 import 'scaled_icon.dart';
 
 enum Delivery { sending, sent, seen, failed }
@@ -230,4 +231,78 @@ class InitialAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The message box and a labelled Send button (slice G). Send is busy while sending; an empty box sends nothing.
+/// At text scale 1.5 and above, Send moves under the box so the box keeps its width.
+class ChatComposer extends StatelessWidget {
+  const ChatComposer({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.sendLabel,
+    required this.onSend,
+    this.busy = false,
+    this.fieldKey,
+    this.sendKey,
+    this.maxLength = 2000,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final String sendLabel;
+  final VoidCallback onSend;
+  final bool busy;
+  final Key? fieldKey;
+  final Key? sendKey;
+  final int maxLength;
+
+  @override
+  Widget build(BuildContext context) {
+    final stacked = MediaQuery.textScalerOf(context).scale(AppType.body) >= AppType.body * 1.5;
+    final field = TextField(
+      key: fieldKey,
+      controller: controller,
+      minLines: 1,
+      maxLines: 4,
+      maxLength: maxLength,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(hintText: hint, counterText: ''),
+    );
+    final send = PrimaryButton(key: sendKey, label: sendLabel, icon: Icons.send, busy: busy, expand: stacked, onPressed: onSend);
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.bg,
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.m, AppSpace.screen, AppSpace.m),
+        child: stacked
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: AppSpace.s), send])
+            : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: field), const SizedBox(width: AppSpace.s), send]),
+      ),
+    );
+  }
+}
+
+/// A day line in a conversation ("Today", "Yesterday", "1 Dec"), read as a heading.
+class DayDivider extends StatelessWidget {
+  const DayDivider({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.m),
+        child: Semantics(
+          header: true,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.xs),
+              decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(AppRadius.chip)),
+              child: Text(label, style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: AppColors.inkMuted)),
+            ),
+          ),
+        ),
+      );
 }

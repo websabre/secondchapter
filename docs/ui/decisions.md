@@ -60,4 +60,9 @@ commit).
 
 ## Slice F (Requests)
 
-Built and waiting for the owner's review: `screens/F-requests.md`, with screens in `screens/F/`. No API change.
+Built with no API change. Approved by the owner ("please go ahead with slice G"), 2026-12-06.
+
+## Slice G (Chat)
+
+Built and waiting for the owner's review: `screens/G-chat.md`, with screens in `screens/G/`. Includes decision 4
+("Not sent. Tap to try again"). No API change.

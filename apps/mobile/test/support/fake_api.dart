@@ -204,6 +204,21 @@ class FakeApi {
 
   // Chat, notifications, safety, support (M6)
   final messages = <Map<String, dynamic>>[];
+
+  /// Slice G: sends fail offline this many times; every clientKey sent; the match ended; the list fails;
+  /// messages returned only when `before` is given; and every `before` asked.
+  int sendOffline = 0;
+  final sentClientKeys = <String>[];
+  bool chatEnded = false;
+  int messageListFailures = 0;
+  final olderMessages = <Map<String, dynamic>>[];
+  final beforeAsked = <String>[];
+
+  /// The `sentAt` given to a sent message; null means now. Goldens fix it.
+  String? messageTime;
+
+  /// How long a send takes, so a test can see Sending….
+  Duration? sendDelay;
   int seenCalls = 0;
   final notifications = <Map<String, dynamic>>[];
   final reports = <Map<String, dynamic>>[];
@@ -338,10 +353,32 @@ class FakeApi {
       return http.Response('', 204);
     }
     if (seg.length == 4 && seg[1] == 'matches' && seg[3] == 'messages') {
-      if (request.method == 'GET') return _json(200, messages);
-      final text = (jsonDecode(request.body) as Map<String, dynamic>)['text'] as String;
+      if (request.method == 'GET') {
+        if (messageListFailures > 0) {
+          messageListFailures--;
+          return _problem(503, 'unavailable');
+        }
+        final before = request.url.queryParameters['before'];
+        if (before != null) {
+          beforeAsked.add(before);
+          return _json(200, olderMessages);
+        }
+        return _json(200, messages);
+      }
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final text = body['text'] as String;
+      final key = body['clientKey'] as String;
+      sentClientKeys.add(key);
+      if (sendDelay != null) await Future<void>.delayed(sendDelay!);
+      if (sendOffline > 0) {
+        sendOffline--;
+        throw http.ClientException('offline');
+      }
+      if (chatEnded) return _problem(409, 'invalid_state');
       if (RegExp(r'@ok|@ybl').hasMatch(text)) return _problem(422, 'message_blocked', {'reason': 'payment_details'});
-      final m = {'id': 'x${messages.length}', 'senderId': 'm-1', 'mine': true, 'text': text, 'sentAt': DateTime.now().toUtc().toIso8601String(), 'seenAt': null, 'status': 'sent', 'warning': null};
+      final same = messages.where((x) => x['clientKey'] == key);
+      if (same.isNotEmpty) return _json(200, same.first); // idempotent, like the server
+      final m = {'id': 'x${messages.length}', 'senderId': 'm-1', 'mine': true, 'text': text, 'sentAt': messageTime ?? DateTime.now().toUtc().toIso8601String(), 'seenAt': null, 'status': 'sent', 'warning': null, 'clientKey': key};
       messages.insert(0, m);
       return _json(200, m);
     }

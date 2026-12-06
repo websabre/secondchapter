@@ -117,6 +117,12 @@ has goldens in English and Telugu at 100% and 200%.
   history lines, then an action slot. Everything but the actions reads as one item.
 - `InitialAvatar` (`components/chat.dart`): the first-letter circle, shared by `ChatRow` and `RequestCard`.
 
+**Changed in slice G** (`components/chat.dart`, `components/buttons.dart`):
+- `ChatComposer`: the message box and a labelled Send button. Busy while sending; an empty box sends nothing (never
+  greyed out). At text scale 1.5 and above, Send moves under the box.
+- `DayDivider`: a day line in a conversation, read as a heading.
+- `PrimaryButton.expand` (default true): false only beside another control, such as Send next to the chat box.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.
@@ -151,6 +157,9 @@ The 200% sheets end at ConfirmDialog. The goldens show PlanCard, LanguageSwitch 
 ## Tests
 
 All tests are in `apps/mobile/test/ui/`.
+
+**Timezone:** screen goldens from slice E on show message and request times in local time. They were made in India
+time, and CI runs `flutter test` with `TZ=Asia/Kolkata`. Run them the same way elsewhere: `TZ=Asia/Kolkata flutter test`.
 
 | File | Checks |
 | --- | --- |

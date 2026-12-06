@@ -91,7 +91,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --fatal-infos
+      # Goldens show times in local time; pin India time so they match on any runner.
       - run: flutter test
+        env:
+          TZ: Asia/Kolkata
       - run: flutter build apk --debug --dart-define=APP_ENV=staging --dart-define=API_BASE_URL=${{ vars.STAGING_API_URL || 'http://10.0.2.2:8080' }}
       # Checkpoint 1, decision 9: a production build must not contain test-mode copy. Debug-signed, never shipped.
       - name: Release build has no test-mode copy

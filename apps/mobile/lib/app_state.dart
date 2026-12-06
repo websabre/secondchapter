@@ -414,12 +414,15 @@ class AppState extends ChangeNotifier {
 
   // ---- Chat, notifications, safety and support (M6) ----
 
-  Future<List<Map<String, dynamic>>> messages(String matchId) async =>
-      (await api.getList('/v1/matches/$matchId/messages')).cast<Map<String, dynamic>>();
+  /// Newest first, 50 at a time; [before] (a `sentAt`) asks for older ones.
+  Future<List<Map<String, dynamic>>> messages(String matchId, {String? before}) async =>
+      (await api.getList('/v1/matches/$matchId/messages${before == null ? '' : '?before=${Uri.encodeQueryComponent(before)}'}'))
+          .cast<Map<String, dynamic>>();
 
   /// Throws ApiException 'message_blocked' with data['reason'] when the message is not allowed.
-  Future<Map<String, dynamic>> sendMessage(String matchId, String text) =>
-      api.post('/v1/matches/$matchId/messages', {'text': text, 'clientKey': newUuidV4()});
+  /// [clientKey] makes a retry safe: the server returns the first message instead of storing a second.
+  Future<Map<String, dynamic>> sendMessage(String matchId, String text, {String? clientKey}) =>
+      api.post('/v1/matches/$matchId/messages', {'text': text, 'clientKey': clientKey ?? newUuidV4()});
 
   Future<void> markSeen(String matchId) => api.post('/v1/matches/$matchId/messages/seen', null);
 

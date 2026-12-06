@@ -45,7 +45,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('chat-input')), 'my upi is ravi@okaxis');
     await tapKey(tester, 'chat-send');
 
-    expect(find.text("Not sent: please don't share UPI or bank details."), findsOneWidget);
+    expect(find.text("Not sent: please don't share UPI or bank details. Your message is still in the box, so you can change it."), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('chat-input')), matching: find.text('my upi is ravi@okaxis')), findsOneWidget);
     expect(h.api.messages, isEmpty);
   });
 

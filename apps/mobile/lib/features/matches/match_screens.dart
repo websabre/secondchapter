@@ -8,6 +8,7 @@ import '../../ui/ui.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
 import '../home/updates_button.dart';
+import '../messaging/chat_screen.dart';
 import '../messaging/messaging_screens.dart';
 import '../shared/answers.dart';
 import '../shared/when.dart';
@@ -365,7 +366,7 @@ class _MatchScreenState extends State<MatchScreen> {
                 label: l10n.chatButton,
                 icon: Icons.chat_bubble_outline,
                 onPressed: () => nav.push(MaterialPageRoute<void>(
-                    builder: (_) => ChatScreen(matchId: widget.matchId, name: name, earlyChat: (m!['openRung'] as int) < 3))),
+                    builder: (_) => ChatScreen(matchId: widget.matchId, memberId: other['memberId'] as String, name: name, earlyChat: (m!['openRung'] as int) < 3))),
               ),
         children: content,
       ),

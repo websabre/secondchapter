@@ -9,16 +9,19 @@ import 'scaled_icon.dart';
 /// While [busy] it shows a spinner, ignores taps and tells the screen reader it is loading, so a slow network
 /// can't cause a double submit. With [onPressed] null it is disabled.
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onPressed, this.busy = false, this.icon});
+  const PrimaryButton({super.key, required this.label, required this.onPressed, this.busy = false, this.icon, this.expand = true});
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
   final IconData? icon;
 
+  /// Full width (the default). False only beside another control, such as Send next to the chat box.
+  final bool expand;
+
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
+        width: expand ? double.infinity : null,
         child: Semantics(
           button: true,
           enabled: onPressed != null && !busy,
