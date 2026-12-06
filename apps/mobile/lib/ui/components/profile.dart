@@ -160,6 +160,7 @@ class ProfileCard extends StatelessWidget {
     this.actions = const [],
     this.showActivity = true,
     this.photoAspectRatio = 4 / 5,
+    this.photoKey,
   });
 
   final String name;
@@ -183,6 +184,9 @@ class ProfileCard extends StatelessWidget {
   /// placeholder (16:9) and the person's name stays above the fold.
   final double photoAspectRatio;
 
+  /// A key for the photo itself, e.g. `photo-blurred`, so a screen's tests can tell the reveal states apart.
+  final Key? photoKey;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -190,7 +194,7 @@ class ProfileCard extends StatelessWidget {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PhotoTile(reveal: reveal, name: name, image: image, aspectRatio: photoAspectRatio),
+        PhotoTile(key: photoKey, reveal: reveal, name: name, image: image, aspectRatio: photoAspectRatio),
         const SizedBox(height: AppSpace.l),
         Semantics(
           header: true,
@@ -245,6 +249,99 @@ class ProfileCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Where one Reveal Ladder step stands between two members.
+enum LadderState { open, waitingThem, theyAsked, closed, later }
+
+/// One Reveal Ladder step on a match: its number and name, what it shows, its state in words with an icon (never
+/// colour alone), and the one action that fits ([action]: Share, Agree or Stop sharing).
+class LadderStep extends StatelessWidget {
+  const LadderStep({
+    super.key,
+    required this.number,
+    required this.name,
+    required this.shows,
+    required this.state,
+    required this.stateLabel,
+    this.action,
+  });
+
+  final int number;
+  final String name;
+  final String shows;
+  final LadderState state;
+  final String stateLabel;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (icon, color) = switch (state) {
+      LadderState.open => (Icons.check_circle_outline, AppColors.success),
+      LadderState.waitingThem => (Icons.hourglass_empty, AppColors.primary),
+      LadderState.theyAsked => (Icons.front_hand_outlined, AppColors.accent),
+      LadderState.closed => (Icons.radio_button_unchecked, AppColors.inkMuted),
+      LadderState.later => (Icons.lock_outline, AppColors.inkMuted),
+    };
+    final open = state == LadderState.open;
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.m),
+      padding: const EdgeInsets.all(AppSpace.l),
+      decoration: BoxDecoration(
+        color: open ? AppColors.successContainer.withValues(alpha: 0.5) : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: state == LadderState.theyAsked ? AppColors.accent : AppColors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: AppSize.icon * 1.4,
+                    height: AppSize.icon * 1.4,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: open ? AppColors.success : AppColors.muted,
+                    ),
+                    child: Text('$number',
+                        textScaler: TextScaler.noScaling,
+                        style: text.labelMedium!.copyWith(color: open ? AppColors.onPrimary : AppColors.ink)),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: text.titleMedium),
+                      const SizedBox(height: AppSpace.xs),
+                      Text(shows, style: text.bodyMedium!.copyWith(color: AppColors.inkMuted)),
+                      const SizedBox(height: AppSpace.s),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ExcludeSemantics(child: ScaledIcon(icon, color: color, size: AppSize.icon * 0.8)),
+                          const SizedBox(width: AppSpace.xs),
+                          Expanded(child: Text(stateLabel, style: text.bodyLarge)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (action != null) ...[const SizedBox(height: AppSpace.m), action!],
+        ],
       ),
     );
   }

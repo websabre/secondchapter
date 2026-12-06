@@ -100,6 +100,16 @@ has goldens in English and Telugu at 100% and 200%.
   overflowing at 200% text on a small phone. Other screens keep the standard app bar.
 - `ProfileCard.photoAspectRatio`: 4:5 by default. Suggestions use 16:9, because at step 0 the photo is always hidden.
 
+**Changed in slice E:**
+- `ChatRow` (`components/chat.dart`): one conversation in the Chats list. The first letter of the name in a circle
+  (no photo, so the list needs no secure flag), name, time and unread pill on one line, the preview (bold when
+  unread), and an optional note with an icon. Read as one item: "Ravi, Yesterday, You: See you soon, 2 unread
+  messages".
+- `LadderStep` and `LadderState` (`components/profile.dart`): one Reveal Ladder step, with its number, name, what
+  it shows, its state in words with an icon (open, waiting for them, they asked, not shared, later), and one action.
+- `showConfirmDialog` takes an optional `confirmKey` (default `confirm-yes`), so screens can keep existing keys.
+- `ProfileCard.photoKey` is passed to its `PhotoTile`, so tests can find which photo variant is shown.
+
 **Name changes:**
 - Flutter already has classes called `Banner`, `BottomSheet` and `Stepper`, so the brief's names became `AppBanner`
   and `AppBottomSheet`.

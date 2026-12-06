@@ -4,6 +4,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../app_state.dart';
 import '../feedback/feedback_screen.dart';
 import '../discovery/discovery_screens.dart';
+import '../matches/match_screens.dart';
 import '../matching/matching_screens.dart';
 import 'home_screen.dart';
 
@@ -35,7 +36,7 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(index: _tab, children: [
         _tab == 0 ? const SuggestionsScreen() : const SizedBox(),
         _tab == 1 ? const RequestsScreen() : const SizedBox(),
-        _tab == 2 ? const MatchesScreen() : const SizedBox(),
+        _tab == 2 ? ChatsScreen(onOpenSuggestions: () => setState(() => _tab = 0)) : const SizedBox(),
         _tab == 3 ? const HomeScreen() : const SizedBox(),
       ]),
       bottomNavigationBar: NavigationBar(

@@ -18,6 +18,15 @@ the date and decision.
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
+## Raised in the UI redesign (slice E), 2026-12-06
+
+- [ ] **E-Q1: order Chats by newest message?** `GET /v1/matches` lists the newest match first, so a match with a
+      fresh message can sit below a quiet newer one. Ordering by last message changes the API's order (and its
+      cursor), which isn't additive, so slice E keeps the order. Owner decision.
+- [ ] **`label()` generator.** `lib/widgets/labels.dart` says it is generated, but the script isn't in the repo,
+      so slice E added the `ladderWhat_*` entries by hand. Either restore the script or drop the "generated" note.
+      Engineering; no product impact.
+
 ## Raised in the UI redesign (slice B), 2026-12-05
 
 - [ ] **Verification review time.** The in-review screen (B10) promises no time, because none is agreed. If you

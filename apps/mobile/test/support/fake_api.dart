@@ -181,10 +181,17 @@ class FakeApi {
   int get openRung => ladder.entries.where((e) => e.value['open']!).map((e) => e.key).fold(0, (a, b) => a > b ? a : b);
 
   Map<String, dynamic> matchDetail() => {
-        'id': 'm1', 'state': 'mutual', 'openRung': openRung,
+        'id': 'm1', 'state': matchEnded ? 'closed' : 'mutual', 'openRung': openRung,
         'ladder': [for (final e in ladder.entries) {'rung': e.key, ...e.value}],
-        'other': profileCard('u2', 'Ravi', rung: openRung),
+        'other': matchEnded ? null : profileCard('u2', 'Ravi', rung: openRung),
       };
+
+  // The Chats list (slice E): the match's newest message and unread count, an empty list, a failure, an ended match.
+  bool hasMatch = true;
+  Map<String, dynamic>? lastMessage;
+  int unread = 0;
+  int matchListFailures = 0;
+  bool matchEnded = false;
 
   // Chat, notifications, safety, support (M6)
   final messages = <Map<String, dynamic>>[];
@@ -439,9 +446,21 @@ class FakeApi {
         filter = {...filter, ...body};
         return _json(200, filter);
       case 'GET /v1/matches':
-        return _json(200, {'items': [{'id': 'm1', 'state': 'mutual', 'openRung': openRung, 'createdAt': '2026-12-02T00:00:00Z', 'other': profileCard('u2', 'Ravi', rung: openRung), 'theyAskedFor': [for (final e in ladder.entries) if (e.value['theyAgreed']! && !e.value['open']!) e.key]}], 'page': 1, 'pageSize': 25, 'total': 1});
+        if (matchListFailures > 0) {
+          matchListFailures--;
+          return _problem(500, 'server_error');
+        }
+        final items = [
+          if (hasMatch && !matchEnded)
+            {'id': 'm1', 'state': 'mutual', 'openRung': openRung, 'createdAt': '2026-12-02T00:00:00Z', 'other': profileCard('u2', 'Ravi', rung: openRung),
+              'theyAskedFor': [for (final e in ladder.entries) if (e.value['theyAgreed']! && !e.value['open']!) e.key], 'lastMessage': lastMessage, 'unread': unread},
+        ];
+        return _json(200, {'items': items, 'page': 1, 'pageSize': 25, 'total': items.length});
       case 'GET /v1/matches/m1':
         return _json(200, matchDetail());
+      case 'POST /v1/matches/m1/close':
+        matchEnded = true;
+        return http.Response('', 204);
       case 'GET /v1/cities':
         return _json(200, [
           {'code': 'hyderabad', 'name': 'Hyderabad', 'state': 'TS'},

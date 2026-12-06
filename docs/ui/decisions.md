@@ -49,6 +49,11 @@ Approved by the owner ("please go ahead with slice D"), 2026-12-05.
 
 ## Slice D (Discovery)
 
-Built and waiting for the owner's review: `screens/D-discovery.md`, with screens in `screens/D/`. Includes
-decision 1 (bottom bar and Updates), decision 3 (the filter count, API commit b728f37), decision 8 (Not now) and
-decision 10 (age steppers).
+Built per decision 1 (bottom bar and Updates), decision 3 (the filter count, API commit b728f37), decision 8 (Not
+now) and decision 10 (age steppers). Approved by the owner ("please go ahead with slice E"), 2026-12-06.
+
+## Slice E (Matches and the Reveal Ladder)
+
+Built and waiting for the owner's review: `screens/E-matches.md`, with screens in `screens/E/`. Includes decision 3
+(`lastMessage` and `unread` on the match list, API commit fd46423). Open question E-Q1: order Chats by newest
+message.

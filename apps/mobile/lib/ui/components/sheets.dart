@@ -80,9 +80,13 @@ class ConfirmDialog extends StatelessWidget {
     required this.confirmLabel,
     this.cancelLabel,
     this.destructive = false,
+    this.confirmKey = const Key('confirm-yes'),
   });
 
   final String title;
+
+  /// Lets a screen keep the key its tests already use (Block keeps `block-yes`).
+  final Key confirmKey;
 
   /// One short sentence each: "Your profile is deleted within 24 hours."
   final List<String> consequences;
@@ -127,7 +131,7 @@ class ConfirmDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             FilledButton(
-              key: const Key('confirm-yes'),
+              key: confirmKey,
               style: destructive ? FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: AppColors.onPrimary) : null,
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(confirmLabel, textAlign: TextAlign.center),
@@ -153,6 +157,7 @@ Future<bool> showConfirmDialog(
   required String confirmLabel,
   String? cancelLabel,
   bool destructive = false,
+  Key confirmKey = const Key('confirm-yes'),
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -163,6 +168,7 @@ Future<bool> showConfirmDialog(
         confirmLabel: confirmLabel,
         cancelLabel: cancelLabel,
         destructive: destructive,
+        confirmKey: confirmKey,
       ),
     ) ??
     false;

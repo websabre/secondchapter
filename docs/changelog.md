@@ -1,5 +1,20 @@
 # Changelog
 
+## Mobile slice E: Matches and the Reveal Ladder (2026-12-06)
+
+- **Chats** rows show the newest message ("You: …" when it's yours), its time, the unread count and "Asks to share
+  more". A new match says "Say hello. Chat is always free." Rows show the first letter of the name, not a photo,
+  because the tab has no secure flag. Guide: `docs/ui/screens/E-matches.md`.
+- **The match screen** leads with the person: their photo at the open step, card, and every answer they share,
+  each with its question. **Chat** is pinned.
+- **Reveal Ladder:** each step says what it shows and its state in words, with one action (Share, Agree or Stop
+  sharing). A step that can't open yet names the step before it.
+- **Stop sharing and End this match now ask first** and say what happens; before, one tap acted. Block uses the
+  design-system dialog, with the same keys.
+- **States:** Chats loading, error with Try again, and empty with See suggestions. An ended match says so.
+- New components: `ChatRow`, `LadderStep`. `showConfirmDialog` takes `confirmKey`; `ProfileCard` takes `photoKey`.
+- 52 goldens and 13 accessibility checks. 7 new widget tests in `test/matching_test.dart`, and 2 updated.
+
 ## API: Chats list previews (2026-12-06)
 
 - `GET /v1/matches` items gain `lastMessage` (`text` cut to 120 characters, `sentAt`, `mine`; null before the

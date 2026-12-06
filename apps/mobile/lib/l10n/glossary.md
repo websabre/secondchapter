@@ -106,4 +106,10 @@ Slice D (discovery):
 - `filterCount`, `filterCounting`, `filterCountUnavailable`
 - changed: `tabToday` (Suggestions), `tabMatches` and `matchesTitle` (Chats), `passButton` (Not now), `todayEmpty`
 
+Slice E (matches and the Reveal Ladder):
+- `chatsBody`, `chatYou`, `chatSayHello`, `unreadCount`, `timeYesterday`, `chatsEmptyTitle`, `seeSuggestionsButton`
+- `matchSharesTitle`, `ladderBody`, `ladderWhat_1` to `ladderWhat_4`, `rungLater`
+- `stopSharingTitle`, `stopSharingBody`, `endMatchTitle`, `endMatchBody`, `blockTitle`, `blockBody`
+- `matchEndedTitle`, `matchEndedBody`
+
 Each slice adds its own new keys to this list.

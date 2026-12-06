@@ -106,3 +106,112 @@ class ChatBubble extends StatelessWidget {
     );
   }
 }
+
+/// One conversation in the Chats list: the first letter of the name in a circle (no photo, so the list needs no
+/// secure flag), the name and the newest message's time, a one-line preview, an optional note in marigold (such as
+/// "Asks to share more") and the unread count. Read as one item, with the count in words ([unreadLabel]).
+class ChatRow extends StatelessWidget {
+  const ChatRow({
+    super.key,
+    required this.name,
+    required this.preview,
+    required this.onTap,
+    this.time,
+    this.note,
+    this.unread = 0,
+    this.unreadLabel,
+  });
+
+  final String name;
+  final String preview;
+  final String? time;
+  final String? note;
+  final int unread;
+  final String? unreadLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.m),
+      child: Semantics(
+        button: true,
+        label: [name, ?time, preview, ?note, if (unread > 0) unreadLabel ?? '$unread'].join(', '),
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            side: const BorderSide(color: AppColors.divider),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.l),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: AppSize.iconLarge,
+                    height: AppSize.iconLarge,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+                    child: Text(initial, style: text.titleLarge!.copyWith(color: AppColors.onPrimaryContainer), textScaler: TextScaler.noScaling),
+                  ),
+                  const SizedBox(width: AppSpace.l),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: AppSpace.s,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(name, style: text.titleMedium),
+                            if (time != null) Text(time!, style: text.bodyMedium!.copyWith(color: AppColors.inkMuted)),
+                            if (unread > 0)
+                              Container(
+                                constraints: const BoxConstraints(minWidth: AppSize.icon),
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s, vertical: 2),
+                                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppRadius.chip)),
+                                child: Text('$unread', textAlign: TextAlign.center, style: text.labelMedium!.copyWith(color: AppColors.onPrimary)),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.xs),
+                        Text(
+                          preview,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodyLarge!.copyWith(
+                            color: unread > 0 ? AppColors.ink : AppColors.inkMuted,
+                            fontWeight: unread > 0 ? AppType.strong : null,
+                          ),
+                        ),
+                        if (note != null) ...[
+                          const SizedBox(height: AppSpace.xs),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const ScaledIcon(Icons.front_hand_outlined, color: AppColors.accent, size: AppSize.icon * 0.8),
+                              const SizedBox(width: AppSpace.xs),
+                              Expanded(child: Text(note!, style: text.bodyMedium!.copyWith(color: AppColors.onAccentContainer))),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
