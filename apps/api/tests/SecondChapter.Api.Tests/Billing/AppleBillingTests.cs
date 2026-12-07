@@ -42,7 +42,7 @@ public sealed class AppleBillingTests(ApiFixture fixture) : IDisposable
             price: 399000, revoked: revoked));
 
     private static Task<HttpResponseMessage> VerifyAsync(Members.TestMember m, string signed) =>
-        m.Http.PostAsJsonAsync("/v1/billing/apple/verify", new { signedTransaction = signed, termsVersion = 1 });
+        m.Http.PostAsJsonAsync("/v1/billing/apple/verify", new { signedTransaction = signed, termsVersion = 2 });
 
     private static Task<HttpResponseMessage> NotifyAsync(HttpClient http, string signedPayload) =>
         http.PostAsJsonAsync("/v1/billing/apple/notifications", new { signedPayload });

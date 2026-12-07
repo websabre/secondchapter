@@ -1,5 +1,25 @@
 # Changelog
 
+## iOS-3: buying Plus through Apple on iPhone (2026-12-07)
+
+- **iPhone plan screen:** shows Apple's own price for each product Apple knows, and buys with Apple's sheet (StoreKit
+  2). The member's ID goes with the purchase. The signed purchase goes to `/v1/billing/apple/verify`, and the app
+  finishes it with Apple only after the server accepts it. Also: **Restore purchases**, Ask to Buy ("waiting for
+  approval"), and renewals or interrupted purchases delivered quietly while signed in. **Stop renewal** opens Apple's
+  subscription settings. Razorpay is never offered on iPhone.
+- **iPhone terms** follow `plan-terms.md`, "On iPhone": Apple renews and refunds, and deleting the account does not
+  stop Apple. **Terms version raised to 2** (`BILLING_TERMS_VERSION=2`; set it on staging and production with this
+  release). Android wording unchanged.
+- **Delete account:** when a plan renews through Apple, the screen and the confirm dialog warn first, and on iPhone
+  link to Apple's settings. The "renewal stops at once" line is hidden for those plans, since it would not be true.
+- **Fix (all phones):** the plan screen would have crashed on an Apple plan, which has a renewal date but no renewal
+  price. It now says "Renews on {date}". On Android, a plan bought on iPhone says where to stop it.
+- **Dependencies:** `in_app_purchase_storekit` and `in_app_purchase_platform_interface` (Flutter team, BSD-3; free).
+  The iOS part only, so Android gets no Google Play Billing.
+- **Strings:** 21 new keys in English and Telugu (Telugu needs native review; listed in `lib/l10n/glossary.md`).
+- **Tests:** 16 new widget tests (`test/apple_purchase_test.dart`). Flutter 1225, unit 195, API 170 (version 1 is now
+  refused at checkout) and admin 48, all passing. The iOS simulator build passes. No API contract change.
+
 ## iOS-2: Apple in-app purchase on the API (2026-12-06)
 
 - **New:** `POST /v1/billing/apple/verify` (member) records a StoreKit 2 purchase or a restored one, and

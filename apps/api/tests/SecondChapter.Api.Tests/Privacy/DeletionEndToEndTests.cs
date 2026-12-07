@@ -72,7 +72,7 @@ public class DeletionEndToEndTests(ApiFixture fixture)
         await c.Http.GetAsync("/v1/discovery/today"); // A may be one of C's suggestions
         (await a.Http.PostAsync($"/v1/discovery/{c.Id}/pass", null)).EnsureSuccessStatusCode();
         (await a.Http.PostAsync($"/v1/members/{d.Id}/block", null)).EnsureSuccessStatusCode();
-        var checkout = await Json(await SendWithKey(a.Http, "/v1/billing/checkout", new { plan = "plus_week", termsVersion = 1 }));
+        var checkout = await Json(await SendWithKey(a.Http, "/v1/billing/checkout", new { plan = "plus_week", termsVersion = 2 }));
         var order = checkout.GetProperty("orderId").GetString()!;
         (await a.Http.PostAsJsonAsync("/v1/billing/confirm", new
         {

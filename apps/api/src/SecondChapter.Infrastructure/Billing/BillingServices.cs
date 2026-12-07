@@ -39,7 +39,7 @@ public sealed class BillingOptions
     /// renewal, cancellation or refund wording changes: checkout then refuses an older version, so no one pays
     /// under terms they did not see.
     /// </summary>
-    public int TermsVersion { get; set; } = 1;
+    public int TermsVersion { get; set; } = 2;
 
     /// <summary>Days before an automatic renewal that the member gets an in-app reminder.</summary>
     public int RenewalReminderDays { get; set; } = 3;

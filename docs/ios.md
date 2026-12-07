@@ -9,11 +9,11 @@ purchase for Plus. It is the same Flutter app as Android (`apps/mobile`); only t
 | --- | --- | --- |
 | iOS-1 | iOS project, permissions, protected photo screens, runs on the simulator | Done |
 | iOS-2 | API: Apple in-app purchase (verify the signed transaction; Apple's server notifications). See `billing/apple-iap.md` | Done |
-| iOS-3 | App: Apple in-app purchase on the plan screen, restore purchases, manage subscription, delete dialog note | Next |
-| iOS-4 | Signing, CI build, App Store Connect listing, privacy label, app icon (same final artwork as Android, still a placeholder), TestFlight | Needs the Apple account |
+| iOS-3 | App: Apple in-app purchase on the plan screen, restore purchases, manage subscription, delete-screen warning | Done |
+| iOS-4 | Signing, CI build, App Store Connect listing, privacy label, app icon (same final artwork as Android, still a placeholder), the update screen's App Store link, TestFlight | Next; needs the Apple account |
 
-**Before any TestFlight build:** iOS-3 must be in. Until then the iOS plan screen would offer Razorpay, which Apple
-does not allow for a digital subscription.
+Since iOS-3, the iPhone app never offers Razorpay: Plus is bought only through Apple, as Apple requires for a digital
+subscription.
 
 ## Platform choices (iOS-1)
 
@@ -63,15 +63,52 @@ A debug build installed by hand quits at launch: Flutter debug builds need `flut
 
 ## Apple in-app purchase (API built in iOS-2; app in iOS-3)
 
-- The app buys with StoreKit 2 through the `in_app_purchase` plugin (Flutter team, BSD-3). Each purchase carries
-  `appAccountToken` = the member's ID, so a purchase cannot be moved to another account.
+- The app buys with StoreKit 2 through `in_app_purchase_storekit` (Flutter team, BSD-3), the iOS part of the
+  `in_app_purchase` plugin. The full plugin was not used: it also brings Google Play Billing, which would add the
+  billing permission to the Android app, where Razorpay is used. Each purchase carries `appAccountToken` = the
+  member's ID, so a purchase cannot be moved to another account.
 - The API verifies the signed transaction (JWS) against Apple's root certificate itself, with .NET's own
   cryptography: Apple publishes no .NET library. `POST /v1/billing/apple/verify`.
 - Apple's server notifications (version 2) keep the plan in step: renewal, expiry, refund, revoke.
   `POST /v1/billing/apple/notifications`, each event processed once, like the Razorpay webhook.
 - The plan screen on iOS shows Apple's local price, what Plus unlocks and how many live matching profiles exist,
-  **Restore purchases**, and a one-tap **Cancel** that opens Apple's subscription page (Apple owns cancellation).
+  **Restore purchases**, and a one-tap **Stop renewal** that opens Apple's subscription page (Apple owns
+  cancellation).
 - Chat with a mutual match stays free on both platforms.
+
+### In the app (iOS-3)
+
+| Topic | What the iPhone app does |
+| --- | --- |
+| Which plans | Only plans with an `appleProductId` that Apple also knows (it returns a price). None: "Plans aren't on sale yet", and Restore purchases stays |
+| Price | Apple's price string for the member's storefront (for example "₹399.00"), never our own `pricePaise` |
+| Paying | Apple's sheet. The app sends the signed transaction to `/v1/billing/apple/verify`, and calls Apple's `finish` only after the server accepts it. If the server can't be reached, the transaction stays unfinished, and Apple offers it again at the next launch |
+| Another account | `purchase_other_account`: the member is told this Apple ID pays for another account. The transaction is finished, so it does not block, and is not moved |
+| Ask to Buy | "Waiting for approval". The approval arrives later and is delivered quietly, like a renewal |
+| Renewals and interrupted purchases | A listener, started when the member reaches Home, sends each one to the server |
+| Restore purchases | Sends the Apple ID's current subscriptions (asks Apple to sync if there are none) |
+| Stop renewal | Opens Apple's subscription settings, then reloads the plan. On Android, a plan bought on iPhone says where to stop it, with no button |
+| Terms | The iPhone rows of `plan-terms.md` (Apple's renewal, Apple refunds, delete does not stop Apple). Terms version 2 |
+| Delete account | If an Apple plan renews, the screen and the confirm dialog warn first, with a button to Apple's settings (iPhone). On iPhone, if the plan can't be checked, the warning shows anyway |
+
+Code: `lib/services/apple_purchases.dart` (`AppStoreBilling`, `StoreKitBilling`), `AppState.buyFromApple`,
+`restoreApplePurchases`, `manageAppleSubscription`; tests in `test/apple_purchase_test.dart` (fake App Store).
+
+**Trying a purchase.** The simulator only buys with an Xcode StoreKit configuration file, and those purchases are
+signed with Xcode's own certificate, which the server refuses unless it is added to `AppleStore:ExtraRootCertificates`
+(development only; never in production). The realistic test is a TestFlight build with a sandbox Apple ID, after
+iOS-4. Without App Store products the iPhone plan screen shows "Plans aren't on sale yet" and Restore purchases.
+
+### Demo (iOS-3, about 5 minutes)
+
+1. `cd apps/mobile && TZ=Asia/Kolkata flutter test test/apple_purchase_test.dart`: 16 tests pass. Each name is a rule.
+2. Read `"buying sends Apple's signed purchase for this member, and finishes it only after the server accepts"`:
+   the purchase carries `m-1`, and `finish` comes after `/apple/verify` answers 200.
+3. Read `"a purchase the server refuses stays unfinished with Apple"`: nothing is finished, and the member is told what
+   to do.
+4. Run the app on the simulator (command above), go to Me, then Plans and payment: with Apple off in the local API it
+   shows "Plans aren't on sale yet" and Restore purchases, and no Razorpay.
+5. Read the iPhone terms in `test/apple_purchase_test.dart`'s first test against `plan-terms.md`, "On iPhone".
 
 ## Owner items
 

@@ -1,7 +1,8 @@
 # Apple in-app purchase (iOS)
 
 **Owner decision 2026-12-06:** on iOS, Plus is sold through Apple's in-app purchase. Android keeps Razorpay. Built in
-slice iOS-2 (API); the app side is iOS-3. Plan rules for members: `plan-terms.md`, "On iPhone".
+slice iOS-2 (API) and iOS-3 (app; `docs/ios.md`, "In the app"). Plan rules for members: `plan-terms.md`, "On
+iPhone".
 
 ## How a purchase flows
 
@@ -14,6 +15,10 @@ slice iOS-2 (API); the app side is iOS-3. Plan rules for members: `plan-terms.md
 
 **Restore purchases** sends each current transaction to the same verify endpoint. It is safe to repeat: each Apple
 transaction ID is recorded once.
+
+The app finishes a transaction with Apple only after verify answers 200 (or 409 `purchase_other_account`). Anything
+else leaves it unfinished, and StoreKit hands it to the app again at the next launch. Renewals and Ask to Buy approvals
+reach the app the same way and are sent to verify without a `termsVersion`; the server then records the current one.
 
 ## What the server checks
 

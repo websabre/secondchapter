@@ -31,7 +31,7 @@ public class BillingTermsTests(ApiFixture fixture)
 
     private static async Task<JsonElement> BuyMonthAsync(Members.TestMember m)
     {
-        var checkout = await Json(await CheckoutAsync(m, "plus_month", 1));
+        var checkout = await Json(await CheckoutAsync(m, "plus_month", 2));
         var pay = "pay_t_" + Guid.NewGuid().ToString("N")[..10];
         var sub = checkout.GetProperty("subscriptionId").GetString();
         (await m.Http.PostAsJsonAsync("/v1/billing/confirm", new
@@ -49,7 +49,7 @@ public class BillingTermsTests(ApiFixture fixture)
         var me = await new Members(factory).CreateAsync("hyderabad", 41, Gender.Woman);
         var screen = await me.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
         Assert.True(screen.GetProperty("pricesIncludeGst").GetBoolean());
-        Assert.Equal(1, screen.GetProperty("termsVersion").GetInt32());
+        Assert.Equal(2, screen.GetProperty("termsVersion").GetInt32());
         Assert.Equal(14, screen.GetProperty("replyGuaranteeDays").GetInt32());
         Assert.Equal(3, screen.GetProperty("replyGuaranteeMinContacts").GetInt32());
         Assert.Equal(3, screen.GetProperty("renewalReminderDays").GetInt32());
@@ -60,11 +60,13 @@ public class BillingTermsTests(ApiFixture fixture)
 
         Assert.Equal("terms_changed", await CodeOf(await CheckoutAsync(me, "plus_week", null)));
         Assert.Equal("terms_changed", await CodeOf(await CheckoutAsync(me, "plus_week", 0)));
+        // Version 2 (2026-12-07) added the iPhone rules: anyone shown version 1 sees the current terms before paying.
+        Assert.Equal("terms_changed", await CodeOf(await CheckoutAsync(me, "plus_week", 1)));
 
         var checkout = await BuyMonthAsync(me);
         await using var scope = factory.Services.CreateAsyncScope();
         var payment = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Payments.SingleAsync(p => p.Id == checkout.GetProperty("paymentId").GetGuid());
-        Assert.Equal(1, payment.TermsVersion);
+        Assert.Equal(2, payment.TermsVersion);
 
         var current = (await me.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans")).GetProperty("current");
         Assert.True(current.GetProperty("autoRenew").GetBoolean());
@@ -87,7 +89,7 @@ public class BillingTermsTests(ApiFixture fixture)
             var screen = await m.Http.GetFromJsonAsync<JsonElement>("/v1/billing/plans");
             Assert.True(screen.GetProperty("freePlusForAll").GetBoolean());
             Assert.False(screen.GetProperty("available").GetBoolean());
-            Assert.Equal("plus_free_now", await CodeOf(await CheckoutAsync(m, "plus_week", 1)));
+            Assert.Equal("plus_free_now", await CodeOf(await CheckoutAsync(m, "plus_week", 2)));
         }
 
         await using var scope = factory.Services.CreateAsyncScope();

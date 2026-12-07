@@ -208,6 +208,28 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   bool _busy = false;
   Object? _error;
 
+  /// Slice iOS-3: the server cannot stop an Apple subscription, so deleting the account would not stop Apple charging.
+  /// True when the member's plan renews through Apple; on iPhone also when the plan couldn't be checked.
+  bool _appleRenews = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPlan();
+  }
+
+  Future<void> _checkPlan() async {
+    final state = AppScope.read(context);
+    bool apple;
+    try {
+      final current = (await state.plans())['current'] as Map<String, dynamic>?;
+      apple = current?['store'] == 'app_store' && current?['autoRenew'] == true;
+    } on ApiException {
+      apple = state.appStore != null;
+    }
+    if (mounted) setState(() => _appleRenews = apple);
+  }
+
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
     final state = AppScope.read(context);
@@ -215,7 +237,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     final ok = await showConfirmDialog(
       context,
       title: l10n.deleteConfirmTitle,
-      consequences: [l10n.deleteWhat3],
+      consequences: [if (_appleRenews) l10n.deleteAppleWarning, l10n.deleteWhat3],
       confirmLabel: l10n.deleteConfirmYes,
       cancelLabel: l10n.cancelButton,
       destructive: true,
@@ -241,6 +263,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     final l10n = AppLocalizations.of(context);
     final nav = Navigator.of(context);
     final e = _error;
+    final appStore = AppScope.read(context).appStore;
     return StepPage(
       title: l10n.deleteTitle,
       onBack: () => nav.maybePop(),
@@ -254,10 +277,19 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       ),
       secondary: TextAction(key: const Key('delete-cancel'), label: l10n.keepAccountButton, onPressed: () => nav.maybePop()),
       children: [
+        if (_appleRenews) ...[
+          AppBanner(key: const Key('delete-apple-warning'), kind: BannerKind.warning, message: l10n.deleteAppleWarning),
+          if (appStore != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextAction(key: const Key('delete-apple-manage'), label: l10n.deleteAppleManage, onPressed: appStore.manageSubscriptions),
+            ),
+          const SizedBox(height: AppSpace.m),
+        ],
         IconLine(icon: Icons.visibility_off_outlined, text: l10n.deleteWhat1),
         IconLine(icon: Icons.delete_outline, text: l10n.deleteWhat2),
         IconLine(icon: Icons.undo, text: l10n.deleteWhat3),
-        IconLine(icon: Icons.workspace_premium_outlined, text: l10n.deleteWhat4),
+        if (!_appleRenews) IconLine(icon: Icons.workspace_premium_outlined, text: l10n.deleteWhat4),
         IconLine(icon: Icons.receipt_long_outlined, text: l10n.deleteWhat5),
         if (e != null) AppBanner(kind: BannerKind.error, message: errorMessage(l10n, e)),
       ],

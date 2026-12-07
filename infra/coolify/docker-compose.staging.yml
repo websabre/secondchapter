@@ -93,7 +93,7 @@ services:
       Billing__MonthlyGatewayPlanId: ${RAZORPAY_MONTHLY_PLAN_ID:-}
       Billing__PlusMonthPricePaise: ${PLUS_MONTH_PRICE_PAISE:-39900}
       Billing__PlusWeekPricePaise: ${PLUS_WEEK_PRICE_PAISE:-9900}
-      Billing__TermsVersion: ${BILLING_TERMS_VERSION:-1}
+      Billing__TermsVersion: ${BILLING_TERMS_VERSION:-2}
       AppleStore__Enabled: ${APPLE_IAP_ENABLED:-false}
       AppleStore__BundleId: ${APPLE_BUNDLE_ID:-com.secondchapter.app}
       AppleStore__AcceptSandbox: ${APPLE_ACCEPT_SANDBOX:-true}

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:second_chapter/app.dart';
 import 'package:second_chapter/app_state.dart';
 import 'package:second_chapter/config/app_config.dart';
 import 'package:second_chapter/services/api_client.dart';
+import 'package:second_chapter/services/apple_purchases.dart';
 import 'package:second_chapter/services/biometric.dart';
 import 'package:second_chapter/services/document_picker.dart';
 import 'package:second_chapter/services/payments.dart';
@@ -145,6 +147,13 @@ class FakeApi {
   int termsVersion = 1;
   final checkoutTermsVersions = <Object?>[];
 
+  // Apple in-app purchase (slice iOS-3): the server's App Store product IDs, and POST /v1/billing/apple/verify.
+  bool appleEnabled = true;
+  final appleVerified = <Map<String, dynamic>>[];
+
+  /// When set, /apple/verify refuses with this code ('payment_unverified' 400, 'purchase_other_account' 409).
+  String? appleRejects;
+
   Map<String, dynamic> planScreen() {
     // As the API: free Plus carries no reply guarantee unless the member is on a plan they paid for.
     final unlocks = freePlusForAll && currentPlan == null ? ['daily_suggestions_25'] : ['daily_suggestions_25', 'reply_guarantee'];
@@ -152,8 +161,10 @@ class FakeApi {
         'available': plansAvailable,
         'liveMatchingProfiles': liveMatching,
         'plans': [
-          {'code': 'plus_month', 'days': 30, 'recurring': true, 'pricePaise': 39900, 'currency': 'INR', 'unlocks': unlocks},
-          {'code': 'plus_week', 'days': 7, 'recurring': false, 'pricePaise': 9900, 'currency': 'INR', 'unlocks': unlocks},
+          {'code': 'plus_month', 'days': 30, 'recurring': true, 'pricePaise': 39900, 'currency': 'INR', 'unlocks': unlocks,
+            'appleProductId': appleEnabled ? FakeAppStore.month : null},
+          {'code': 'plus_week', 'days': 7, 'recurring': false, 'pricePaise': 9900, 'currency': 'INR', 'unlocks': unlocks,
+            'appleProductId': appleEnabled ? FakeAppStore.week : null},
         ],
         'alwaysFree': ['chat_with_matches', 'likes', 'requests_tracker', 'reveal_ladder', 'daily_suggestions_10'],
         'current': currentPlan,
@@ -269,6 +280,13 @@ class FakeApi {
         'clearToMatch': vStatus == 'approved',
       };
 
+  /// A renewing plan bought through Apple, as the API returns it: no renewal price (Apple sets it).
+  static Map<String, dynamic> applePlan({bool autoRenew = true}) => {
+        'id': 's-apple', 'planCode': 'plus_month', 'status': autoRenew ? 'active' : 'cancelled', 'autoRenew': autoRenew,
+        'startedAt': '2026-12-03T00:00:00Z', 'endsAt': '2027-01-02T00:00:00Z', 'nextRenewalAt': autoRenew ? '2027-01-02T00:00:00Z' : null,
+        'nextRenewalPaise': null, 'store': 'app_store',
+      };
+
   Map<String, dynamic> me() => {
         'id': 'm-1',
         'phone': '••••3210',
@@ -341,7 +359,15 @@ class FakeApi {
         lastConfirm = jsonDecode(request.body) as Map<String, dynamic>;
         if (confirmRejects) return _problem(400, 'payment_unverified');
         currentPlan = {'id': 's1', 'planCode': 'plus_month', 'status': 'active', 'autoRenew': true, 'startedAt': '2026-12-03T00:00:00Z', 'endsAt': '2027-01-02T00:00:00Z',
-          'nextRenewalAt': '2027-01-02T00:00:00Z', 'nextRenewalPaise': 39900};
+          'nextRenewalAt': '2027-01-02T00:00:00Z', 'nextRenewalPaise': 39900, 'store': 'razorpay'};
+        return _json(200, planScreen());
+      case 'POST /v1/billing/apple/verify':
+        final verify = jsonDecode(request.body) as Map<String, dynamic>;
+        appleVerified.add(verify);
+        if (!appleEnabled) return _problem(503, 'plans_unavailable');
+        if (appleRejects == 'purchase_other_account') return _problem(409, 'purchase_other_account');
+        if (appleRejects != null) return _problem(400, appleRejects!);
+        currentPlan = applePlan();
         return _json(200, planScreen());
       case 'POST /v1/billing/cancel':
         currentPlan = {...?currentPlan, 'status': 'cancelled', 'autoRenew': false, 'nextRenewalAt': null, 'nextRenewalPaise': null};
@@ -657,7 +683,9 @@ class Harness {
     bool biometricOffered = false,
     MemoryOnboardingDraftStore? drafts,
     this.environment = 'test',
-  })  : settings = MemorySettingsStore(lang: language, biometric: biometric, offered: biometricOffered),
+    bool iphone = false,
+  })  : appStore = iphone ? FakeAppStore() : null,
+        settings = MemorySettingsStore(lang: language, biometric: biometric, offered: biometricOffered),
         drafts = drafts ?? MemoryOnboardingDraftStore(),
         session = MemorySessionStore()..refresh = refreshToken,
         bio = FakeBiometricUnlock(available: biometricAvailable);
@@ -674,6 +702,9 @@ class Harness {
   final realtime = FakeRealtime();
   final payments = FakePaymentLauncher();
 
+  /// Apple's App Store: set on an iPhone harness, null on Android.
+  final FakeAppStore? appStore;
+
   late final state = AppState(
     api: ApiClient(baseUrl: 'http://api.test', client: api.client),
     session: session,
@@ -683,11 +714,12 @@ class Harness {
     picker: picker,
     realtime: realtime,
     payments: payments,
+    appStore: appStore,
     drafts: drafts,
   );
 
   /// A signed-in, onboarded member landing on Home.
-  static Harness onboarded({String environment = 'test'}) => Harness(refreshToken: 'r', environment: environment)
+  static Harness onboarded({String environment = 'test', bool iphone = false}) => Harness(refreshToken: 'r', environment: environment, iphone: iphone)
     ..api.needsConsent = false
     ..api.needsIdentity = false
     ..api.name = 'Lakshmi';
@@ -712,4 +744,51 @@ class FakePaymentLauncher implements PaymentLauncher {
 Future<void> openMe(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('nav-me')));
   await tester.pumpAndSettle();
+}
+
+/// Stands in for Apple's App Store on an iPhone harness: prices, the purchase sheet, restore and Apple's settings.
+class FakeAppStore implements AppStoreBilling {
+  static const month = 'com.secondchapter.app.plus.month';
+  static const week = 'com.secondchapter.app.plus.week';
+
+  /// What Apple knows: a product missing here is not on sale.
+  Map<String, String> priceList = {month: '₹399.00', week: '₹99.00'};
+
+  /// What the purchase sheet returns; by default a purchase, signed for the account token it was given.
+  StorePurchaseStatus next = StorePurchaseStatus.purchased;
+  final bought = <({String productId, String accountToken})>[];
+  final finished = <String>[];
+  List<StoreTransaction> entitlements = [];
+  int managed = 0;
+  final _updates = StreamController<StoreTransaction>.broadcast();
+
+  static StoreTransaction transaction(String productId, {String id = '2000000001', String account = 'm-1'}) =>
+      StoreTransaction(id: id, productId: productId, signed: 'jws.$productId.$account');
+
+  /// A renewal or an approved Ask to Buy arriving from Apple outside a purchase.
+  void emit(StoreTransaction t) => _updates.add(t);
+
+  @override
+  Future<Map<String, String>> prices(Set<String> productIds) async =>
+      {for (final id in productIds) if (priceList[id] != null) id: priceList[id]!};
+
+  @override
+  Future<StorePurchase> buy(String productId, {required String accountToken}) async {
+    bought.add((productId: productId, accountToken: accountToken));
+    return next == StorePurchaseStatus.purchased
+        ? StorePurchase(next, transaction(productId, account: accountToken))
+        : StorePurchase(next);
+  }
+
+  @override
+  Future<List<StoreTransaction>> restore() async => entitlements;
+
+  @override
+  Future<void> finish(StoreTransaction transaction) async => finished.add(transaction.id);
+
+  @override
+  Future<void> manageSubscriptions() async => managed++;
+
+  @override
+  Stream<StoreTransaction> get updates => _updates.stream;
 }

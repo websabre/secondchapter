@@ -52,6 +52,8 @@ One word for each idea, used everywhere: in the app, the promo site and support 
 | step N of M | Mలో Nవ దశ | | needs native review |
 | age from · age to | వయస్సు నుండి · వయస్సు వరకు | Filter steppers | needs native review |
 | Plus | Plus / ప్లస్ | Both spellings appear in existing copy; the Telugu ARB mostly uses ప్లస్. Pick one at review. | needs native review |
+| Apple subscriptions (where renewal is stopped on iPhone) | Apple సభ్యత్వాలు | "Apple", "Apple ID", "iPhone", "Settings" and "Subscriptions" stay in Latin script: they are what the member sees on the phone | needs native review |
+| Restore purchases | కొనుగోళ్లను తిరిగి పొందండి | iPhone plan screen button (Apple requires it) | needs native review |
 | preview (before sending a file) | ముందుగా చూడండి | Document preview | needs native review |
 | appeal | అప్పీల్ | Kept as the English word, common in Telugu usage | needs native review |
 | community | సామాజిక వర్గం | Optional field and filter only; never required | needs native review |
@@ -153,6 +155,12 @@ Slice J (support and safety):
 - J-Q2 (call buttons): `safetyCallButton`, `safetyDialHint` ("కాల్ మీరే నొక్కాలి": you press call yourself; check the tone), `safetyNoDialer` ("అతికించండి" for paste: check it is the word members know)
 - slice K (system states): `offlineTitle`, `offlineBody`, `unreachableTitle`, `unreachableBody`, `maintenanceTitle`, `maintenanceBody`, `maintenanceUntil`, `updateTitle`, `updateBody`, `updateButton`, `updateStoreFallback`, `sessionExpiredTitle`, `sessionExpiredBody`, `sessionSignIn`. "Second Chapter", "Play Store" and "Wi-Fi" stay in Latin script, as elsewhere. "యొక్క" in `updateBody` may read as stiff: check in review
 - pilot-ending reminder (I-Q2): `n_pilot_ending`, `planFreeEndingTitle` (plural: today, tomorrow, {n} days). "Plus" stays in Latin script, as in the other plan strings
+
+Slice iOS-3 (buying Plus through Apple on iPhone):
+- `planAppleMonthNote`, `planAppleWeekNote`, `planRestore`, `planRestored`, `planNothingToRestore`, `planPending`, `planStopHelpApple`, `planPaidThroughApple`
+- the iPhone terms: `planTermRenewApple`, `planTermStopApple`, `planTermRefundApple`, `planTermGuaranteeApple`, `planTermErrorsApple`, `planTermDeleteApple` (they follow `docs/billing/plan-terms.md`, "On iPhone")
+- `planPromise2Apple`, `errorPurchaseOtherAccount`, `deleteAppleWarning`, `deleteAppleManage`
+- "Ask to Buy" is Apple's name for the family approval and stays in English. `planTermStopApple` names the button by its Telugu label (`planCancel`): keep the two in step
 
 **Clean-up pass (2026-12-06):** 18 keys that no screen reads were removed from both ARB files: `serverChecking`,
 `serverConnected`, `serverUnreachable` (the M0 hello screen), `consentAgree`, `consentLoading`, `homeBody`,

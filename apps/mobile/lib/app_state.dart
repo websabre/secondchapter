@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_version.dart';
 import 'config/app_config.dart';
 import 'services/api_client.dart';
+import 'services/apple_purchases.dart';
 import 'services/biometric.dart';
 import 'services/document_picker.dart';
 import 'services/payments.dart';
@@ -134,8 +135,10 @@ class AppState extends ChangeNotifier {
     DocumentPicker? picker,
     Realtime? realtime,
     PaymentLauncher? payments,
+    AppStoreBilling? appStore,
     OnboardingDraftStore? drafts,
   })  : picker = picker ?? DeviceDocumentPicker(),
+        appStore = appStore ?? StoreKitBilling.forThisPhone(),
         drafts = drafts ?? SecureOnboardingDraftStore(),
         payments = payments ?? RazorpayLauncher(),
         realtime = realtime ?? SignalRRealtime() {
@@ -156,6 +159,10 @@ class AppState extends ChangeNotifier {
   final DocumentPicker picker;
   final Realtime realtime;
   final PaymentLauncher payments;
+
+  /// Apple's App Store on iPhone (slice iOS-3); null on Android, which pays with Razorpay ([payments]).
+  final AppStoreBilling? appStore;
+  StreamSubscription<StoreTransaction>? _appStoreUpdates;
   final OnboardingDraftStore drafts;
   int unreadNotifications = 0;
   static final _random = Random.secure();
@@ -480,6 +487,72 @@ class AppState extends ChangeNotifier {
 
   Future<Map<String, dynamic>> cancelPlan() => api.post('/v1/billing/cancel', null);
 
+  // ---- Plans bought through Apple (slice iOS-3) ----
+
+  /// Buys a plan with Apple's purchase sheet. Returns the new plan screen, or null if the member closed the sheet.
+  /// Throws ApiException 'purchase_pending' while Apple waits (Ask to Buy), 'payment_failed' if Apple reported a
+  /// failure, and the server's codes ('payment_unverified', 'purchase_other_account') if it refused the purchase.
+  Future<Map<String, dynamic>?> buyFromApple(String productId, {required int termsVersion}) async {
+    final store = appStore!;
+    final r = await store.buy(productId, accountToken: me!.id);
+    return switch (r.status) {
+      StorePurchaseStatus.cancelled => null,
+      StorePurchaseStatus.pending => throw ApiException(202, 'purchase_pending'),
+      StorePurchaseStatus.failed => throw ApiException(402, 'payment_failed'),
+      StorePurchaseStatus.purchased => _deliverAppleTransaction(r.transaction!, termsVersion: termsVersion),
+    };
+  }
+
+  /// Restore purchases: sends the Apple ID's current subscriptions to the server. Returns the new plan screen, or
+  /// null when this Apple ID has nothing to restore. A subscription that belongs to another account is not moved.
+  Future<Map<String, dynamic>?> restoreApplePurchases({required int termsVersion}) async {
+    Map<String, dynamic>? screen;
+    ApiException? refused;
+    for (final t in await appStore!.restore()) {
+      try {
+        screen = await _deliverAppleTransaction(t, termsVersion: termsVersion);
+      } on ApiException catch (e) {
+        if (e.isNetwork) rethrow;
+        refused = e;
+      }
+    }
+    if (screen == null && refused != null) throw refused;
+    return screen;
+  }
+
+  /// Apple's subscription settings: on iPhone, stopping renewal happens there, never through our server.
+  Future<void> manageAppleSubscription() => appStore!.manageSubscriptions();
+
+  /// The server checks Apple's signature, the product and the member; only then is the transaction finished with
+  /// Apple. A purchase that belongs to another account is finished too: Apple's notifications keep that account's
+  /// plan up to date, and an unfinished transaction would block buying the same product again. Anything else (no
+  /// network, a server error) leaves it unfinished, so Apple offers it again at the next launch.
+  Future<Map<String, dynamic>> _deliverAppleTransaction(StoreTransaction t, {int? termsVersion}) async {
+    try {
+      final screen = await api.post('/v1/billing/apple/verify', {'signedTransaction': t.signed, 'termsVersion': termsVersion});
+      await appStore!.finish(t);
+      return screen;
+    } on ApiException catch (e) {
+      if (e.code == 'purchase_other_account') await appStore!.finish(t);
+      rethrow;
+    }
+  }
+
+  /// Renewals, Ask to Buy approvals and interrupted purchases, delivered quietly while signed in.
+  void _watchAppStore() {
+    final store = appStore;
+    if (store == null || _appStoreUpdates != null) return;
+    _appStoreUpdates = store.updates.listen((t) async {
+      if (me == null) return; // not signed in: stays unfinished with Apple and comes again
+      try {
+        await _deliverAppleTransaction(t);
+        notifyListeners();
+      } on ApiException {
+        // Left for the next launch, or for Restore purchases.
+      }
+    });
+  }
+
   // ---- Chat, notifications, safety and support (M6) ----
 
   /// Newest first, 50 at a time; [before] (a `sentAt`) asks for older ones.
@@ -673,6 +746,7 @@ class AppState extends ChangeNotifier {
 
   void _go(Stage next) {
     stage = next;
+    if (next == Stage.home) _watchAppStore();
     notifyListeners();
   }
 }

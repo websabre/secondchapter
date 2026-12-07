@@ -38,8 +38,11 @@ See `docs/ios.md`.
 - [ ] **Accounting for App Store sales (CA):** Apple is the seller for App Store purchases and pays us its
       proceeds. Payments are recorded with the member's price (0 in the sandbox) and kept like Razorpay records.
       Confirm with the CA how GST and the retention rule apply to them. TODO(CA).
-- [ ] **Terms version for iOS (iOS-3):** the iPhone rows in `docs/billing/plan-terms.md` (Apple cancels and refunds)
-      will show on the iOS plan screen. Decide whether that raises `BILLING_TERMS_VERSION` for everyone.
+- [x] **Terms version for iOS (iOS-3):** decided by the lead engineer on 2026-12-07, and easy to undo:
+      `BILLING_TERMS_VERSION` is now 2, as `plan-terms.md` requires for any change of terms. Android members see the
+      same wording; a plan screen left open since before the release reloads once (`terms_changed`). **Set
+      `BILLING_TERMS_VERSION=2` on staging and production when this release is deployed.** To keep 1, revert that line
+      and the version table in `plan-terms.md`.
 - [ ] **Reply-guarantee extension for Apple subscribers:** Apple controls the renewal date; an extension uses
       Apple's renewal-date extension API (App Store Server API key needed). Handled manually in the pilot.
 - [ ] **iOS screenshot blocking:** iOS has no public API to block a screenshot. Built: the photo screens are hidden

@@ -1,7 +1,14 @@
 # Plus: prices, renewal, cancellation, refunds and the reply guarantee
 
-**Terms version 1.** Owner decisions of 2026-12-04; the reply guarantee and refund policy were proposed by the lead
-engineer. This is a draft for counsel to review. The wording members see is in the app (`planTerm*` strings in
+**Terms version 2** (2026-12-07). Version 1 was the owner decisions of 2026-12-04; the reply guarantee and refund
+policy were proposed by the lead engineer. Version 2 adds the "On iPhone" rules below and changes nothing for
+Android.
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1 | 2026-12-04 | First terms |
+| 2 | 2026-12-07 | "On iPhone": Apple's price, renewal, refunds and deletion (slice iOS-3). Android wording unchanged |
+ This is a draft for counsel to review. The wording members see is in the app (`planTerm*` strings in
 English and Telugu), filled from the server's values, so the price shown is always the price charged.
 
 **Changing anything below:**
@@ -103,7 +110,9 @@ some rules above work differently. Technical detail: `docs/billing/apple-iap.md`
 | Reply guarantee | Staff add the free period (extension) as on Android. A refund instead means asking Apple |
 | Account deleted | The server cannot stop an Apple subscription. The app tells the member to stop it in Apple's settings before deleting. If Apple renews later, the payment is kept detached and Apple handles any refund |
 
-These rows will be shown on the iOS plan screen and delete dialog (slice iOS-3), which may raise the terms version.
+The iOS plan screen shows these rows (`planTerm*Apple` strings), and the delete screen and its dialog warn when an
+Apple plan renews (`deleteAppleWarning`). They came in with terms version 2. Without the "or a full refund" wording, the
+reply guarantee on iPhone is one more period free; a refund means asking Apple.
 
 ## Reply guarantee
 

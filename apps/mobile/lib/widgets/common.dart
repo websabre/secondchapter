@@ -99,6 +99,7 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'plans_unavailable' => l10n.errorPlansUnavailable,
     'terms_changed' => l10n.errorTermsChanged,
     'plus_free_now' => l10n.errorPlusFree,
+    'purchase_other_account' => l10n.errorPurchaseOtherAccount,
     _ => l10n.errorGeneric,
   };
 }

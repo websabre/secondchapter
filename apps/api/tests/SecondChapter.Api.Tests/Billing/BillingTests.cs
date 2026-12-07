@@ -22,7 +22,7 @@ public class BillingTests(ApiFixture fixture)
 {
     private static async Task<JsonElement> CheckoutAsync(Members.TestMember m, string plan, string? key = null)
     {
-        var req = new HttpRequestMessage(HttpMethod.Post, "/v1/billing/checkout") { Content = JsonContent.Create(new { plan, termsVersion = 1 }) };
+        var req = new HttpRequestMessage(HttpMethod.Post, "/v1/billing/checkout") { Content = JsonContent.Create(new { plan, termsVersion = 2 }) };
         req.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString("N"));
         return await Json(await m.Http.SendAsync(req));
     }
@@ -159,7 +159,7 @@ public class BillingTests(ApiFixture fixture)
         var b = await CheckoutAsync(me, "plus_week", "key-1");
         Assert.Equal(a.GetProperty("paymentId").GetGuid(), b.GetProperty("paymentId").GetGuid());
 
-        var noKey = await me.Http.PostAsJsonAsync("/v1/billing/checkout", new { plan = "plus_week", termsVersion = 1 });
+        var noKey = await me.Http.PostAsJsonAsync("/v1/billing/checkout", new { plan = "plus_week", termsVersion = 2 });
         Assert.Equal("idempotency_key_required", await CodeOf(noKey));
     }
 
