@@ -50,6 +50,28 @@ See `docs/ios.md`.
       workaround some apps use, which relies on undocumented behaviour and may break in an iOS update. Owner to
       accept, or ask for the workaround.
 
+### Raised in iOS-4 (release), 2026-12-08
+
+Steps for the owner, in order: `docs/ios-release.md`.
+
+- [ ] **App Attest for production sign-in (iPhone).** Production refuses to send a sign-in code without a real app
+      check, and only Play Integrity is planned, and not built yet (M2 item). The iPhone needs Apple's App Attest:
+      the app proves it is the genuine app from the App Store, and the server checks Apple's attestation. Until
+      both are built, an iPhone build can only use staging, so the TestFlight pilot with real members waits for it.
+      Proposal: one auth slice that builds Play Integrity and App Attest together. Owner to schedule.
+- [ ] **Terms of use for Apple subscriptions.** App Review requires the plan screen to link to the terms of use
+      and the privacy policy. Built: the iPhone plan screen links Apple's standard licence agreement
+      (`TERMS_URL` can point to our own page instead) and `<site>/privacy`. Owner and counsel: keep Apple's
+      agreement, or publish our own terms page.
+- [ ] **App Store listing choices** (`docs/store/app-store-listing.md`): name and subtitle, primary category
+      (Lifestyle proposed; the App Store has no Dating category), the age-rating answers (the 18+ result
+      proposed), support URL and copyright holder.
+- [ ] **macOS build minutes.** The iOS release job runs on a GitHub macOS runner, billed at 10 times the Linux rate
+      on a private repository. It runs only when started by hand. Owner to accept, or choose another way to build
+      (for example on the owner's Mac).
+- [ ] **Final app icon.** iOS now uses the Play placeholder ("PLACEHOLDER" on it). Fine for internal TestFlight;
+      replace before external testers or review.
+
 ## Raised in the UI redesign (slice K), 2026-12-06
 
 - [ ] **K-Q1, in-app offline banner.** Add `connectivity_plus` (BSD-3-Clause) to show "You're offline" across the

@@ -1,5 +1,23 @@
 # Changelog
 
+## iOS-4: ready for TestFlight (2026-12-08)
+
+- **Release workflow:** `release` target `ios` builds, tests, archives with Xcode's automatic signing (an App Store
+  Connect API key, no certificate files), checks the compiled app for test-mode copy, and uploads to App Store
+  Connect for TestFlight. It builds against staging or production (`api` input). Production stays blocked until
+  App Attest exists (new open question).
+- **App:** the forced-update screen says "App Store" on iPhone and opens the listing (`APP_STORE_ID`). The
+  attestation error names both stores. The iPhone plan screen links to the privacy policy and the terms of use, as
+  App Review requires. iPhone renewal wording corrected to "every month" (Apple renews by calendar month); terms
+  version 2 was not deployed yet, so it stays 2.
+- **iOS project:** privacy manifest (`PrivacyInfo.xcprivacy`), one 1024 × 1024 icon (placeholder, no iPad sizes),
+  launch screen in the page colour, `ExportOptions.plist`.
+- **Docs:** `docs/ios-release.md` (the owner's Apple steps), `docs/store/app-store-listing.md`,
+  `docs/store/app-privacy.md`. The Play data-safety draft now names the identity-check selfie and ID photo.
+- **Tests:** 5 new (App Store wording on the update screen, store links, bundle ID matches the Xcode project, terms
+  link, no Apple links on Android). `tool/check_release_copy.py` reads iOS archives. Checked locally: an unsigned
+  release archive builds and passes the copy check.
+
 ## iOS-3: buying Plus through Apple on iPhone (2026-12-07)
 
 - **iPhone plan screen:** shows Apple's own price for each product Apple knows, and buys with Apple's sheet (StoreKit

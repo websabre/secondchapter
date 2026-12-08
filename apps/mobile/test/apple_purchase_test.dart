@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:second_chapter/services/app_store.dart';
 import 'package:second_chapter/services/apple_purchases.dart';
 
 import 'support/fake_api.dart';
@@ -42,7 +43,7 @@ void main() {
     expect(find.text('₹399.00'), findsOneWidget);
     expect(find.text('₹399'), findsNothing); // our own price is not what Apple charges
     await seen(tester, find.text('for 7 days, paid through Apple. Does not renew.'));
-    await seen(tester, find.text('Plus monthly renews automatically every 30 days at ₹399.00, charged to your Apple ID, until you stop it.'));
+    await seen(tester, find.text('Plus monthly renews automatically every month at ₹399.00, charged to your Apple ID, until you stop it.'));
     await seen(tester, find.text('Apple takes the payment, so only Apple can refund it. To ask, go to reportaproblem.apple.com.'));
     await seen(tester, find.text('Deleting your account does not stop Apple charging you. Stop renewal in your Apple subscriptions first.'));
     await seen(tester, find.text('If none of them replies, you get one more period free.'));
@@ -53,6 +54,26 @@ void main() {
     await tapKey(tester, 'plan-plus_month');
     expect(find.text('Pay ₹399.00 · renews monthly'), findsOneWidget);
     expect(h.payments.opened, isEmpty);
+  });
+
+  testWidgets('the iPhone plan screen links to the terms of use, as App Review requires', (tester) async {
+    final opened = <Uri>[];
+    final original = WebLinks.open;
+    WebLinks.open = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => WebLinks.open = original);
+    final h = iphone();
+    await openPlans(tester, h);
+    await tapKey(tester, 'plan-terms-of-use');
+    expect(opened.single.toString(), 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/');
+    expect(find.byKey(const Key('plan-privacy')), findsNothing); // no SITE_URL in tests; the release build requires it
+  });
+
+  testWidgets('Android shows no Apple links on the plan screen', (tester) async {
+    await openPlans(tester, android());
+    expect(find.byKey(const Key('plan-legal')), findsNothing);
   });
 
   testWidgets("buying sends Apple's signed purchase for this member, and finishes it only after the server accepts", (tester) async {

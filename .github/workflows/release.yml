@@ -5,6 +5,10 @@
 #              Rollback = run again with the previous sha.
 #  android:    builds the signed Play Store bundle (.aab) for the given API URL and keeps it, with the R8
 #              mapping file, as a workflow artifact for upload to Play Console (internal testing first).
+#  ios:        archives the iPhone app, signs it with Xcode's automatic signing through an App Store Connect API
+#              key, and uploads it to App Store Connect, where it appears in TestFlight (slice iOS-4,
+#              docs/ios-release.md). `api` chooses staging (fake attestation, testers only) or production.
+#              Runs on a macOS runner: GitHub bills macOS minutes at 10 times the Linux rate on private repos.
 #
 # Repository settings needed (owner actions, docs/deploy.md):
 #   Environment "production" (add required reviewers so a second person approves each release):
@@ -14,6 +18,10 @@
 #     secrets: ANDROID_UPLOAD_KEYSTORE_BASE64 (base64 of the upload .jks), ANDROID_KEYSTORE_PASSWORD,
 #              ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #     vars:    PRODUCTION_API_URL
+#   Environment "ios-release":
+#     secrets: APP_STORE_CONNECT_API_KEY_P8 (contents of the AuthKey_XXXX.p8 file; Admin role, needed for
+#              cloud-managed signing), APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID
+#     vars:    APPLE_TEAM_ID, APP_STORE_ID, SITE_URL, PRODUCTION_API_URL, STAGING_API_URL
 name: release
 
 on:
@@ -22,14 +30,19 @@ on:
       target:
         description: What to release
         type: choice
-        options: [production, android]
+        options: [production, android, ios]
         required: true
       version:
         description: "production: the staging-verified image tag, e.g. sha-1a2b3c4"
         required: false
       build_number:
-        description: "android: Play versionCode (must increase every upload)"
+        description: "android: Play versionCode; ios: build number (each must increase every upload)"
         required: false
+      api:
+        description: "ios: which API the build talks to"
+        type: choice
+        options: [staging, production]
+        default: staging
 
 permissions:
   contents: read
@@ -152,4 +165,96 @@ jobs:
             apps/mobile/build/app/outputs/bundle/release/app-release.aab
             apps/mobile/build/app/outputs/mapping/release/mapping.txt
             apps/mobile/build/symbols
+          retention-days: 30
+
+  ios:
+    name: iPhone build to TestFlight
+    if: inputs.target == 'ios'
+    runs-on: macos-latest   # TODO(iOS-4, first run): confirm its Xcode supports Flutter 3.50.1, or pin a version
+    environment: ios-release
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the inputs and settings
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          API_URL: ${{ inputs.api == 'production' && vars.PRODUCTION_API_URL || vars.STAGING_API_URL }}
+        run: |
+          if ! [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then echo "::error::build_number must be a positive whole number"; exit 1; fi
+          if ! [[ "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then echo "::error::APPLE_TEAM_ID is not set (10 characters, from the Apple Developer account)"; exit 1; fi
+          # App Review requires the privacy policy link on the plan screen (guideline 3.1.2).
+          if [ -z "$SITE_URL" ]; then echo "::error::SITE_URL is not set"; exit 1; fi
+          if [ -z "$API_URL" ]; then echo "::error::the ${{ inputs.api }} API URL is not set"; exit 1; fi
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+        env:
+          TZ: Asia/Kolkata
+      - name: Restore the App Store Connect API key (runner temp only)
+        env:
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          if [ -z "$KEY_P8" ]; then echo "::error::APP_STORE_CONNECT_API_KEY_P8 is not set"; exit 1; fi
+          printf '%s' "$KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+      - name: Write the release settings
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          API: ${{ inputs.api }}
+          API_URL: ${{ inputs.api == 'production' && vars.PRODUCTION_API_URL || vars.STAGING_API_URL }}
+          APP_STORE_ID: ${{ vars.APP_STORE_ID }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          # Staging uses the API's fake attestation; production sends none until App Attest exists (open questions).
+          if [ "$API" = "production" ]; then env_name=production; attestation=""; else env_name=staging; attestation=fake-ok; fi
+          flutter build ios --release --config-only --build-number="$BUILD_NUMBER" \
+            --obfuscate --split-debug-info=build/ios-symbols \
+            --dart-define=APP_ENV="$env_name" --dart-define=API_BASE_URL="$API_URL" \
+            --dart-define=ATTESTATION_TOKEN="$attestation" \
+            --dart-define=APP_STORE_ID="$APP_STORE_ID" --dart-define=SITE_URL="$SITE_URL"
+      - name: Archive (automatic signing through the API key)
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            archive
+      - name: A production build has no test-mode copy (a staging build has it)
+        env:
+          API: ${{ inputs.api }}
+        run: |
+          if [ "$API" = "production" ]; then flag=""; else flag="--expect-present"; fi
+          python3 -I tool/check_release_copy.py "$RUNNER_TEMP/Runner.xcarchive" $flag
+      - name: Upload to App Store Connect (TestFlight)
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          cp ios/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          plutil -replace teamID -string "$TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-symbols-${{ inputs.build_number }}
+          path: apps/mobile/build/ios-symbols
           retention-days: 30

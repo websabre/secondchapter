@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Fails if test-mode copy is inside a built Android app (checkpoint 1, decision 9).
+"""Fails if test-mode copy is inside a built app (checkpoint 1, decision 9).
 
-Usage: python3 tool/check_release_copy.py <app.apk or app.aab> [--expect-present]
+Usage: python3 tool/check_release_copy.py <app.apk, app.aab, app.ipa or Runner.xcarchive> [--expect-present]
 
-Reads the compiled Dart code (lib/<abi>/libapp.so) from the APK or bundle and searches it for every test-mode
-string in app_en.arb and app_te.arb: keys starting with "identityTest". Dart stores ASCII strings as one byte
+Reads the compiled Dart code from the build and searches it for every test-mode
+string in app_en.arb and app_te.arb: keys starting with "identityTest". The compiled code is lib/<abi>/libapp.so in
+an Android APK or bundle, and App.framework/App in an iOS .ipa or .xcarchive (slice iOS-4). Dart stores ASCII strings as one byte
 per character and other strings (Telugu) as UTF-16, so both encodings are searched.
 
 To prove the search can see strings at all, it also requires one ordinary string ("submitButton") to be found.
@@ -39,18 +40,25 @@ def strings(prefix):
     return found
 
 
+def compiled_dart(path):
+    """The compiled Dart code in an Android or iOS build, by name."""
+    if path.is_dir():  # Runner.xcarchive
+        return {str(p.relative_to(path)): p.read_bytes() for p in path.glob("**/App.framework/App") if p.is_file()}
+    with zipfile.ZipFile(path) as z:
+        names = [n for n in z.namelist() if n.endswith("/libapp.so") or n.endswith("App.framework/App")]
+        return {n: z.read(n) for n in names}
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     expect_present = "--expect-present" in sys.argv
     if len(args) != 1:
         print(__doc__)
         return 2
-    with zipfile.ZipFile(args[0]) as z:
-        libs = [n for n in z.namelist() if n.endswith("/libapp.so")]
-        if not libs:
-            print(f"FAIL: no libapp.so in {args[0]}; is this a release build?")
-            return 1
-        blobs = {n: z.read(n) for n in libs}
+    blobs = compiled_dart(pathlib.Path(args[0]))
+    if not blobs:
+        print(f"FAIL: no compiled Dart code (libapp.so or App.framework/App) in {args[0]}; is this a release build?")
+        return 1
 
     control = strings(CONTROL_KEY)
     test_copy = strings(TEST_PREFIX)
@@ -75,7 +83,7 @@ def main():
             status = 1
     if status == 0:
         verdict = "present, as expected" if expect_present else "absent"
-        print(f"OK: test-mode copy {verdict} in {len(blobs)} libapp.so file(s); control string found")
+        print(f"OK: test-mode copy {verdict} in {len(blobs)} compiled Dart file(s); control string found")
     return status
 
 

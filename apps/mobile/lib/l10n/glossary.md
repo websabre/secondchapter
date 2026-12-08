@@ -160,6 +160,7 @@ Slice iOS-3 (buying Plus through Apple on iPhone):
 - `planAppleMonthNote`, `planAppleWeekNote`, `planRestore`, `planRestored`, `planNothingToRestore`, `planPending`, `planStopHelpApple`, `planPaidThroughApple`
 - the iPhone terms: `planTermRenewApple`, `planTermStopApple`, `planTermRefundApple`, `planTermGuaranteeApple`, `planTermErrorsApple`, `planTermDeleteApple` (they follow `docs/billing/plan-terms.md`, "On iPhone")
 - `planPromise2Apple`, `errorPurchaseOtherAccount`, `deleteAppleWarning`, `deleteAppleManage`
+- Slice iOS-4: `updateBodyIos`, `updateButtonIos`, `updateStoreFallbackIos` ("App Store" stays in Latin script, as "Play Store" does), `planPrivacyLink`, `planTermsOfUseLink`; changed: `errorAttestation` (now names both stores), `planTermRenewApple` ("every month": Apple renews by calendar month)
 - "Ask to Buy" is Apple's name for the family approval and stays in English. `planTermStopApple` names the button by its Telugu label (`planCancel`): keep the two in step
 
 **Clean-up pass (2026-12-06):** 18 keys that no screen reads were removed from both ARB files: `serverChecking`,

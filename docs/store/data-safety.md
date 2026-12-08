@@ -21,7 +21,7 @@ declare conservatively; when in doubt, declare it. It must match the privacy pol
 | Personal info | Other info | Yes | Required | App functionality | Gender, date of birth, marital status, children, living arrangement, city, languages |
 | Personal info | Race and ethnicity | Yes, if given | **Optional** | App functionality (filter) | "Community" is optional, but it can reveal ethnicity, so it is declared here. |
 | Personal info | Political or religious beliefs | Yes, if given | **Optional** | App functionality (filter) | The same "community" field: it can reveal religion, so it is declared under both. |
-| Photos and videos | Photos | Yes | Required for a visible profile | App functionality | EXIF and GPS removed; stored encrypted |
+| Photos and videos | Photos | Yes | Required for a visible profile | App functionality | EXIF and GPS removed; stored encrypted. Also the selfie and ID photo for the identity check (added 2026-12-08, iOS-4 review; TODO(counsel): Play may also want this under biometric or sensitive data, as the Apple label does) |
 | Files and docs | Files and docs | Yes | Required for verification | Fraud prevention, safety | Decree or death certificate; encrypted, seen only by reviewers, **deleted after review** |
 | Messages | Other in-app messages | Yes | n/a | App functionality | Encrypted at rest; never sent to Sentry |
 | Financial info | Purchase history | Yes | Only if they buy | App functionality, account management | Plan, amount, status. Card and UPI details stay with Razorpay. Kept after deletion for accounting, with no link to the person. |

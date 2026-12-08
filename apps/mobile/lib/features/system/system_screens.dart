@@ -78,19 +78,20 @@ class _UpdateRequiredScreenState extends State<UpdateRequiredScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final iphone = Theme.of(context).platform == TargetPlatform.iOS;
     return StepPage(
       key: const Key('stage-update'),
       icon: Icons.system_update_outlined,
       announce: true,
       title: l10n.updateTitle,
-      body: l10n.updateBody,
+      body: iphone ? l10n.updateBodyIos : l10n.updateBody,
       topActions: const [LanguageButton()],
-      primary: PrimaryButton(key: const Key('update-open-store'), label: l10n.updateButton, onPressed: _open),
+      primary: PrimaryButton(key: const Key('update-open-store'), label: iphone ? l10n.updateButtonIos : l10n.updateButton, onPressed: _open),
       children: [
         if (_noStore)
           Semantics(
             liveRegion: true,
-            child: AppBanner(key: const Key('update-store-fallback'), kind: BannerKind.info, message: l10n.updateStoreFallback),
+            child: AppBanner(key: const Key('update-store-fallback'), kind: BannerKind.info, message: iphone ? l10n.updateStoreFallbackIos : l10n.updateStoreFallback),
           ),
       ],
     );

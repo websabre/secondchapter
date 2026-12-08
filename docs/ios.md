@@ -10,7 +10,7 @@ purchase for Plus. It is the same Flutter app as Android (`apps/mobile`); only t
 | iOS-1 | iOS project, permissions, protected photo screens, runs on the simulator | Done |
 | iOS-2 | API: Apple in-app purchase (verify the signed transaction; Apple's server notifications). See `billing/apple-iap.md` | Done |
 | iOS-3 | App: Apple in-app purchase on the plan screen, restore purchases, manage subscription, delete-screen warning | Done |
-| iOS-4 | Signing, CI build, App Store Connect listing, privacy label, app icon (same final artwork as Android, still a placeholder), the update screen's App Store link, TestFlight | Next; needs the Apple account |
+| iOS-4 | Release: TestFlight workflow (automatic signing), privacy manifest and label, listing draft, icon and launch screen, App Store link on the update screen, legal links on the plan screen | Done in code; the Apple account steps are the owner's (`ios-release.md`) |
 
 Since iOS-3, the iPhone app never offers Razorpay: Plus is bought only through Apple, as Apple requires for a digital
 subscription.
@@ -109,6 +109,22 @@ iOS-4. Without App Store products the iPhone plan screen shows "Plans aren't on 
 4. Run the app on the simulator (command above), go to Me, then Plans and payment: with Apple off in the local API it
    shows "Plans aren't on sale yet" and Restore purchases, and no Razorpay.
 5. Read the iPhone terms in `test/apple_purchase_test.dart`'s first test against `plan-terms.md`, "On iPhone".
+
+## Release (iOS-4)
+
+Steps from the Apple account to TestFlight: `docs/ios-release.md`. Store texts: `docs/store/app-store-listing.md`
+and `docs/store/app-privacy.md`.
+
+| Topic | What is in the code |
+| --- | --- |
+| Build and upload | `release` workflow, target `ios`: Flutter tests, `flutter build ios --config-only`, `xcodebuild archive` with automatic signing through an App Store Connect API key, the test-mode copy check, then upload to App Store Connect |
+| Settings at build time | `APP_ENV`, `API_BASE_URL`, `ATTESTATION_TOKEN` (staging only), `APP_STORE_ID`, `SITE_URL`, optional `TERMS_URL` |
+| Privacy manifest | `ios/Runner/PrivacyInfo.xcprivacy`: no tracking, the collected data of the privacy label. Plugins ship their own |
+| Icon | One 1024 × 1024 icon (Xcode makes the sizes), the Play placeholder for now; no iPad sizes |
+| Launch screen | The app's page colour (#FAF7F2) instead of white |
+| Update screen | On iPhone it says App Store and opens the listing (`APP_STORE_ID`); without the ID it tells the member how to find the app |
+| Plan screen | On iPhone, links to the privacy policy and terms of use (App Review guideline 3.1.2) |
+| Release copy check | `tool/check_release_copy.py` also reads an iOS `.xcarchive` or `.ipa` |
 
 ## Owner items
 

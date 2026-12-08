@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:second_chapter/app_state.dart';
@@ -119,6 +120,26 @@ void main() {
         await launch(tester, h);
         await tapKey(tester, 'update-open-store');
         expect(find.text('Open the Play Store app and search for Second Chapter.'), findsOneWidget);
+      });
+
+      testWidgets('on iPhone it names the App Store, and says how to find the app', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        AppStore.open = () async => false;
+        final h = Harness.onboarded()..api.minAppVersion = '99.0.0';
+        await launch(tester, h);
+        expect(find.text('Update on App Store'), findsOneWidget);
+        expect(find.textContaining('Play Store'), findsNothing);
+        await tapKey(tester, 'update-open-store');
+        expect(find.text('Open the App Store app and search for Second Chapter.'), findsOneWidget);
+        debugDefaultTargetPlatformOverride = null;
+      });
+
+      test('the store link: Play Store on Android; on iPhone only once the App Store ID is set', () {
+        expect(AppStore.listing(TargetPlatform.android).map((u) => u.toString()),
+            ['market://details?id=com.secondchapter.app', 'https://play.google.com/store/apps/details?id=com.secondchapter.app']);
+        expect(appStoreId, isEmpty); // tests build without APP_STORE_ID
+        expect(AppStore.listing(TargetPlatform.iOS), isEmpty);
       });
 
       testWidgets('update comes before maintenance', (tester) async {
@@ -269,6 +290,12 @@ void main() {
     test('appPackageId matches the Gradle applicationId', () {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(RegExp(r'applicationId\s*=\s*"([^"]+)"').firstMatch(gradle)!.group(1), appPackageId);
+    });
+
+    test('appBundleId matches every Runner build configuration in the Xcode project', () {
+      final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+      final ids = RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);').allMatches(project).map((m) => m.group(1)).where((id) => !id!.endsWith('Tests')).toSet();
+      expect(ids, {appBundleId});
     });
   });
 }

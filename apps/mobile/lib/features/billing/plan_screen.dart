@@ -2,8 +2,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
+import '../../app_version.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/api_client.dart';
+import '../../services/app_store.dart';
 import '../../ui/ui.dart';
 import '../../widgets/common.dart';
 import '../../widgets/labels.dart';
@@ -249,6 +251,15 @@ class _PlanScreenState extends State<PlanScreen> {
     ]);
   }
 
+  /// App Review guideline 3.1.2: a subscription offered through Apple links to the privacy policy and terms of use.
+  Widget _legalLinks(AppLocalizations l10n) {
+    final privacy = privacyPolicyUrl;
+    return Wrap(key: const Key('plan-legal'), spacing: AppSpace.m, children: [
+      if (privacy != null) TextAction(key: const Key('plan-privacy'), label: l10n.planPrivacyLink, onPressed: () => WebLinks.open(privacy)),
+      TextAction(key: const Key('plan-terms-of-use'), label: l10n.planTermsOfUseLink, onPressed: () => WebLinks.open(Uri.parse(termsOfUseUrl))),
+    ]);
+  }
+
   Widget _current(AppLocalizations l10n, Map<String, dynamic> current) {
     final text = Theme.of(context).textTheme;
     final renews = current['autoRenew'] == true;
@@ -311,6 +322,7 @@ class _PlanScreenState extends State<PlanScreen> {
         ),
       ..._promise(l10n, s),
       _terms(l10n, s),
+      if (_apple) _legalLinks(l10n),
     ];
   }
 

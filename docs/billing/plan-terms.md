@@ -104,6 +104,7 @@ some rules above work differently. Technical detail: `docs/billing/apple-iap.md`
 | Topic | On iPhone |
 | --- | --- |
 | Price | Apple's price for the product in India, shown by Apple in the app. TODO(owner): App Store price points may not match ₹399 and ₹99 exactly |
+| Renewal | Plus monthly is an Apple monthly subscription: it renews every calendar month on Apple's date, not every 30 days. Plus week is a non-renewing subscription: 7 days from purchase |
 | Renewal reminder | Apple sends its own; the in-app reminder still runs on our side |
 | Stop renewal | One tap opens Apple's subscription settings, where the member stops it. Plus continues until the end of the period, as on Android |
 | Refunds | Only Apple can refund. The member asks Apple (reportaproblem.apple.com); our record updates when Apple refunds. Staff cannot refund an Apple purchase |

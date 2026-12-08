@@ -88,7 +88,7 @@
   },
   "errorSendFailed": "We could not send the code. Try again, or use SMS.",
   "errorChannelUnavailable": "This way of sending codes is not available right now.",
-  "errorAttestation": "Please use the official Second Chapter app from the Play Store.",
+  "errorAttestation": "Please use the official Second Chapter app from the Play Store or the App Store.",
   "errorNetwork": "No internet connection. Please check and try again.",
   "errorGeneric": "Something went wrong. Please try again.",
   "consentTitle": "Before we begin",
@@ -1074,7 +1074,7 @@
   "planStopHelpApple": "Opens your Apple subscriptions, where you stop it. You keep Plus until {date}.",
   "@planStopHelpApple": {"placeholders": {"date": {"type": "String"}}},
   "planPaidThroughApple": "You pay for this plan through Apple. To stop renewal, open Settings on your iPhone, tap your name, then Subscriptions.",
-  "planTermRenewApple": "Plus monthly renews automatically every 30 days at {price}, charged to your Apple ID, until you stop it.",
+  "planTermRenewApple": "Plus monthly renews automatically every month at {price}, charged to your Apple ID, until you stop it.",
   "@planTermRenewApple": {"placeholders": {"price": {"type": "String"}}},
   "planTermStopApple": "Stop renewal any time in your Apple subscriptions: Stop renewal on this screen takes you there. You keep Plus until the end of the period you paid for.",
   "planTermRefundApple": "Apple takes the payment, so only Apple can refund it. To ask, go to reportaproblem.apple.com.",
@@ -1085,5 +1085,10 @@
   "errorPurchaseOtherAccount": "This Apple ID already pays for Plus on another Second Chapter account. One subscription works for one account.",
   "deleteAppleWarning": "You pay for Plus through Apple. Deleting your account does not stop Apple's renewal. Stop it in your Apple subscriptions first.",
   "deleteAppleManage": "Open Apple subscriptions",
-  "planPromise2Apple": "If none of them replies, you get one more period free."
+  "planPromise2Apple": "If none of them replies, you get one more period free.",
+  "updateBodyIos": "This version of Second Chapter no longer works. Update it from the App Store to carry on. Your profile, matches and chats stay as they are.",
+  "updateButtonIos": "Update on App Store",
+  "updateStoreFallbackIos": "Open the App Store app and search for Second Chapter.",
+  "planPrivacyLink": "Privacy policy",
+  "planTermsOfUseLink": "Terms of use"
 }
