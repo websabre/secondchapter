@@ -1,5 +1,36 @@
 # Changelog
 
+## Hosting on Railway (2026-12-09)
+
+Owner decision: staging and production move from Coolify on an India-region VPS to Railway, region Singapore. No
+application code changed.
+
+- **New:** `docs/railway.md`. It covers:
+  - one project with environments `staging` and `production`;
+  - services `api`, `admin`, `postgres`, `valkey` and `backup` (cron), plus a private `documents` bucket;
+  - each service's settings, and why the API stays at one replica;
+  - the setup steps, the open decisions, and every Railway assumption still to verify.
+- **Variables:** `infra/railway/{api,admin,valkey,backup}.env.example` use the app's own configuration names. The
+  Coolify compose file and the staging and production env examples are removed; the local stack is unchanged.
+- **Migrations:** they run as the API's pre-deploy command (`dotnet SecondChapter.Api.dll migrate`). The one-shot
+  `migrate` container is gone from deployments.
+- **Workflows:**
+  - `ci.yml` redeploys the Railway staging services with the CLI (api, smoke test, then admin and backup).
+  - `release.yml`, target `production`:
+    - keeps the second-person approval;
+    - checks that CI passed for the commit and moves the `production` tag;
+    - redeploys api with the Railway CLI, smoke-tests `/v1/status` for the exact version, then redeploys admin and
+      backup.
+  - The Coolify webhook steps are removed.
+- **Backups:** the backup image runs as a Railway cron job and uploads to a bucket at another provider. New
+  `infra/scripts/railway-restore.sh`, with modes `list`, `drill` and `restore`, and a monthly drill checklist in
+  `docs/ops/backup-restore.md`. Tested locally: a backup uploaded to a stand-in S3 server, then a drill and a real
+  restore from it.
+- **Rules:** the CLAUDE.md data-location rule now says production is hosted in Singapore. The spec, go-live,
+  security checklist and architecture docs are updated to match.
+  - New go-live blockers: B6, the public copy still says "data stays in India", which counsel must reword; and B7,
+    the Railway plan for private images.
+
 ## iOS-4: ready for TestFlight (2026-12-08)
 
 - **Release workflow:** `release` target `ios` builds, tests, archives with Xcode's automatic signing (an App Store

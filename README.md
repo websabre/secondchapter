@@ -10,7 +10,7 @@ Matchmaking for people in India seeking a second marriage. Product brief and spe
 | `apps/web` | Astro + Tailwind single-page promo site (static, Telugu/English), for Cloudflare Pages |
 | `apps/mobile` | Flutter Android app (Telugu/English, Hindi-ready, large-text theme) |
 | `packages/contracts` | OpenAPI contract, checked against the running API by a test |
-| `infra` | Local docker-compose, Coolify staging stack, env examples, smoke test |
+| `infra` | Local docker-compose, Railway service variables (`infra/railway`), backup image, smoke and restore scripts |
 | `docs` | Spec, architecture, deploy runbook, open questions, changelog |
 
 ## Prerequisites
@@ -49,5 +49,6 @@ If an intended API change alters the contract: `UPDATE_CONTRACTS=1 dotnet test a
 
 ## Deploy
 
-Push to `main` → GitHub Actions tests, pushes images to GHCR, triggers Coolify on staging and smoke-tests the
-deployed version. Setup and runbook: [docs/deploy.md](docs/deploy.md).
+Push to `main` → GitHub Actions tests, pushes images to GHCR, redeploys the Railway staging services and
+smoke-tests the deployed version. Production is a manual, second-person-approved release. Hosting:
+[docs/railway.md](docs/railway.md); runbook: [docs/deploy.md](docs/deploy.md).

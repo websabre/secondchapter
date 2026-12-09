@@ -1,7 +1,9 @@
 # Manual releases (M9). Nothing here runs on push.
 #
-#  production: promotes images that are already on staging (tag sha-<commit>) to the `production` tag,
-#              triggers the Coolify production deploy, then smoke-tests that exact version.
+#  production: promotes images that CI built, tested and deployed to staging (tag sha-<commit>). It checks that
+#              CI passed for that commit, moves the `production` tag to it, redeploys the Railway production
+#              services (api first; its pre-deploy command migrates), and smoke-tests that exact version.
+#              It does not rebuild: production runs the same image bytes staging ran. docs/railway.md.
 #              Rollback = run again with the previous sha.
 #  android:    builds the signed Play Store bundle (.aab) for the given API URL and keeps it, with the R8
 #              mapping file, as a workflow artifact for upload to Play Console (internal testing first).
@@ -12,7 +14,7 @@
 #
 # Repository settings needed (owner actions, docs/deploy.md):
 #   Environment "production" (add required reviewers so a second person approves each release):
-#     secrets: COOLIFY_PRODUCTION_DEPLOY_WEBHOOK, COOLIFY_API_TOKEN
+#     secrets: RAILWAY_TOKEN (Railway project token for the production environment)
 #     vars:    PRODUCTION_API_URL
 #   Environment "android-release":
 #     secrets: ANDROID_UPLOAD_KEYSTORE_BASE64 (base64 of the upload .jks), ANDROID_KEYSTORE_PASSWORD,
@@ -49,11 +51,11 @@ permissions:
 
 jobs:
   production:
-    name: Promote to production and smoke test
+    name: Promote to production (Railway) and smoke test
     if: inputs.target == 'production'
     runs-on: ubuntu-latest
     environment:
-      name: production
+      name: production   # required reviewers: a second person approves before any step runs
       url: ${{ vars.PRODUCTION_API_URL }}
     concurrency:
       group: deploy-production
@@ -61,15 +63,32 @@ jobs:
     permissions:
       contents: read
       packages: write
+      actions: read      # to confirm CI passed for this commit
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}   # project token, scoped to the production environment
     steps:
       - uses: actions/checkout@v4
-      - name: Check the version
+        with:
+          fetch-depth: 0
+      - name: Check the version and settings
         env:
           VERSION: ${{ inputs.version }}
         run: |
           if ! [[ "$VERSION" =~ ^sha-[0-9a-f]{7}$ ]]; then
             echo "::error::version must look like sha-1a2b3c4 (an image already deployed to staging)"; exit 1
           fi
+          if [ -z "$RAILWAY_TOKEN" ]; then echo "::error::RAILWAY_TOKEN is not set on the production environment. See docs/railway.md."; exit 1; fi
+          if [ -z "${{ vars.PRODUCTION_API_URL }}" ]; then echo "::error::PRODUCTION_API_URL is not set"; exit 1; fi
+      - name: CI passed for this commit on main
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(git rev-parse --verify "${VERSION#sha-}^{commit}") || { echo "::error::${VERSION} is not a commit in this repository"; exit 1; }
+          git merge-base --is-ancestor "$commit" origin/main || { echo "::error::${commit} is not on main"; exit 1; }
+          ok=$(gh run list --workflow ci.yml --branch main --event push --commit "$commit" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')
+          if [ "${ok:-0}" -lt 1 ]; then echo "::error::no successful ci run on main for ${commit}; production only takes tested images"; exit 1; fi
+          echo "ci passed for ${commit}"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -85,27 +104,30 @@ jobs:
             image="ghcr.io/${owner}/second-chapter-${app}"
             docker buildx imagetools inspect "${image}:${VERSION}" >/dev/null \
               || { echo "::error::${image}:${VERSION} does not exist"; exit 1; }
-            docker buildx imagetools create -t "${image}:production" "${image}:${VERSION}"
           done
-      - name: Trigger Coolify production deploy
-        env:
-          WEBHOOK: ${{ secrets.COOLIFY_PRODUCTION_DEPLOY_WEBHOOK }}
-          TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
-        run: |
-          if [ -z "$WEBHOOK" ] || [ -z "$TOKEN" ]; then
-            echo "::error::COOLIFY_PRODUCTION_DEPLOY_WEBHOOK / COOLIFY_API_TOKEN are not set on the production environment."; exit 1
-          fi
-          curl -fsS --max-time 60 -H "Authorization: Bearer $TOKEN" "$WEBHOOK"
-          echo
+          for app in api admin backup; do
+            image="ghcr.io/${owner}/second-chapter-${app}"
+            docker buildx imagetools create -t "${image}:production" "${image}:${VERSION}"
+            echo "${app}: production -> ${VERSION} ($(docker buildx imagetools inspect "${image}:production" --format '{{json .Manifest.Digest}}'))"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # A redeploy pulls the `production` tag again. The api's pre-deploy command migrates first; if it fails,
+      # Railway keeps the running version and the smoke test fails because the version never changes.
+      - name: Redeploy api
+        run: npx -y @railway/cli@latest redeploy --service api --yes
       - name: Smoke test the deployed version
         env:
           API_URL: ${{ vars.PRODUCTION_API_URL }}
-          ADMIN_URL: ""   # the production admin is reachable only over Tailscale
+          ADMIN_URL: ""   # the production admin has no public URL for CI (docs/railway.md, section 6)
           RETRIES: "60"
           EXPECT_VERSION: ${{ inputs.version }}
+        run: infra/scripts/smoke.sh
+      - name: Redeploy admin and backup
         run: |
-          if [ -z "$API_URL" ]; then echo "::error::PRODUCTION_API_URL is not set"; exit 1; fi
-          infra/scripts/smoke.sh
+          npx -y @railway/cli@latest redeploy --service admin --yes
+          npx -y @railway/cli@latest redeploy --service backup --yes
 
   android:
     name: Signed Play Store bundle

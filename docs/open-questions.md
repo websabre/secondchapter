@@ -3,18 +3,48 @@
 Items that block or shape upcoming milestones. Resolved items move to the bottom with
 the date and decision.
 
+## Raised by the move to Railway, 2026-12-09
+
+Owner decision 2026-12-09: Railway, region Singapore, replacing Coolify on an India-region VPS (`docs/railway.md`).
+
+- [ ] **Railway plan.** Private GHCR images need the Pro plan; the account is on Hobby. Upgrade, or make the three
+      images public (`docs/railway.md` section 7 step 1). Blocks staging.
+- [ ] **Public copy says the data stays in India** (promo site hero fact, `/privacy`). False once production is in
+      Singapore. Counsel words the new statement; then change the copy in English and Telugu (go-live B6).
+      Blocks production.
+- [ ] **Counsel: DPDP and the transfer to Singapore**, verification documents included; and Railway's data
+      processing terms (sub-processors, breach notice, deletion on account closure).
+- [ ] **Admin access on Railway:** public `admin.<domain>` behind sign-in, the same plus Cloudflare Access, or no
+      public domain with Tailscale (`docs/railway.md` section 6). Supersedes the 2026-12-02 Tailscale decision,
+      which was made for Coolify.
+- [ ] **Offsite backup provider,** not Railway: for example AWS (ap-south-1 or ap-south-2), DigitalOcean BLR1,
+      Cloudflare R2 or Backblaze B2. An India-region bucket keeps the backup copy in India.
+- [ ] **WAL archiving / point-in-time restore** on Railway's Postgres: what Railway offers, or a custom Postgres
+      image with WAL-G (`docs/ops/backup-restore.md`).
+- [ ] **[Verify] list** in `docs/railway.md`. Check each item on staging and correct the doc:
+      - the public domain target port;
+      - IPv6 private networking from the admin to `api.railway.internal:8081`;
+      - the Postgres template version (17) and its variable names;
+      - the Valkey start command;
+      - bucket path-style addressing and lifecycle rules;
+      - `X-Forwarded-For` giving real client IPs;
+      - whether redeploying the cron service runs a backup;
+      - whether the raw variable editor strips comments;
+      - sticky sessions.
+- [ ] Pin the Railway CLI version in the workflows (they run `@railway/cli@latest` today) and confirm its licence.
+
 ## Blocking M0 (owner actions)
 
-- [ ] Server provider: get two quotes (DigitalOcean Bangalore, AWS Hyderabad); confirm
-      object storage and managed Postgres exist in the chosen region.
-- [ ] Provision the staging server and install Coolify.
-- [ ] Create the GitHub repo and grant CI access to GHCR and the Coolify deploy webhook.
+- [x] ~~Server provider: two quotes (DigitalOcean Bangalore, AWS Hyderabad)~~ Replaced by Railway, 2026-12-09.
+- [ ] Create the Railway project and the staging environment (`docs/railway.md`).
+- [x] Create the GitHub repo (pushed 2026-12-06). CI reaches GHCR with `GITHUB_TOKEN` and Railway with a project
+      token.
 - [ ] Domain and DNS (API, admin and site subdomains) — final name and trademark are
       still open.
 - [ ] Hosted Sentry account (EU region) and DSNs for API, admin and mobile.
 - [ ] Cloudflare account for Pages and Turnstile.
-- [ ] GitHub: create the `staging` environment with `COOLIFY_DEPLOY_WEBHOOK`, `COOLIFY_API_TOKEN`,
-      `STAGING_API_URL`, `STAGING_ADMIN_URL` (see docs/deploy.md).
+- [ ] GitHub: create the `staging` environment with `RAILWAY_TOKEN`, `STAGING_API_URL`, `STAGING_ADMIN_URL`
+      (see docs/railway.md).
 - [ ] Final Android application ID (placeholder `com.secondchapter.app`); it cannot change after the first
       Play Store upload. Depends on the product name.
 
@@ -216,8 +246,9 @@ Steps for the owner, in order: `docs/ios-release.md`.
       before anything public (TODO(content)).
 - [ ] Counsel: internal privacy notice for reviewers and staff that mentions IP logging on sign-in and
       admin actions.
-- [ ] Tailscale: confirm the current free-plan terms cover our number of staging users.
-- [ ] Production admin access (decide before M3): Tailscale or IP allowlist, once reviewers are named.
+- [ ] Tailscale: confirm the current free-plan terms cover our number of staging users (only if admin option B
+      is chosen on Railway).
+- [ ] Production admin access: moved to "Raised by the move to Railway" above.
 - [ ] Database roles: separate migration owner from the runtime app user (least privilege) — planned M8
       unless wanted earlier.
 
@@ -230,8 +261,8 @@ Steps for the owner, in order: `docs/ios-release.md`.
 - [ ] M3: please confirm the added `info_requested` state (the spec has the action but no state).
 - [ ] M3/M6/M8: key management for document and message-body encryption beyond environment secrets
       (KMS or Vault).
-- [ ] M3: object storage in India for documents (DigitalOcean Spaces BLR1 or AWS S3 ap-south-2) and its
-      lifecycle-rule support.
+- [ ] M3: documents bucket is now a Railway bucket in Singapore (2026-12-09); its lifecycle-rule support is a
+      [Verify] item above.
 - [ ] M6: confirm docs/milestones/M6.md (written from the spec backlog because the file was empty).
 - [ ] M6: push notifications (FCM) and analytics (PostHog?) are in the brief only;
       confirm and add to the stack.
@@ -243,6 +274,10 @@ Steps for the owner, in order: `docs/ios-release.md`.
       and CLAUDE.md supersede them.
 
 ## Resolved
+
+- 2026-12-09 — Hosting: Railway, one project with environments staging and production, region Singapore. Replaces
+  Coolify on an India-region VPS; the CLAUDE.md data-location rule changed the same day. Owner decision; follow-ups
+  are under "Raised by the move to Railway".
 
 - 2026-12-06 — Pilot length: 8 weeks from the first real members joining, set by `FEATURE_FREE_PLUS_UNTIL` once the
   launch date is known; a reminder 7 days before the end. Owner decision I-Q2.

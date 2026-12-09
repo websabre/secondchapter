@@ -10,7 +10,7 @@ One line for each rule in CLAUDE.md and the spec's non-functional requirements. 
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| TLS everywhere | Infra | The Coolify proxy terminates TLS for the API and site; the admin is reached over Tailscale. Cookies are `Secure` outside Development (`architecture.md`). |
+| TLS everywhere | Infra | Railway terminates TLS for the API (and the admin, if it gets a domain); Cloudflare for the site. Private-network traffic between services is inside Railway's WireGuard network. Cookies are `Secure` outside Development (`architecture.md`). |
 | No public database or Valkey port | Infra | The deploy compose exposes only `8080` for the API; Postgres and Valkey are on the network only. |
 | Admin endpoints never public | Done | `InternalOnlyFilter` checks the socket's port plus a shared key. The smoke test checks for 404 on the public URL. |
 | SSH keys only | Infra | `deploy.md`: one-time server setup (owner to confirm). |
@@ -37,7 +37,7 @@ One line for each rule in CLAUDE.md and the spec's non-functional requirements. 
 | Roles: reviewer, support, admin, enforced in the console and again in the API | Done | Role tests on every admin page and endpoint. |
 | Every admin sign-in and action is audited (append-only), with the staff IP | Done | A database trigger blocks UPDATE and DELETE. Audit assertions in each milestone's tests. |
 | Staff IPs masked after the retention period | Done | `StaffIpRetentionJob` (365 days, TODO counsel). |
-| Production admin network restriction (Tailscale or an allowlist) | Infra | `architecture.md`; owner to confirm on the production server. |
+| Production admin access layer | Infra | `docs/railway.md` section 6: owner decision (sign-in only, plus Cloudflare Access, or Tailscale). |
 
 ## Sensitive data
 
@@ -61,7 +61,7 @@ One line for each rule in CLAUDE.md and the spec's non-functional requirements. 
 | Consent records with the exact wording; withdrawal | Done | `PrivacyTests`. |
 | Data export | Done (stub) | `/v1/me/export`, limited to 3 a day; holds the member's own data only. |
 | Retention periods | Done; **Open** for the periods themselves | `DataRetentionJob` with proposed periods (counsel). |
-| Data stays on India-region servers | Infra | One provider in Bangalore or Hyderabad (pending quotes). The backup bucket is in India. Sentry is EU, carries no personal data, and has PII scrubbed: **Open**, counsel to confirm. |
+| Data location stated truthfully | Infra | Since 2026-12-09: Railway, Singapore (owner decision). Backups at another provider (location as chosen). Sentry is EU, carries no personal data, and has PII scrubbed. **Open:** counsel on DPDP, and the public copy that still says "India" (go-live B6). |
 
 ## Resilience
 

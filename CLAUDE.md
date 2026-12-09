@@ -57,23 +57,23 @@ TECH STACK (follow it unless you give me a reason to change it)
 - AI: Document Intelligence or OCR for decrees and death certificates, and an LLM
   for profile moderation and conversation prompts. A human reviewer is always the
   final decision-maker for verification; AI only assists.
-- Deploy and ops: Docker, Coolify on an India-region VPS, GitHub Actions, offsite
-  encrypted backups with a monthly restore test, Grafana/Prometheus/Loki or Uptime
-  Kuma plus Sentry. One provider for staging and production (DigitalOcean Bangalore
-  or AWS Hyderabad, pending two quotes). Staging in M0; a small production server
-  in M1 with backups on from day one; full hardening in M8.
+- Deploy and ops: Docker images on GHCR, Railway (one project, environments staging
+  and production, region Singapore; owner decision 2026-12-09, docs/railway.md),
+  GitHub Actions with the Railway CLI, offsite encrypted backups at a provider other
+  than Railway with a monthly restore test, Uptime Kuma or a hosted check outside
+  Railway, plus Sentry. The API runs as one replica.
 - Error tracking: hosted Sentry, EU region, send-default-PII off. Scrub phone
   numbers, tokens and request bodies in the app before events leave it; never send
   document content or chat text. GlitchTip is the Sentry-compatible fallback.
-- Admin console: Blazor Server in its own container (/apps/admin) on the internal
-  Docker network, served on its own subdomain behind the admin login. It calls the
+- Admin console: Blazor Server in its own container (/apps/admin) on the private
+  network, served on its own subdomain behind the admin login. It calls the
   API's admin endpoints internally; the proxy never exposes those endpoints to the
   public internet. Optional IP allowlist or Tailscale for reviewers in fixed places;
   Cloudflare Access may be added later as an extra layer.
 
 REPO LAYOUT
 Monorepo: /apps/mobile, /apps/web, /apps/api, /apps/admin, /packages/contracts
-(OpenAPI and generated clients), /infra (Docker, Coolify, scripts), /docs.
+(OpenAPI and generated clients), /infra (Docker, Railway, scripts), /docs.
 
 DECISIONS ALREADY MADE (do not re-open)
 - Phone number is the identity; one person, one account.
@@ -84,6 +84,7 @@ DECISIONS ALREADY MADE (do not re-open)
   deleted after review.
 - iOS is in the MVP (owner, 2026-12-06): iPhone only, Apple in-app purchase for Plus.
   No voice or video in the MVP.
+- Hosting is Railway, region Singapore (owner, 2026-12-09), not an India-region VPS.
 
 WORKING AGREEMENTS
 - Work in small vertical slices: migration, domain, API, tests, then the screen.
@@ -118,7 +119,8 @@ SECURITY AND PRIVACY RULES (non-negotiable)
   append-only audit record.
 - Age gate 18+ at sign-up; block under-18 and record only that it was blocked.
 - Consent screens with purpose limits; account deletion completes within 24 hours;
-  data stays on India-region servers by default.
+  data is hosted in Singapore (Railway; owner decision 2026-12-09, replacing
+  "India-region servers"); public copy states the real location, worded by counsel.
 - Moderation: block money requests, UPI or bank details, and Telegram or Instagram
   handles in early chat; flag investment and escort patterns; report and block
   everywhere; reporter sees the outcome within 24 hours.

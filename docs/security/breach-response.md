@@ -33,8 +33,8 @@ before launch:
      `SELECT * FROM audit_log WHERE actor = 'staff:<id>' ORDER BY at`.
    - **Member accounts compromised:** revoke their refresh tokens. Suspending through a report outcome signs
      them out.
-   - **Public exposure of the admin endpoints or the database:** take the API off the proxy (Coolify → stop
-     the domain), and keep the containers running for forensics.
+   - **Public exposure of the admin endpoints or the database:** remove the api service's public domain in Railway
+     (and the Postgres TCP proxy, if one is on), and keep the services running for forensics.
 3. **Preserve evidence:**
    - export the API and admin logs (Loki or `docker compose logs`) for the window;
    - snapshot the server disk at the provider;

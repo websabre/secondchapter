@@ -1,13 +1,13 @@
-# Build and test everything on every push and PR. On main: push images to GHCR, deploy to staging
-# via the Coolify webhook, and smoke-test the deployed version. See docs/deploy.md.
+# Build and test everything on every push and PR. On main: push images to GHCR, redeploy the Railway staging
+# services with the new `staging` tag, and smoke-test the deployed version. See docs/railway.md and docs/deploy.md.
 #
-# Repository settings needed (owner actions, docs/open-questions.md):
+# Repository settings needed (owner actions, docs/railway.md section 7):
 #   Environment "staging":
-#     secrets: COOLIFY_DEPLOY_WEBHOOK (Coolify resource deploy URL), COOLIFY_API_TOKEN
-#     vars:    STAGING_API_URL, STAGING_ADMIN_URL (leave empty if the admin is IP-restricted)
+#     secrets: RAILWAY_TOKEN (Railway project token for the staging environment)
+#     vars:    STAGING_API_URL, STAGING_ADMIN_URL (leave empty unless the admin has a public domain)
 #   Optional, for the promo site: secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID;
 #     var CLOUDFLARE_PAGES_PROJECT.
-# TODO(M8): pin third-party actions to commit SHAs.
+# TODO(M8): pin third-party actions to commit SHAs, and the Railway CLI to a version.
 name: ci
 
 on:
@@ -108,7 +108,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f infra/docker-compose.yml --env-file infra/env/local.env.example config -q
-      - run: GHCR_OWNER=ci POSTGRES_PASSWORD=ci INTERNAL_API_KEY=ci OTP_PEPPER=ci JWT_SIGNING_KEY=ci MESSAGES_KEY_M1=ci BACKUP_AGE_RECIPIENT=ci docker compose -f infra/coolify/docker-compose.staging.yml config -q
       - run: bash -n infra/scripts/smoke.sh
       - run: for f in infra/scripts/*.sh infra/backup/*.sh; do bash -n "$f"; done
 
@@ -153,7 +152,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
   deploy-staging:
-    name: Deploy to staging (Coolify) and smoke test
+    name: Deploy to staging (Railway) and smoke test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [images]
     runs-on: ubuntu-latest
@@ -163,27 +162,32 @@ jobs:
     concurrency:
       group: deploy-staging
       cancel-in-progress: false
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}   # project token, scoped to the staging environment
     steps:
       - uses: actions/checkout@v4
-      - name: Trigger Coolify deploy
-        env:
-          WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
-          TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the settings
         run: |
-          if [ -z "$WEBHOOK" ] || [ -z "$TOKEN" ]; then
-            echo "::error::COOLIFY_DEPLOY_WEBHOOK / COOLIFY_API_TOKEN are not set on the staging environment. See docs/deploy.md."
-            exit 1
-          fi
-          curl -fsS --max-time 60 -H "Authorization: Bearer $TOKEN" "$WEBHOOK"
-          echo
+          if [ -z "$RAILWAY_TOKEN" ]; then echo "::error::RAILWAY_TOKEN is not set on the staging environment. See docs/railway.md."; exit 1; fi
+          if [ -z "${{ vars.STAGING_API_URL }}" ]; then echo "::error::STAGING_API_URL is not set"; exit 1; fi
+      # The images job moved the `staging` tag; a redeploy pulls it again. The api's pre-deploy command runs the
+      # migrations first; if they fail, Railway keeps the old version and the smoke test below fails.
+      - name: Redeploy api
+        run: npx -y @railway/cli@latest redeploy --service api --yes
       - name: Smoke test the deployed version
         env:
           API_URL: ${{ vars.STAGING_API_URL }}
           ADMIN_URL: ${{ vars.STAGING_ADMIN_URL }}
           RETRIES: "60"
+        run: EXPECT_VERSION="sha-${GITHUB_SHA::7}" infra/scripts/smoke.sh
+      # After the api, so the admin never runs against a schema the api has not migrated yet.
+      - name: Redeploy admin and backup
         run: |
-          if [ -z "$API_URL" ]; then echo "::error::STAGING_API_URL is not set"; exit 1; fi
-          EXPECT_VERSION="sha-${GITHUB_SHA::7}" infra/scripts/smoke.sh
+          npx -y @railway/cli@latest redeploy --service admin --yes
+          npx -y @railway/cli@latest redeploy --service backup --yes
 
   deploy-web:
     name: Deploy promo site preview (Cloudflare Pages)

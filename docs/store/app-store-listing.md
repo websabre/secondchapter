@@ -46,7 +46,7 @@ app does not offer.
 ## In-app purchases
 
 Create these before turning `APPLE_IAP_ENABLED` on (`docs/billing/apple-iap.md`). The IDs are the ones in
-`infra/env/*.env.example`; change both together.
+`infra/env/local.env.example` and `infra/railway/api.env.example`; change them together.
 
 | Reference name | Product ID | Type | Duration | Price |
 | --- | --- | --- | --- | --- |

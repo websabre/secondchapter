@@ -1,0 +1,373 @@
+# Hosting on Railway
+
+**For:** the owner and whoever sets up and runs the servers.
+**Decision 2026-12-09 (owner):** staging and production run on Railway in the **Southeast Asia (Singapore)**
+region. Railway has no India region (its regions page, read 2026-12-09, lists California, Virginia, Amsterdam and
+Singapore). This replaces the earlier plan of Coolify on an India-region VPS. The data-location rule in CLAUDE.md was
+changed the same day. See "Before production" at the end for what this decision still needs.
+
+Each claim about Railway below is either from Railway's docs (read 2026-12-09) or marked **[Verify]**. A
+**[Verify]** item is something I could not confirm in the docs. Check it in the dashboard the first time you set
+up staging, and correct this page.
+
+---
+
+## 1. Layout
+
+One Railway project, `second-chapter`, with two environments: `staging` and `production`. Each environment has
+its own private network: "Each environment has its own isolated network" (Railway docs). Staging can never reach
+production's database.
+
+```text
+                 Members (Android, iPhone)                 Visitors
+                          │ HTTPS                              │ HTTPS
+                          ▼                                    ▼
+             api.<domain>  (Railway public domain → :8080)   <domain> on Cloudflare Pages
+                          │
+ ┌──────────── Railway environment (staging or production), region Singapore ─────────────┐
+ │  api       image second-chapter-api:<env tag>   1 replica                               │
+ │            :8080 public  ── :8081 internal only (/admin/v1), no domain                 │
+ │            pre-deploy: dotnet SecondChapter.Api.dll migrate                            │
+ │  admin     image second-chapter-admin:<env tag> → http://api.railway.internal:8081     │
+ │  postgres  Railway PostgreSQL, with a volume. No public TCP proxy.                     │
+ │  valkey    image valkey/valkey:8-alpine, no volume, no domain                          │
+ │  backup    image second-chapter-backup:<env tag>, cron 30 20 * * * (UTC), exits       │
+ └───────┬──────────────────────────────────────────────────────────┬─────────────────────┘
+         │ S3 API (public endpoint, keys)                           │ S3 API (rclone)
+         ▼                                                          ▼
+  Railway bucket "documents" (private)                Offsite backup bucket at ANOTHER provider
+```
+
+| Service | Source | Public domain | Private name | Volume |
+| --- | --- | --- | --- | --- |
+| `api` | `ghcr.io/websabre/second-chapter-api:<tag>` | yes, port **8080 only** | `api.railway.internal` | none |
+| `admin` | `ghcr.io/websabre/second-chapter-admin:<tag>` | **owner decision**, section 6 | `admin.railway.internal` | none |
+| `postgres` | Railway's PostgreSQL template | **none**, and no TCP proxy | `postgres.railway.internal` | yes |
+| `valkey` | `valkey/valkey:8-alpine` | none | `valkey.railway.internal` | none (cache only) |
+| `backup` | `ghcr.io/websabre/second-chapter-backup:<tag>` | none | — | none |
+| bucket `documents` | Railway bucket, private | — (buckets are reached over the public S3 endpoint with keys) | — | — |
+
+`<tag>` is `staging` in the staging environment and `production` in production. Only the workflows move these
+tags (section 4).
+
+**Name the services exactly as above.** The private DNS names, the reference variables and the CLI commands in the
+workflows all use these names.
+
+---
+
+## 2. Service settings
+
+### api
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Source | Docker image `ghcr.io/websabre/second-chapter-api:staging` (or `:production`) | Built and tested by CI |
+| Registry credentials | A GitHub token with **only** `read:packages` (section 7) | Private image |
+| Region | Southeast Asia (Singapore) | Decision 2026-12-09 |
+| Replicas | **1** | See "Why one replica" below |
+| Pre-deploy command | `dotnet SecondChapter.Api.dll migrate` | Section 3 |
+| Pre-deploy timeout | 600 seconds | A migration that takes longer should be planned |
+| Public networking | Generate a domain, target port **8080**. Then add `api.<domain>` as a custom domain. | |
+| Healthcheck path | `/health/ready` | Checks Postgres and Valkey |
+| Variables | `infra/railway/api.env.example` | |
+| Restart policy | On failure | |
+
+**Never give port 8081 a domain or a TCP proxy.** The admin endpoints listen there, and they rely on staying on the
+private network plus `INTERNAL_API_KEY`. Two layers protect them on the public domain:
+- the public domain routes only to 8080, where the `/admin/v1` routes don't exist;
+- the smoke test checks that `https://api.<domain>/admin/v1/ping` returns 404 after every deploy.
+
+**[Verify]** Whether Railway routes the public domain by its target port, or by the `PORT` variable. The API
+listens on 8080 and 8081 (`ASPNETCORE_HTTP_PORTS` in its Dockerfile). Set `PORT=8080` on the service as well, so
+both rules land on 8080. Then check that `https://<domain>/health/live` answers.
+
+#### Why one replica
+
+Keep `api` at one replica. Here is what a second replica would break today:
+- **SignalR chat.** The app connects in two steps: a negotiate request, then the connection. Both must reach the same
+  server. With two replicas and no sticky sessions, the two requests can land on different replicas, and the chat
+  connection fails. The Valkey backplane only shares messages between servers that already have their connections.
+  - **[Verify]** whether Railway offers sticky sessions; the docs I read don't mention them.
+  - The fix, when we need it, is to have the app skip negotiation and use WebSockets only. That is an app change
+    and is not part of this one.
+- **Rate limits.** The general request limiter lives in memory (`Program.cs`: "In memory, single instance in the
+  pilot"). Two replicas would double every limit.
+  - The OTP limits are in Valkey, so they would not double.
+- **Database connections.** The API (40), Hangfire (10) and the admin pools are sized for one API process under
+  Postgres's 100 connections.
+- **Hangfire is not the reason.** It stores its jobs in Postgres and takes distributed locks, so it would run
+  correctly on two replicas. It's named here because people often assume it needs one replica.
+
+**During a deploy, two API containers do run at once for a short while** (the old one and the new one). That is
+safe:
+- Hangfire's locks hold.
+- Chat clients reconnect on their own.
+- Migrations are written to be forward-only and compatible with the version still running (section 3).
+
+### admin
+
+| Setting | Value |
+| --- | --- |
+| Source | `ghcr.io/websabre/second-chapter-admin:<tag>` (same registry credentials) |
+| Region | Singapore |
+| Replicas | 1 (Blazor Server keeps each staff session in memory) |
+| Public networking | Section 6; **owner decision** |
+| Healthcheck path | `/health/live` |
+| Variables | `infra/railway/admin.env.example` |
+
+The admin reaches the API only through `AdminApi__BaseUrl=http://api.railway.internal:8081/`, with
+`AdminApi__InternalKey` set to the same `INTERNAL_API_KEY` as the API.
+
+**[Verify]** private networking needs the server to accept IPv6. ASP.NET Core's `ASPNETCORE_HTTP_PORTS` binds every
+address, IPv6 included, so the API needs no change. Check it once from the admin's Operations page, or with
+`railway ssh` into the admin and `curl http://api.railway.internal:8081/health/live`.
+
+### postgres
+
+- Use Railway's PostgreSQL template, in Singapore, with its volume. The app needs **PostgreSQL 17**.
+  - **[Verify]** the template's major version. `pg_dump` in the backup image is version 17, and it cannot dump a
+    newer server. If the template is 18, raise `FROM postgres:17-alpine` in `infra/backup/Dockerfile` to match,
+    and do it before the first backup.
+- **Leave public networking (the TCP proxy) off.** CLAUDE.md: no public database port. A restore uses it only for
+  minutes (section 5); then remove it again.
+- Volumes "follow the region of the service to which they are attached" (Railway docs). Moving region later means
+  migrating the volume, with downtime.
+
+### valkey
+
+| Setting | Value |
+| --- | --- |
+| Source | Docker image `valkey/valkey:8-alpine` (BSD-3-Clause) |
+| Start command | `/bin/sh -c 'exec valkey-server --save "" --appendonly no --requirepass "$VALKEY_PASSWORD"'` |
+| Variables | `VALKEY_PASSWORD` (secret, `openssl rand -hex 32`) |
+| Public networking | none |
+
+- No volume. Valkey holds OTP hashes, rate-limit counters and the chat backplane, all short-lived, the same as in
+  the compose stack.
+- A password is new compared with compose. It's defence in depth on the private network and changes nothing in
+  the app: the connection string carries it (`api.env.example`).
+- **[Verify]** whether Railway runs a custom start command through a shell. The `/bin/sh -c` above works either way.
+  If `valkey-cli -a "$VALKEY_PASSWORD" ping` from `railway ssh` answers PONG, it worked.
+
+### backup (cron)
+
+| Setting | Value |
+| --- | --- |
+| Source | `ghcr.io/websabre/second-chapter-backup:<tag>` |
+| Start command | `/usr/local/bin/entrypoint.sh backup-now` |
+| Cron schedule | `30 20 * * *` (UTC, so 02:00 IST) |
+| Restart policy | **Never.** A failed backup should alert, not loop. |
+| Variables | `infra/railway/backup.env.example` |
+
+- Railway cron services "are expected to execute a task, and terminate as soon as that task is finished" (Railway
+  docs). `backup-now` dumps, encrypts, uploads, prunes, and exits.
+- The image's own crond mode (`entrypoint.sh schedule`) is for the compose stack and isn't used here.
+- Railway skips a run while the previous one is still going, and "does not guarantee execution times to the minute".
+- The start command works whether Railway replaces the image's entrypoint or only its command: in the second case,
+  `entrypoint.sh` runs itself with `backup-now`.
+- Files written to `/backups` in the container are thrown away when it exits. The copy that counts is the offsite
+  one.
+
+### bucket: documents
+
+- One **private** Railway bucket per environment, in Singapore. "You aren't able to change your region after you
+  create your bucket" (Railway docs). Railway encrypts bucket data at rest, and the app also encrypts each object
+  before upload with `DOCUMENTS_MASTER_KEY_K1`.
+- Copy the endpoint, bucket name, access key and secret key from the bucket's credentials into the API's variables
+  (`api.env.example`). Only the API gets them.
+- **[Verify]** whether Railway buckets accept path-style addressing. The app uses path style by default. If uploads
+  fail with a host or bucket error, set `Documents__ForcePathStyle=false`. That is a setting, not a code change.
+- **[Verify]** lifecycle rules. Our backstop rule expires `verification/` objects after 45 days (`deploy.md`). The
+  Railway bucket docs don't mention lifecycle rules.
+  - If the S3 lifecycle API works (`aws s3api put-bucket-lifecycle-configuration`), apply the rule to the
+    `verification/` prefix only. A bucket-wide rule would delete members' photos.
+  - If it doesn't, the app's own deletion at review time, and its hourly sweep, are the only deletion. Record that in
+    the security checklist.
+
+### Variable names
+
+On Railway, each service gets the app's own configuration names, for example `AppStatus__Maintenance`. There's no
+Compose file in between to rename them.
+
+Other docs, and the local stack (`infra/docker-compose.yml`, `infra/env/local.env.example`), still use the Compose
+names. This table maps them:
+
+| Compose name (local, other docs) | Railway variable |
+| --- | --- |
+| `INTERNAL_API_KEY` | `InternalApi__Key` (api), `AdminApi__InternalKey` (admin) |
+| `OTP_PEPPER`, `OTP_USE_FAKE_SENDER`, `JWT_SIGNING_KEY`, `ATTESTATION_MODE` | `Otp__Pepper`, `Otp__UseFakeSender`, `Auth__JwtSigningKey`, `Attestation__Mode` |
+| `WHATSAPP_API_VERSION`, `_PHONE_NUMBER_ID`, `_ACCESS_TOKEN`, `_TEMPLATE_NAME` | `WhatsApp__ApiVersion`, `__PhoneNumberId`, `__AccessToken`, `__TemplateName` |
+| `DOCUMENTS_BUCKET`, `DOCUMENTS_S3_URL`, `_S3_REGION`, `_S3_ACCESS_KEY`, `_S3_SECRET_KEY` | `Documents__Bucket`, `__ServiceUrl`, `__Region`, `__AccessKey`, `__SecretKey` |
+| `DOCUMENTS_MASTER_KEY_K1`, `DOCUMENTS_CURRENT_KEY_ID` | `Documents__MasterKeys__k1`, `Documents__CurrentKeyId` |
+| `VERIFICATION_IDENTITY_PROVIDER` | `Verification__IdentityProvider` |
+| `MESSAGES_KEY_M1` | `Messages__Keys__m1` |
+| `SUPPORT_RESPONSE_HOURS`, `SUPPORT_ESCALATION_OWNER_STAFF_ID` | `Support__ResponseHours`, `Support__EscalationOwnerStaffId` |
+| `BILLING_GATEWAY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_MONTHLY_PLAN_ID` | `Billing__Gateway`, `__KeyId`, `__KeySecret`, `__WebhookSecret`, `__MonthlyGatewayPlanId` |
+| `PLUS_MONTH_PRICE_PAISE`, `PLUS_WEEK_PRICE_PAISE`, `BILLING_TERMS_VERSION` | `Billing__PlusMonthPricePaise`, `__PlusWeekPricePaise`, `__TermsVersion` |
+| `APPLE_IAP_ENABLED`, `APPLE_BUNDLE_ID`, `APPLE_ACCEPT_SANDBOX`, `APPLE_PRODUCT_PLUS_MONTH`, `_WEEK` | `AppleStore__Enabled`, `__BundleId`, `__AcceptSandbox`, `__Products__plus_month`, `__Products__plus_week` |
+| `FEATURE_PAID_PLANS`, `FEATURE_FREE_PLUS_FOR_ALL`, `FEATURE_FREE_PLUS_UNTIL`, `FEATURE_EXTRA_SUGGESTIONS`, `FEATURE_REPLY_GUARANTEE` | `Features__PaidPlans`, `__FreePlusForAll`, `__FreePlusUntil`, `__ExtraSuggestions`, `__ReplyGuarantee` |
+| `APP_MIN_VERSION`, `APP_MAINTENANCE`, `APP_MAINTENANCE_UNTIL` | `AppStatus__MinAppVersion`, `__Maintenance`, `__MaintenanceUntil` |
+| `ALERT_WEBHOOK_URL`, `ALERT_ENVIRONMENT` | `Alerts__WebhookUrl`, `Alerts__Environment` |
+| `SENTRY_DSN_API`, `SENTRY_DSN_ADMIN` | `Sentry__Dsn` on each service |
+| `TURNSTILE_SECRET_KEY`, `SITE_ORIGIN` | `Turnstile__SecretKey`, `Cors__SiteOrigins__0` |
+| `STAFF_IP_RETENTION_DAYS`, `RETENTION_ACCOUNTING_RECORDS_YEARS` | `StaffAudit__IpRetentionDays`, `Retention__AccountingRecordsYears` |
+| `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | `Admin__Seed__Email`, `Admin__Seed__Password` (admin) |
+| `POSTGRES_*` | `ConnectionStrings__Postgres`, built from the Postgres service's reference variables |
+| `BACKUP_RCLONE_REMOTE`, `BACKUP_S3_URL`, `_REGION`, `_ACCESS_KEY`, `_SECRET_KEY` | `RCLONE_REMOTE`, `RCLONE_CONFIG_OFFSITE_ENDPOINT`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` (backup) |
+| `GHCR_OWNER`, `IMAGE_TAG`, `ADMIN_HOST_PORT`, `BACKUP_CRON` | Not variables any more: the image path and tag, and the cron schedule, are service settings |
+
+Changing a variable in Railway stages the change. Deploy it to apply: the API reads its settings at start.
+
+### Client IP addresses
+
+The API trusts the last `X-Forwarded-For` hop (`ServiceDefaultsExtensions.cs`). That address drives the anonymous
+rate limits and the staff sign-in audit.
+
+**[Verify]** on staging that the API's request logs and the admin's staff sign-in audit show your real public IP,
+not a Railway address.
+- If they show a Railway address, Railway's proxy adds more than one hop. Every anonymous caller then shares one
+  rate-limit bucket.
+- The fix is a small, separate change to the forwarded-headers settings.
+
+---
+
+## 3. Migrations: the pre-deploy command
+
+`dotnet SecondChapter.Api.dll migrate` is the same command the old `migrate` container ran. It applies the EF Core
+migrations and exits without starting the web server or Hangfire.
+
+From Railway's docs:
+- pre-deploy commands run "between building and deploying your application";
+- they "execute within your private network and have access to your application's environment variables", so the
+  command reaches `postgres.railway.internal` with the API's own connection string;
+- "If your command fails, it will not be retried and the deployment will not proceed". The old version keeps
+  serving, and the release workflow's smoke test fails because the version never changes.
+
+Rules, unchanged from before:
+- migrations only go forward;
+- each migration must work with the version still running, because the old container serves traffic while the
+  new one migrates and starts.
+
+The admin has no migrations of its own; its staff tables come from the API's. That's why the workflows redeploy
+`api` first and wait for its smoke test before redeploying `admin`.
+
+---
+
+## 4. How a version reaches each environment
+
+Images are built and tested once in CI, then the same image moves between environments:
+
+| Step | Who | What |
+| --- | --- | --- |
+| Push to `main` | `ci.yml` | Tests everything. Builds `api`, `admin` and `backup` and pushes them to GHCR as `sha-<commit>` and `staging`. Then `railway redeploy` for `api`, waits for `/v1/status` to show `sha-<commit>`, then redeploys `admin` and `backup`. |
+| Release | `release.yml`, target `production` | A second person approves (GitHub environment `production`, required reviewers). The workflow checks that CI passed for that commit, moves the `production` tag to `sha-<commit>`, and redeploys `api`. It smoke-tests until `/v1/status` shows that version, then redeploys `admin` and `backup`. |
+| Rollback | `release.yml` again | Run it with the previous good `sha-…`. Migrations stay forward. |
+
+Why a moving tag and `railway redeploy`:
+- Railway's private-registry guide describes exactly this: push a mutable tag such as `:production`, then
+  `railway redeploy --service <name> --yes`, which pulls the tag again.
+- The CLI has no documented command to set a new image tag on a service. The docs read on 2026-12-09 list only
+  `--service`, `--yes` and `--json` for `redeploy`.
+- So the immutable `sha-…` tags give history and rollback, and the moving tag says what each environment runs.
+
+The CLI authenticates with `RAILWAY_TOKEN`, a **project token**. A project token "is scoped to one environment", so
+the staging token can't touch production. Create one token per environment in the project's settings.
+
+**[Verify]** whether redeploying the `backup` cron service runs a backup right away or only updates the image for
+the next scheduled run. Either is fine.
+
+---
+
+## 5. Backups and restore
+
+Full procedure: `docs/ops/backup-restore.md`. Summary:
+- Every night the `backup` service runs `pg_dump`, encrypts with `age` to the owner's **public** key, and uploads
+  the file and its manifest with `rclone`. The upload goes to a bucket at **another provider**, never Railway, so
+  losing the Railway account doesn't lose the backups.
+- The `age` private key never goes to Railway, GitHub or any server. It lives offline with the owner and a deputy.
+- **Monthly drill:** `infra/scripts/railway-restore.sh drill` on the owner's machine. It downloads the newest
+  offsite backup, restores it into a throwaway local Postgres, checks it, and logs PASS or FAIL in
+  `docs/ops/restore-drills.md`. The drill needs no access to Railway.
+- **Real restore:** `infra/scripts/railway-restore.sh restore`. It restores into a **new** database on the
+  environment's Postgres, through a TCP proxy that is turned on for the duration and off again. The operator then
+  points the API and admin at the new database. Steps are in `backup-restore.md`.
+
+---
+
+## 6. Admin access (owner decision)
+
+**Decided 2026-12-02 for Coolify:** the admin was never on the public internet; staff reached it over Tailscale.
+That decision needs re-making for Railway. CLAUDE.md allows the admin "on its own subdomain behind the admin
+login", with an IP allowlist, Tailscale or Cloudflare Access as extra layers.
+
+| Option | What it takes | Notes |
+| --- | --- | --- |
+| A. Public domain `admin.<domain>` behind sign-in | Generate a domain on `admin` | Sign-in is email, password and a mandatory authenticator code, with lockout and short sessions. Simplest; the admin login page is reachable by anyone. |
+| A+. Option A plus Cloudflare Access in front | DNS through Cloudflare, an Access policy for staff emails | Adds a second sign-in before the page loads. Free tier user limits: **[Verify]**. |
+| B. No public domain; Tailscale into the private network | A Tailscale subnet-router service in the environment | Keeps the 2026-12-02 rule. **[Verify]** Railway's support for this (a Railway guide exists for a Tailscale subnet router; I haven't read it). |
+
+**Until you decide, give the admin no public domain.** Staging has no reachable admin until then; that's
+deliberate.
+
+---
+
+## 7. One-time setup
+
+Do staging first, completely, then production the same way with **new** values for every secret.
+
+1. **Plan and registry access (owner decision).** Railway pulls **private** registry images only on the **Pro**
+   plan: "Private registry credentials are available on the Pro plan. Public images work on any plan" (Railway
+   docs). The account is on **Hobby** today. Choose one:
+   - upgrade to Pro (recommended); or
+   - make the three GHCR packages public. Our images hold compiled code and no secrets, but anyone could download
+     and inspect them; or
+   - have Railway build from the GitHub repo instead of GHCR. Then CI no longer decides which image is deployed;
+     this needs workflow changes and isn't what this page describes.
+2. **Project.** Create the project `second-chapter`. Rename the default environment to `production` and create
+   `staging`. Set the region of every service to **Southeast Asia (Singapore)**.
+3. **Services.** In each environment, create the services from section 2 with exactly those names. For the image
+   services:
+   - choose Source → Docker Image and enter the full path;
+   - under Settings → Source → Registry Credentials, paste a GitHub personal access token with **only**
+     `read:packages`. Railway's guide: "The `write:packages` token from your CI pipeline should not be reused here."
+4. **Bucket.** Create the `documents` bucket (private) in each environment.
+5. **Variables.** Fill each service from `infra/railway/*.env.example`.
+   - Generate every secret with `openssl rand -base64 32`, unless the file says otherwise.
+   - Staging and production must not share a single secret.
+6. **Domains.** Add `api-staging.<domain>` and `api.<domain>` as custom domains on the two `api` services, and set
+   the DNS records Railway shows. Railway issues the TLS certificate. (TLS everywhere: CLAUDE.md.)
+7. **Project tokens.** In the project's settings, create one project token for staging and one for production.
+8. **GitHub environments.**
+   - `staging`: secret `RAILWAY_TOKEN` (the staging token); variables `STAGING_API_URL` and `STAGING_ADMIN_URL`.
+     Leave `STAGING_ADMIN_URL` empty unless option A is chosen.
+   - `production`: secret `RAILWAY_TOKEN` (the production token); variable `PRODUCTION_API_URL`; **required
+     reviewers** on, so a second person approves each release.
+   - Delete the old `COOLIFY_*` secrets if they were ever created.
+9. **First deploy.** Push to `main` and watch `deploy-staging`. Its log shows the migration in the pre-deploy step
+   on Railway, and the smoke test ending with "API is running version sha-…".
+10. **Backups.** Run the `backup` service once by hand (Railway: Run now, or `railway cron run`; **[Verify]** the
+    exact CLI syntax). Check that the file appears in the offsite bucket. Then run the first drill
+    (`docs/ops/backup-restore.md`).
+
+---
+
+## 8. Before production: what the Singapore decision still needs
+
+These are tracked in `docs/open-questions.md` and `docs/go-live.md`:
+
+1. **Public copy says the data stays in India.** That's false once production runs in Singapore:
+   - the promo site's hero fact "Your data stays in India" (`apps/web/src/i18n/strings.ts`, `hero.fact.india`);
+   - the `/privacy` page ("On servers in India", and "Your data is kept on servers in India").
+
+   Counsel words the replacement (where the data is, and the Sentry EU exception), and then the site changes.
+   **Blocks production; staging holds test data only.** This change didn't edit the copy, because the user asked
+   for no change in app behaviour, and the wording is a legal statement.
+2. **Counsel on the transfer:** DPDP (cross-border transfer of personal data, including verification documents) for
+   data stored in Singapore. Brief counsel before any real member signs up.
+3. **Railway plan:** see setup step 1.
+4. **Admin access:** section 6.
+5. **Offsite backup provider:** a different provider from Railway, for example an India-region bucket at AWS
+   (ap-south-1 or ap-south-2), DigitalOcean (BLR1), Cloudflare R2 or Backblaze B2. Choosing an India-region
+   provider keeps the backup copy in India.
+6. **Railway's data processing terms** for the account: sub-processors, breach notice, and deletion when the
+   account closes. For counsel.

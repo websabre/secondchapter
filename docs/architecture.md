@@ -3,20 +3,24 @@
 ## Runtime view
 
 ```
-                 Internet (TLS at the Coolify proxy)
+                 Internet (TLS at Railway's edge; locally none)
                  │                         │
-      api.<domain> → api:8080     admin: tailnet only (tailscale serve → 127.0.0.1:8090 → admin:8080)
+      api.<domain> → api:8080     admin: owner decision on Railway (docs/railway.md section 6)
                  │                         │
    ┌─────────────┴──────────┐   ┌──────────┴─────────────┐
    │ api container          │   │ admin container        │
    │  :8080 public /v1,     │◀──│  Blazor Server         │
    │        /health, OpenAPI│   │  calls api:8081 with   │
    │  :8081 /admin/v1 only  │   │  X-Internal-Key        │
+   │  (private network)     │   │  (api.railway.internal)│
    └──────┬───────────┬─────┘   └──────────┬─────────────┘
           │           │                    │
      postgres:5432  valkey:6379 ◀──────────┘ (admin uses Postgres for staff identity + audit)
      (no host port) (no host port)
 ```
+
+Staging and production run this on Railway, region Singapore, since 2026-12-09 (`docs/railway.md`). Each environment
+has its own private network. Migrations run as the API's pre-deploy command, and the API runs as one replica.
 
 - **Admin endpoints are internal only.** The API serves `/admin/v1/*` only when the connection arrived on
   port 8081 (checked on the socket, not the Host header) and the `X-Internal-Key` matches. The proxy routes
@@ -187,10 +191,10 @@ staff account exists.
 | | local (compose) | staging | production (M1) |
 | --- | --- | --- | --- |
 | `ASPNETCORE_ENVIRONMENT` | Development | Staging | Production |
-| API public / internal | 127.0.0.1:8080 / not published | proxy → 8080 / network only | same as staging |
-| Admin | 127.0.0.1:8090 | 127.0.0.1:8090, exposed only to the tailnet via `tailscale serve` | login + authenticator + Tailscale or IP allowlist (decide before M3) |
-| Postgres / Valkey | 127.0.0.1:5440 / 6380 | network only | network only |
-| Secrets | `infra/.env` (local values) | Coolify secrets | Coolify secrets, all different |
+| API public / internal | 127.0.0.1:8080 / not published | Railway domain → 8080 / private network only | same as staging |
+| Admin | 127.0.0.1:8090 | owner decision (`docs/railway.md` section 6); no public domain until then | login + authenticator, plus the chosen access layer |
+| Postgres / Valkey | 127.0.0.1:5440 / 6380 | private network only | private network only |
+| Secrets | `infra/.env` (local values) | Railway service variables | Railway service variables, all different |
 
 ## Decisions taken in M0
 

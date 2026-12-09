@@ -2,7 +2,7 @@
 
 ## Logs
 
-- Serilog writes JSON to stdout (`RenderedCompactJsonFormatter`), and Docker or Coolify collects it. Loki,
+- Serilog writes JSON to stdout (`RenderedCompactJsonFormatter`), and Docker (locally) or Railway collects it. Loki,
   Grafana or Uptime Kuma come with production (M1) and hardening (M8).
 - Every event carries `service`, `environment`, `version`, `TraceId` and `SpanId`.
 - Request logs record method, path, status and duration. They never record query strings or bodies.

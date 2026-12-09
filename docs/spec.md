@@ -1,7 +1,7 @@
 Second Chapter: implementation spec
 Nov 30, 2026 · @Sandeep Kothapalli
 Scope, personas and release plan
-This spec turns the validation doc into buildable requirements. Anything marked MVP ships in the pilot; Later is deliberately deferred. Requirement IDs (FR-xx) are for tracking in your backlog tool. The tech stack and deployment follow the project brief (Flutter, ASP.NET Core, PostgreSQL, self-hosted on Coolify in an India region); where this spec mentions infrastructure, the brief wins.
+This spec turns the validation doc into buildable requirements. Anything marked MVP ships in the pilot; Later is deliberately deferred. Requirement IDs (FR-xx) are for tracking in your backlog tool. The tech stack and deployment follow the project brief (Flutter, ASP.NET Core, PostgreSQL, hosted on Railway in Singapore since 2026-12-09); where this spec mentions infrastructure, the brief wins.
 Personas.
 • Widowed in their 50s or 60s. Wants companionship, low tech confidence, often helped by a son or daughter. Needs large text, few steps and a family helper later.
 • Divorced woman in her 30s with a child. Worried about privacy, fake profiles and being judged. Needs control over who sees her photo and her child details.
@@ -204,12 +204,12 @@ Razorpay
 UPI, cards, subscriptions, webhooks with idempotency
 Admin console
 Blazor Server in its own container
-Runs on the internal Docker network and calls the API's admin endpoints internally; those endpoints are never exposed through the public proxy. Own subdomain behind staff login (ASP.NET Core Identity, email + password + mandatory TOTP, no self-registration, lockout, short sessions; roles reviewer, support, admin). Optional IP allowlist or Tailscale; Cloudflare Access possible later
+Runs on the private network and calls the API's admin endpoints internally; those endpoints are never exposed through the public proxy. Own subdomain behind staff login (ASP.NET Core Identity, email + password + mandatory TOTP, no self-registration, lockout, short sessions; roles reviewer, support, admin). Optional IP allowlist or Tailscale; Cloudflare Access possible later
 Deploy and ops
-Docker, Coolify on an India-region VPS, GitHub Actions
-One provider for staging and production (DigitalOcean Bangalore or AWS Hyderabad, pending quotes). Staging from M0, production from M1 with backups on day one. Offsite encrypted backups; Grafana or Uptime Kuma plus hosted Sentry (EU region, PII scrubbed in-app; GlitchTip as fallback)
+Docker images on GHCR, Railway, GitHub Actions with the Railway CLI
+One Railway project with environments staging and production, region Singapore (owner decision 2026-12-09; replaces Coolify on an India-region VPS; docs/railway.md). Migrations run as the API's pre-deploy command; the API runs as one replica. Offsite encrypted backups at a provider other than Railway; Uptime Kuma or a hosted check outside Railway, plus hosted Sentry (EU region, PII scrubbed in-app; GlitchTip as fallback)
 What this replaces. Earlier drafts named Azure services (Azure SQL, Cache for Redis, Blob Storage, Service Bus, Web PubSub, Key Vault, Monitor). They are no longer part of the plan; the equivalents above are used instead. Because everything runs in containers with standard Postgres and S3-compatible storage, moving to a larger cloud later does not need a rewrite.
-Data location. Keep production data on servers in India as a safe default. Confirm legal requirements for sensitive documents with counsel.
+Data location. Production data is hosted in Singapore (Railway; owner decision 2026-12-09, replacing the India default). Counsel confirms the DPDP position for sensitive documents and words the public statement of where data is kept.
 Data model, APIs and state machines
 Main entities. Names are suggestions for the first PostgreSQL schema.
 Entity
@@ -271,15 +271,15 @@ Requirement
 Performance
 First screen interactive in under 3 seconds on a mid-range Android phone on 4G; API p95 under 400 ms for reads
 Availability
-Target 99.5% in the pilot; nightly encrypted backups to a second India-region bucket plus WAL archiving for point-in-time restore, and a monthly restore test
+Target 99.5% in the pilot; nightly encrypted backups to an offsite bucket at another provider plus WAL archiving for point-in-time restore, and a monthly restore test
 Devices
 Android 8 and above first; large-text and screen-reader support for older users
 Accessibility
 Text scales to at least 200%, strong contrast, simple one-task screens
 Security
-TLS everywhere; secrets in Coolify environment secrets (Vault or SOPS later) and never in Git; private object-storage buckets; no public database port; SSH keys only, firewall and automatic security updates; documents encrypted and reachable only by reviewers; role-based admin access with audit log; rate limits on OTP and chat
+TLS everywhere; secrets in Railway service variables (Vault or SOPS later) and never in Git; private object-storage buckets; no public database port (the Postgres TCP proxy only during a restore); public networking only on the API's public port and, if chosen, the admin; documents encrypted and reachable only by reviewers; role-based admin access with audit log; rate limits on OTP and chat
 Privacy and DPDP
-Consent screens and purpose limits; retention windows for documents and deleted accounts; data stays on India-region servers by default; breach-response runbook; confirm obligations with counsel
+Consent screens and purpose limits; retention windows for documents and deleted accounts; data hosted in Singapore, stated truthfully to members; breach-response runbook; confirm obligations with counsel
 Abuse control
 Spam and scam flags, reporting, block, device and phone reputation checks
 Observability
@@ -288,9 +288,9 @@ Testing
 Unit tests for domain rules, API tests for each module, an end-to-end checklist for login, message history and photo upload before every release
 Analytics
 Event funnel from waitlist to sign-up, verification, first match, first message and payment; no document content in analytics
-Environments. Local, staging and production, with separate databases and keys. Builds run in GitHub Actions, which push Docker images and trigger a Coolify deploy; staging can be a small second server. Staging is created in M0; a small production server is created in M1 (the waitlist collects phone numbers), with backups on from day one and full hardening in M8. Use feature flags for paid features and the reply guarantee.
+Environments. Local, staging and production, with separate databases and keys. Builds run in GitHub Actions, which push Docker images and redeploy the Railway services with the Railway CLI; staging is a second Railway environment. Staging is created in M0; a small production server is created in M1 (the waitlist collects phone numbers), with backups on from day one and full hardening in M8. Use feature flags for paid features and the reply guarantee.
 Initial backlog order.
-1.  M0: project setup, CI, the three environments and Coolify deployment to staging.
+1.  M0: project setup, CI, the three environments and deployment to staging (Coolify at the time; Railway since 2026-12-09).
 2.  M1: single-page promo site, waitlist endpoint and admin export (supports the Phase 0 concierge test; pause here for Gate A).
 3.  M2: phone OTP login (WhatsApp first, SMS fallback), tokens, age gate, consent and language switch.
 4.  M3: Clear-to-Match flow and the admin reviewer queue.
