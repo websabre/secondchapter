@@ -106,14 +106,14 @@ public static class ServiceDefaultsExtensions
         {
             Predicate = _ => false,
             ResponseWriter = WriteHealthResponse,
-        }).ExcludeFromDescription();
+        }).AllowAnonymous().ExcludeFromDescription();
 
         // Readiness: dependencies (Postgres, Redis) answer.
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains(ReadyTag),
             ResponseWriter = WriteHealthResponse,
-        }).ExcludeFromDescription();
+        }).AllowAnonymous().ExcludeFromDescription(); // probes never sign in (the admin's fallback policy requires staff)
 
         return app;
     }

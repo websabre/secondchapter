@@ -22,6 +22,32 @@ public class HealthAndStatusTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Api_reference_is_browsable_outside_production()
+    {
+        await using var factory = fixture.CreateFactory();
+        var client = factory.CreateClient(new() { AllowAutoRedirect = false });
+
+        var page = await client.GetAsync("/docs/index.html");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("swagger-ui", await page.Content.ReadAsStringAsync());
+
+        var root = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.Redirect, root.StatusCode);
+        Assert.Equal("/docs", root.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task Api_reference_can_be_turned_off_and_the_document_stays_published()
+    {
+        await using var factory = fixture.CreateFactory(settings: new Dictionary<string, string> { ["OpenApi:Ui"] = "false" });
+        var client = factory.CreateClient(new() { AllowAutoRedirect = false });
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/docs/index.html")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/openapi/v1.json")).StatusCode);
+    }
+
+    [Fact]
     public async Task Ready_checks_postgres_and_redis()
     {
         await using var factory = fixture.CreateFactory();

@@ -208,6 +208,18 @@ app.UseRateLimiter(); // after authentication so member limits partition by memb
 app.UseAuthorization();
 
 app.MapOpenApi("/openapi/{documentName}.json");
+// Browsable API reference: Swagger UI over the published OpenAPI document, at /docs. On outside Production;
+// OpenApi:Ui=true turns it on there too. The document itself is public everywhere (the smoke test checks it).
+if (app.Configuration.GetValue("OpenApi:Ui", !app.Environment.IsProduction()))
+{
+    app.UseSwaggerUI(o =>
+    {
+        o.RoutePrefix = "docs";
+        o.DocumentTitle = "Second Chapter API";
+        o.SwaggerEndpoint("/openapi/v1.json", "Second Chapter API v1");
+    });
+    app.MapGet("/", () => Results.Redirect("/docs")).ExcludeFromDescription();
+}
 app.MapSystemEndpoints();
 app.MapWaitlistEndpoints();
 app.MapAuthEndpoints();

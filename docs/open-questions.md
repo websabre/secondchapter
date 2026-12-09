@@ -36,8 +36,7 @@ Owner decision 2026-12-09: Railway, region Singapore, replacing Coolify on an In
       - set the admin seed email and password;
       - create the age key and offsite bucket, then the backup cron schedule;
       - add `RAILWAY_TOKEN` and `STAGING_API_URL=https://api-staging-d003a2d8.up.railway.app` to the GitHub `staging`
-        environment;
-      - fix the admin health endpoint (302).
+        environment.
 - [ ] Pin the Railway CLI version in the workflows (they run `@railway/cli@latest` today) and confirm its licence.
 
 ## Blocking M0 (owner actions)

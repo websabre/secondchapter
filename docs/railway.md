@@ -19,7 +19,7 @@ The project `second-chapter` has two environments, `production` (empty) and `sta
 | `Postgres` | Online, Singapore | Template image pinned to `postgres-ssl:17`. Fresh password, generated at setup and never shown. |
 | `valkey` | Online, Singapore | Password enforced: the API's readiness check passes with it. |
 | `api` | Online, Singapore, `https://api-staging-d003a2d8.up.railway.app` (port 8080) | The pre-deploy migration ran (31 s). The smoke test passed: version `sha-73fd7cc`, `/admin/v1/ping` 404, edge `sin1`. |
-| `admin` | Online, Singapore, no domain | Health check path removed (see "Found while building"). No staff exist: seed email and password not set. |
+| `admin` | Online, Singapore, no domain | Health check `/health/live` (fixed 2026-12-09, see "Found while building"). No staff exist: seed email and password not set. |
 | `backup` | Configured, offline | Start command `backup-now`, restart Never. No cron schedule until the age key and offsite bucket exist. |
 | bucket `documents` | **Not created** | The API can't set a bucket's region, and it can't be changed later. Create it in the dashboard, region Singapore. |
 
@@ -47,8 +47,9 @@ Secrets were generated straight into Railway variables and appear nowhere else: 
 - **The admin's `/health/live` answers 302 (to the login page).** The admin's fallback authorization policy also
   covers the health endpoints. Docker's health check and `smoke.sh` use `curl -f`, which counts a 302 as success,
   so it never showed.
-  - Fix (app change, not yet made): `.AllowAnonymous()` on the two health endpoints in `ServiceDefaultsExtensions`.
-  - Until then, the admin service has no Railway health check.
+  - Fixed 2026-12-09: `.AllowAnonymous()` on both health endpoints, a test in each app, and `smoke.sh` now
+    requires a 200 from the admin.
+  - The admin's Railway health check is `/health/live` again.
 - **Volume deletes are slow or don't finish.** Two empty, detached volumes from the first attempt
   (`postgres-volume`, `postgres-volume-KtkX`) are still listed after the deletes reported success. Delete them in
   the dashboard if they stay.

@@ -14,6 +14,16 @@ Pipeline: push to `main`, then GitHub Actions (`.github/workflows/ci.yml`) runs 
 4. Run `infra/scripts/smoke.sh`, which waits until `/v1/status` reports `sha-<commit>`.
 5. Redeploy `admin` and `backup`.
 
+## Looking at the API
+
+- `https://<api-domain>/openapi/v1.json` is the OpenAPI document, published in every environment. The same file is
+  in `packages/contracts/openapi/v1.json`.
+- `https://<api-domain>/docs` is Swagger UI over that document, and `/` redirects there. It's on outside Production.
+  In Production it's off, and `/` is 404; `OpenApi__Ui=true` turns it on.
+  - Endpoints that need a member call "Authorize" with a member access token. Staging issues those through the
+    normal sign-in, with codes shown in the admin's Test codes page.
+- The admin endpoints (`/admin/v1/...`) aren't in the public document or reachable on the public domain.
+
 ## One-time setup
 
 Follow `docs/railway.md`, section 7, for staging first and then production. It covers the project, the

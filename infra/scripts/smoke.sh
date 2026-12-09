@@ -64,6 +64,8 @@ if [[ -z "$ADMIN_URL" ]]; then
 fi
 
 wait_for "$ADMIN_URL/health/live" || fail "admin /health/live did not come up"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN_URL/health/live")
+[[ "$code" == "200" ]] || fail "admin /health/live answered HTTP $code, not 200 (a 302 means the probe hits the login)"
 pass "admin live"
 
 code=$(curl -s -o /dev/null -w '%{http_code}' "$ADMIN_URL/")

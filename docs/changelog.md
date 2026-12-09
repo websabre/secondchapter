@@ -1,5 +1,17 @@
 # Changelog
 
+## API reference page and admin health fix (2026-12-09)
+
+- **API reference:** Swagger UI at `/docs` (with `/` redirecting there) over the existing `/openapi/v1.json`, on
+  outside Production (`OpenApi:Ui` overrides). New dependency `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1, MIT
+  licence, no dependencies of its own. The OpenAPI contract is unchanged.
+- **Health probes answer without sign-in.** The admin's fallback staff policy had turned `/health/live` and
+  `/health/ready` into redirects to the login page. Railway's health check failed on that, while `curl -f` checks
+  had hidden it. Both endpoints now allow anonymous callers in both apps, and `smoke.sh` requires a 200 from the
+  admin.
+- **Tests:** 172 API, 195 unit and 50 admin, all passing. Four are new: docs on and off, and the admin probes
+  answering without sign-in.
+
 ## Hosting on Railway (2026-12-09)
 
 Owner decision: staging and production move from Coolify on an India-region VPS to Railway, region Singapore. No

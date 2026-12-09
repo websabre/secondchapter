@@ -20,6 +20,18 @@ public class StaffLoginTests(AdminFixture fx)
         Assert.StartsWith("/account/login", response.Headers.Location!.PathAndQuery, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task Health_probes_answer_without_sign_in(string path)
+    {
+        // Railway's health check (and any uptime monitor) never signs in; a redirect to the login page is a failure.
+        var response = await fx.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task There_is_no_self_registration()
     {
