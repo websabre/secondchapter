@@ -110,13 +110,11 @@ jobs:
             docker buildx imagetools create -t "${image}:production" "${image}:${VERSION}"
             echo "${app}: production -> ${VERSION} ($(docker buildx imagetools inspect "${image}:production" --format '{{json .Manifest.Digest}}'))"
           done
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      # A redeploy pulls the `production` tag again. The api's pre-deploy command migrates first; if it fails,
-      # Railway keeps the running version and the smoke test fails because the version never changes.
-      - name: Redeploy api
-        run: npx -y @railway/cli@latest redeploy --service api --yes
+      # A fresh deployment pulls the `production` tag again. The api's pre-deploy command migrates first; if it
+      # fails, Railway keeps the running version and the script fails. infra/scripts/railway-deploy.sh says why
+      # this is not `railway redeploy`.
+      - name: Deploy api
+        run: infra/scripts/railway-deploy.sh api
       - name: Smoke test the deployed version
         env:
           API_URL: ${{ vars.PRODUCTION_API_URL }}
@@ -124,10 +122,8 @@ jobs:
           RETRIES: "60"
           EXPECT_VERSION: ${{ inputs.version }}
         run: infra/scripts/smoke.sh
-      - name: Redeploy admin and backup
-        run: |
-          npx -y @railway/cli@latest redeploy --service admin --yes
-          npx -y @railway/cli@latest redeploy --service backup --yes
+      - name: Deploy admin and backup
+        run: infra/scripts/railway-deploy.sh admin backup   # a service never deployed yet is skipped with a notice
 
   android:
     name: Signed Play Store bundle

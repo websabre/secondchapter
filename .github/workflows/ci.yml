@@ -166,17 +166,15 @@ jobs:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}   # project token, scoped to the staging environment
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - name: Check the settings
         run: |
           if [ -z "$RAILWAY_TOKEN" ]; then echo "::error::RAILWAY_TOKEN is not set on the staging environment. See docs/railway.md."; exit 1; fi
           if [ -z "${{ vars.STAGING_API_URL }}" ]; then echo "::error::STAGING_API_URL is not set"; exit 1; fi
-      # The images job moved the `staging` tag; a redeploy pulls it again. The api's pre-deploy command runs the
-      # migrations first; if they fail, Railway keeps the old version and the smoke test below fails.
-      - name: Redeploy api
-        run: npx -y @railway/cli@latest redeploy --service api --yes
+      # The images job moved the `staging` tag; a fresh deployment pulls it again. The api's pre-deploy command
+      # runs the migrations first; if they fail, Railway keeps the old version and the script fails.
+      # infra/scripts/railway-deploy.sh says why this is not `railway redeploy`.
+      - name: Deploy api
+        run: infra/scripts/railway-deploy.sh api
       - name: Smoke test the deployed version
         env:
           API_URL: ${{ vars.STAGING_API_URL }}
@@ -184,10 +182,8 @@ jobs:
           RETRIES: "60"
         run: EXPECT_VERSION="sha-${GITHUB_SHA::7}" infra/scripts/smoke.sh
       # After the api, so the admin never runs against a schema the api has not migrated yet.
-      - name: Redeploy admin and backup
-        run: |
-          npx -y @railway/cli@latest redeploy --service admin --yes
-          npx -y @railway/cli@latest redeploy --service backup --yes
+      - name: Deploy admin and backup
+        run: infra/scripts/railway-deploy.sh admin backup   # a service never deployed yet is skipped with a notice
 
   deploy-web:
     name: Deploy promo site preview (Cloudflare Pages)

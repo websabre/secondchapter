@@ -288,7 +288,7 @@ Testing
 Unit tests for domain rules, API tests for each module, an end-to-end checklist for login, message history and photo upload before every release
 Analytics
 Event funnel from waitlist to sign-up, verification, first match, first message and payment; no document content in analytics
-Environments. Local, staging and production, with separate databases and keys. Builds run in GitHub Actions, which push Docker images and redeploy the Railway services with the Railway CLI; staging is a second Railway environment. Staging is created in M0; a small production server is created in M1 (the waitlist collects phone numbers), with backups on from day one and full hardening in M8. Use feature flags for paid features and the reply guarantee.
+Environments. Local, staging and production, with separate databases and keys. Builds run in GitHub Actions, which push Docker images and redeploy the Railway services through the Railway API (`infra/scripts/railway-deploy.sh`); staging is a second Railway environment. Staging is created in M0; a small production server is created in M1 (the waitlist collects phone numbers), with backups on from day one and full hardening in M8. Use feature flags for paid features and the reply guarantee.
 Initial backlog order.
 1.  M0: project setup, CI, the three environments and deployment to staging (Coolify at the time; Railway since 2026-12-09).
 2.  M1: single-page promo site, waitlist endpoint and admin export (supports the Phase 0 concierge test; pause here for Gate A).

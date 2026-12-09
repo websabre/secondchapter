@@ -97,7 +97,7 @@ release workflow moves (`.github/workflows/release.yml`).
 | Software | Why | Licence |
 | --- | --- | --- |
 | Railway (hosted) | Runs the services, TLS on the public domains, private networking, variables, cron, buckets | Paid service (B7) |
-| Railway CLI (`@railway/cli`, run with `npx` in the workflows) | Redeploys services from CI | MIT ([Verify] the package licence before pinning a version) |
+| Railway CLI (`@railway/cli`) | Setup and restore by hand (`infra/scripts/railway-restore.sh`); CI deploys use the GraphQL API through `infra/scripts/railway-deploy.sh` (curl and jq) | MIT ([Verify] the package licence) |
 | Tailscale (only if admin option B) | Staff reach the admin console | Free plan; **[Owner]** check the user limit |
 
 ### 3.3 Storage
@@ -131,7 +131,7 @@ release workflow moves (`.github/workflows/release.yml`).
   - `ci.yml` runs on every push. It tests the API, admin, web and mobile, validates the compose files, builds the
     images, redeploys the Railway staging services, and smoke-tests until `/v1/status` reports the new sha.
   - `release.yml` is run by hand and approved by a second person. It checks CI passed for the sha, moves the
-    `production` tag to it, redeploys the Railway production services with the CLI, and smoke-tests. It also
+    `production` tag to it, deploys the Railway production services with `infra/scripts/railway-deploy.sh`, and smoke-tests. It also
     builds the signed Android bundle and the iPhone build for TestFlight.
 
 ---

@@ -9,10 +9,10 @@ Pipeline: push to `main`, then GitHub Actions (`.github/workflows/ci.yml`) runs 
 1. Tests: API, admin, web, mobile, and compose-file validation (the local stack).
 2. Build `second-chapter-api`, `second-chapter-admin` and `second-chapter-backup` and push them to GHCR, tagged
    `sha-<commit>` and `staging`.
-3. `railway redeploy --service api` in the staging environment. Railway pulls the `staging` tag again, runs the
-   migrations as the pre-deploy command, then starts the new version.
+3. `infra/scripts/railway-deploy.sh api` with the staging project token. It starts a fresh deployment, so Railway
+   pulls the `staging` tag again, runs the migrations as the pre-deploy command, then starts the new version.
 4. Run `infra/scripts/smoke.sh`, which waits until `/v1/status` reports `sha-<commit>`.
-5. Redeploy `admin` and `backup`.
+5. `infra/scripts/railway-deploy.sh admin backup` (a service never deployed yet, such as `backup` today, is skipped).
 
 ## Looking at the API
 
@@ -110,10 +110,10 @@ Production is the `production` environment of the same Railway project, set up t
    - It checks that the `ci` workflow passed on `main` for that commit. It does not rebuild: production runs the
      image bytes that staging ran.
    - It moves the `production` tag of the api, admin and backup images to that sha.
-   - It runs `railway redeploy` for `api` with the production project token. Railway runs the migrations as the
+   - It runs `infra/scripts/railway-deploy.sh api` with the production project token. Railway runs the migrations as the
      pre-deploy command; if they fail, the old version keeps serving.
    - It runs `infra/scripts/smoke.sh` until `/v1/status` reports exactly that version.
-   - It redeploys `admin` and `backup`.
+   - It deploys `admin` and `backup` with the same script.
 4. Run `infra/scripts/release-check.sh` before any release that touches sign-in, chat, photos, payments or
    backups (CLAUDE.md release checklist).
 

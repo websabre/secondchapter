@@ -33,9 +33,8 @@ Owner decision 2026-12-09: Railway, region Singapore, replacing Coolify on an In
 - [ ] Staging was built on 2026-12-09 (`docs/railway.md`, "Staging as built"). Still to do there:
       - set the admin seed email and password;
       - create the age key and offsite bucket, then the backup cron schedule;
-      - add `RAILWAY_TOKEN` and `STAGING_API_URL=https://api-staging-d003a2d8.up.railway.app` to the GitHub `staging`
-        environment (`docs/railway.md` section 7, steps 7 and 8).
-- [ ] Pin the Railway CLI version in the workflows (they run `@railway/cli@latest` today) and confirm its licence.
+      - ~~add `RAILWAY_TOKEN` and `STAGING_API_URL` to the GitHub `staging` environment~~ (done 2026-12-09).
+- [ ] Confirm the Railway CLI licence (used by hand only; the workflows no longer run it).
 
 ## Blocking M0 (owner actions)
 

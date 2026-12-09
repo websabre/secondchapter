@@ -1,5 +1,13 @@
 # Changelog
 
+## CI fixes: Railway deploys, promo-site lockfile, mobile contrast (2026-12-09)
+
+- **Staging deploy:** the Railway CLI's `redeploy` failed with the project token ("No deployment found for service"
+  for admin). New `infra/scripts/railway-deploy.sh` deploys through the Railway GraphQL API with the same token and
+  waits for each deployment; `ci.yml` and `release.yml` use it. `backup` is skipped until it has been deployed once.
+- **Promo site:** `package-lock.json` regenerated with the npm in Node 24 (CI's), which wants the nested
+  `@emnapi/core` and `@emnapi/runtime` entries. No version changes.
+
 ## API reference page and admin health fix (2026-12-09)
 
 - **API reference:** Swagger UI at `/docs` (with `/` redirecting there) over the existing `/openapi/v1.json`, on

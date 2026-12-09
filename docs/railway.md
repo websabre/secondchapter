@@ -38,10 +38,13 @@ Secrets were generated straight into Railway variables and appear nowhere else: 
 - **`railway redeploy` repeats the latest deployment *with that deployment's settings*.** A setting changed through
   the API, such as region or pre-deploy command, only takes effect on a **new** deployment. That's the API's
   `serviceInstanceDeployV2`, or a deploy from the dashboard.
-  - The workflows' `railway redeploy` is fine once the service's latest deployment already has the current settings
-    (true for staging now).
-  - **[Verify]** on the first CI run that a redeploy pulls the moved `staging` tag again. The smoke test fails if it
-    doesn't, because the version won't change.
+  - **With a project token, `railway redeploy --service admin` answered "No deployment found for service"** (first
+    CI run, 2026-12-09) although admin had a successful deployment. The same command worked with a user login.
+  - So the workflows don't use the CLI. `infra/scripts/railway-deploy.sh` calls the GraphQL API with the project
+    token (header `Project-Access-Token`): it reads the environment from the token, finds each service by name,
+    starts a fresh deployment with `serviceInstanceDeployV2`, and waits for `SUCCESS`. A service that has never been
+    deployed (today: `backup`) is skipped with a notice. Tested on staging 2026-12-09 with a temporary project token,
+    deleted afterwards: api and admin deployed, backup skipped.
 - **`railway environment edit -s <service> <path> <value>` applied nothing** ("No changes to apply") in CLI 4.30
   and 5.79. Settings were set with the public GraphQL API (`serviceInstanceUpdate`) instead.
 - **The admin's `/health/live` answers 302 (to the login page).** The admin's fallback authorization policy also
@@ -336,8 +339,8 @@ Images are built and tested once in CI, then the same image moves between enviro
 
 | Step | Who | What |
 | --- | --- | --- |
-| Push to `main` | `ci.yml` | Tests everything. Builds `api`, `admin` and `backup` and pushes them to GHCR as `sha-<commit>` and `staging`. Then `railway redeploy` for `api`, waits for `/v1/status` to show `sha-<commit>`, then redeploys `admin` and `backup`. |
-| Release | `release.yml`, target `production` | A second person approves (GitHub environment `production`, required reviewers). The workflow checks that CI passed for that commit, moves the `production` tag to `sha-<commit>`, and redeploys `api`. It smoke-tests until `/v1/status` shows that version, then redeploys `admin` and `backup`. |
+| Push to `main` | `ci.yml` | Tests everything. Builds `api`, `admin` and `backup` and pushes them to GHCR as `sha-<commit>` and `staging`. Then `infra/scripts/railway-deploy.sh api` starts a fresh deployment and waits for it, `smoke.sh` waits for `/v1/status` to show `sha-<commit>`, then the script deploys `admin` and `backup` (skipping one never deployed). |
+| Release | `release.yml`, target `production` | A second person approves (GitHub environment `production`, required reviewers). The workflow checks that CI passed for that commit, moves the `production` tag to `sha-<commit>`, and deploys `api` with `infra/scripts/railway-deploy.sh`. It smoke-tests until `/v1/status` shows that version, then deploys `admin` and `backup` the same way. |
 | Rollback | `release.yml` again | Run it with the previous good `sha-…`. Migrations stay forward. |
 
 Why a moving tag and `railway redeploy`:
