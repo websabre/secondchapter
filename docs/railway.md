@@ -10,6 +10,65 @@ Each claim about Railway below is either from Railway's docs (read 2026-12-09) o
 **[Verify]** item is something I could not confirm in the docs. Check it in the dashboard the first time you set
 up staging, and correct this page.
 
+## Staging as built (2026-12-09)
+
+The project `second-chapter` has two environments, `production` (empty) and `staging`. Staging runs:
+
+| Service | State | Notes |
+| --- | --- | --- |
+| `Postgres` | Online, Singapore | Template image pinned to `postgres-ssl:17`. Fresh password, generated at setup and never shown. |
+| `valkey` | Online, Singapore | Password enforced: the API's readiness check passes with it. |
+| `api` | Online, Singapore, `https://api-staging-d003a2d8.up.railway.app` (port 8080) | The pre-deploy migration ran (31 s). The smoke test passed: version `sha-73fd7cc`, `/admin/v1/ping` 404, edge `sin1`. |
+| `admin` | Online, Singapore, no domain | Health check path removed (see "Found while building"). No staff exist: seed email and password not set. |
+| `backup` | Configured, offline | Start command `backup-now`, restart Never. No cron schedule until the age key and offsite bucket exist. |
+| bucket `documents` | **Not created** | The API can't set a bucket's region, and it can't be changed later. Create it in the dashboard, region Singapore. |
+
+Secrets were generated straight into Railway variables and appear nowhere else: Postgres and Valkey passwords,
+`InternalApi__Key`, `Otp__Pepper`, `Auth__JwtSigningKey`, `Documents__MasterKeys__k1` and `Messages__Keys__m1`.
+**[Owner]** copy the document and message keys from the api service into the password manager.
+
+### Found while building
+
+- **The Postgres template defaults to version 18**, and every new service lands in **EU West (Amsterdam)**. Set the
+  image to `ghcr.io/railwayapp-templates/postgres-ssl:17` and the region to Singapore **before** the first start.
+  The data folder and the password are fixed on first start, so changing them later means a new volume. Do the
+  same for production.
+- **The template's service is named `Postgres`** (capital P). Its private name is still `postgres.railway.internal`.
+  References are `${{Postgres.PGHOST}}` and so on; the env examples use that.
+- **`railway redeploy` repeats the latest deployment *with that deployment's settings*.** A setting changed through
+  the API, such as region or pre-deploy command, only takes effect on a **new** deployment. That's the API's
+  `serviceInstanceDeployV2`, or a deploy from the dashboard.
+  - The workflows' `railway redeploy` is fine once the service's latest deployment already has the current settings
+    (true for staging now).
+  - **[Verify]** on the first CI run that a redeploy pulls the moved `staging` tag again. The smoke test fails if it
+    doesn't, because the version won't change.
+- **`railway environment edit -s <service> <path> <value>` applied nothing** ("No changes to apply") in CLI 4.30
+  and 5.79. Settings were set with the public GraphQL API (`serviceInstanceUpdate`) instead.
+- **The admin's `/health/live` answers 302 (to the login page).** The admin's fallback authorization policy also
+  covers the health endpoints. Docker's health check and `smoke.sh` use `curl -f`, which counts a 302 as success,
+  so it never showed.
+  - Fix (app change, not yet made): `.AllowAnonymous()` on the two health endpoints in `ServiceDefaultsExtensions`.
+  - Until then, the admin service has no Railway health check.
+- **Volume deletes are slow or don't finish.** Two empty, detached volumes from the first attempt
+  (`postgres-volume`, `postgres-volume-KtkX`) are still listed after the deletes reported success. Delete them in
+  the dashboard if they stay.
+- **Railway's API shows volume backups and point-in-time restore** (`volumeInstanceBackupCreate`,
+  `volumeInstancePITRRestore`). **[Verify]** the plan and price. That could answer the WAL-archiving question, as
+  an extra layer under the offsite backups.
+
+Answered [Verify] items:
+- the public domain targets port 8080 (`railway domain -p 8080`);
+- the API listens on `[::]:8080` and `[::]:8081`, IPv6 included;
+- the private names resolve, and the Postgres variable names are as assumed;
+- the Valkey start command works.
+
+Still open:
+- the admin reaching `api.railway.internal:8081` (needs a staff sign-in);
+- `X-Forwarded-For`;
+- bucket path style and lifecycle rules;
+- cron behaviour;
+- sticky sessions.
+
 ---
 
 ## 1. Layout
@@ -42,7 +101,7 @@ production's database.
 | --- | --- | --- | --- | --- |
 | `api` | `ghcr.io/websabre/second-chapter-api:<tag>` | yes, port **8080 only** | `api.railway.internal` | none |
 | `admin` | `ghcr.io/websabre/second-chapter-admin:<tag>` | **owner decision**, section 6 | `admin.railway.internal` | none |
-| `postgres` | Railway's PostgreSQL template | **none**, and no TCP proxy | `postgres.railway.internal` | yes |
+| `Postgres` | Railway's PostgreSQL template, image `postgres-ssl:17` | **none**, and no TCP proxy | `postgres.railway.internal` | yes |
 | `valkey` | `valkey/valkey:8-alpine` | none | `valkey.railway.internal` | none (cache only) |
 | `backup` | `ghcr.io/websabre/second-chapter-backup:<tag>` | none | — | none |
 | bucket `documents` | Railway bucket, private | — (buckets are reached over the public S3 endpoint with keys) | — | — |
@@ -124,10 +183,9 @@ address, IPv6 included, so the API needs no change. Check it once from the admin
 
 ### postgres
 
-- Use Railway's PostgreSQL template, in Singapore, with its volume. The app needs **PostgreSQL 17**.
-  - **[Verify]** the template's major version. `pg_dump` in the backup image is version 17, and it cannot dump a
-    newer server. If the template is 18, raise `FROM postgres:17-alpine` in `infra/backup/Dockerfile` to match,
-    and do it before the first backup.
+- Use Railway's PostgreSQL template, in Singapore, with its volume. The app needs **PostgreSQL 17**. The template
+  defaults to 18, so set its image to `ghcr.io/railwayapp-templates/postgres-ssl:17` before the first start.
+  `pg_dump` in the backup image is version 17 and cannot dump a newer server. The service is named `Postgres`.
 - **Leave public networking (the TCP proxy) off.** CLAUDE.md: no public database port. A restore uses it only for
   minutes (section 5); then remove it again.
 - Volumes "follow the region of the service to which they are attached" (Railway docs). Moving region later means
