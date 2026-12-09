@@ -26,17 +26,15 @@ Owner decision 2026-12-09: Railway, region Singapore, replacing Coolify on an In
       - IPv6 private networking from the admin to `api.railway.internal:8081`;
       - the Postgres template version (17) and its variable names;
       - the Valkey start command;
-      - bucket path-style addressing and lifecycle rules;
       - `X-Forwarded-For` giving real client IPs;
       - whether redeploying the cron service runs a backup;
       - whether the raw variable editor strips comments;
       - sticky sessions.
 - [ ] Staging was built on 2026-12-09 (`docs/railway.md`, "Staging as built"). Still to do there:
-      - create the `documents` bucket in the dashboard (Singapore);
       - set the admin seed email and password;
       - create the age key and offsite bucket, then the backup cron schedule;
       - add `RAILWAY_TOKEN` and `STAGING_API_URL=https://api-staging-d003a2d8.up.railway.app` to the GitHub `staging`
-        environment.
+        environment (`docs/railway.md` section 7, steps 7 and 8).
 - [ ] Pin the Railway CLI version in the workflows (they run `@railway/cli@latest` today) and confirm its licence.
 
 ## Blocking M0 (owner actions)

@@ -104,7 +104,7 @@ release workflow moves (`.github/workflows/release.yml`).
 
 | Bucket | Contents | Rules |
 | --- | --- | --- |
-| Documents (production) | Railway bucket `documents`: verification documents under `verification/`, profile photos (clear and blurred) under `photos/`. Both are encrypted by the app with a per-environment master key. | Private, keys only on the api service. Lifecycle backstop: expire **only `verification/`** after 45 days, if Railway buckets support lifecycle rules (**[Verify]**). **A bucket-wide rule would delete members' photos.** |
+| Documents (production) | Railway bucket `documents`: verification documents under `verification/`, profile photos (clear and blurred) under `photos/`. Both are encrypted by the app with a per-environment master key. | Private, keys only on the api service. Lifecycle backstop: expire **only `verification/`** after 45 days (Railway buckets support it; applied on staging 2026-12-09). **A bucket-wide rule would delete members' photos.** |
 | Documents (staging) | The same, with test data | The staging environment's own bucket |
 | Backups (production) | Nightly `pg_dump`, encrypted with `age` before upload | At **another provider** than Railway, separate key. Keep 14 days (**[Counsel]**, see section 8). **[Owner]** choose the provider; an India-region bucket keeps the backup copy in India. |
 

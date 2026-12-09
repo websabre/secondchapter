@@ -21,7 +21,7 @@ The project `second-chapter` has two environments, `production` (empty) and `sta
 | `api` | Online, Singapore, `https://api-staging-d003a2d8.up.railway.app` (port 8080) | The pre-deploy migration ran (31 s). The smoke test passed: version `sha-73fd7cc`, `/admin/v1/ping` 404, edge `sin1`. |
 | `admin` | Online, Singapore, no domain | Health check `/health/live` (fixed 2026-12-09, see "Found while building"). No staff exist: seed email and password not set. |
 | `backup` | Configured, offline | Start command `backup-now`, restart Never. No cron schedule until the age key and offsite bucket exist. |
-| bucket `documents` | **Not created** | The API can't set a bucket's region, and it can't be changed later. Create it in the dashboard, region Singapore. |
+| bucket `documents` | Created by the owner in the dashboard, Singapore. Connected to `api`. | Keys reset after a screenshot showed them; the new ones went straight into the api's variables. Write, list and delete tested. 45-day rule on `verification/` applied. |
 
 Secrets were generated straight into Railway variables and appear nowhere else: Postgres and Valkey passwords,
 `InternalApi__Key`, `Otp__Pepper`, `Auth__JwtSigningKey`, `Documents__MasterKeys__k1` and `Messages__Keys__m1`.
@@ -61,12 +61,12 @@ Answered [Verify] items:
 - the public domain targets port 8080 (`railway domain -p 8080`);
 - the API listens on `[::]:8080` and `[::]:8081`, IPv6 included;
 - the private names resolve, and the Postgres variable names are as assumed;
-- the Valkey start command works.
+- the Valkey start command works;
+- the bucket accepts path-style and virtual-host addressing, and supports lifecycle rules.
 
 Still open:
 - the admin reaching `api.railway.internal:8081` (needs a staff sign-in);
 - `X-Forwarded-For`;
-- bucket path style and lifecycle rules;
 - cron behaviour;
 - sticky sessions.
 
@@ -234,14 +234,32 @@ address, IPv6 included, so the API needs no change. Check it once from the admin
   before upload with `DOCUMENTS_MASTER_KEY_K1`.
 - Copy the endpoint, bucket name, access key and secret key from the bucket's credentials into the API's variables
   (`api.env.example`). Only the API gets them.
-- **[Verify]** whether Railway buckets accept path-style addressing. The app uses path style by default. If uploads
-  fail with a host or bucket error, set `Documents__ForcePathStyle=false`. That is a setting, not a code change.
-- **[Verify]** lifecycle rules. Our backstop rule expires `verification/` objects after 45 days (`deploy.md`). The
-  Railway bucket docs don't mention lifecycle rules.
-  - If the S3 lifecycle API works (`aws s3api put-bucket-lifecycle-configuration`), apply the rule to the
-    `verification/` prefix only. A bucket-wide rule would delete members' photos.
-  - If it doesn't, the app's own deletion at review time, and its hourly sweep, are the only deletion. Record that in
-    the security checklist.
+- **Addressing (tested 2026-12-09):**
+  - The endpoint is `https://t3.storageapi.dev` and the region is `auto`.
+  - Railway says the URL style is `virtual-host`, but path style works too. The app keeps its default (path style),
+    with no setting needed.
+- **Lifecycle rules work (applied to staging 2026-12-09).**
+  - The backstop rule `verification-backstop-45d` expires objects under `verification/` after 45 days. Photos under
+    `photos/` are untouched; a bucket-wide rule would delete them.
+  - Production: apply the same rule after creating its bucket (section 7, step 4).
+
+#### Connecting a bucket to the api service
+
+1. Railway dashboard → project `second-chapter` → the environment → the `documents` bucket → **Credentials**.
+2. On the **api** service's Variables tab, set these from the Credentials tab:
+
+   | Variable | Value |
+   | --- | --- |
+   | `Documents__Bucket` | Bucket Name |
+   | `Documents__ServiceUrl` | Endpoint URL |
+   | `Documents__Region` | Region (`auto`) |
+   | `Documents__AccessKey` | Access Key ID |
+   | `Documents__SecretKey` | Secret Access Key |
+
+   Paste the keys straight from the dashboard into the variable; never into chat, a ticket or a screenshot.
+3. Deploy the api service (Deploy on the staged changes). `/health/ready` should stay Healthy.
+4. **If a key is ever exposed,** open the bucket's Credentials and reset them, then repeat step 2 with the new
+   values. Nothing else uses these keys.
 
 ### Variable names
 
@@ -389,19 +407,52 @@ Do staging first, completely, then production the same way with **new** values f
    - choose Source → Docker Image and enter the full path;
    - under Settings → Source → Registry Credentials, paste a GitHub personal access token with **only**
      `read:packages`. Railway's guide: "The `write:packages` token from your CI pipeline should not be reused here."
-4. **Bucket.** Create the `documents` bucket (private) in each environment.
+4. **Bucket.** Create the `documents` bucket in each environment: on the canvas, **Create** → **Bucket**, name
+   `documents`, region **Singapore**. The region can never change afterwards. Connect it to the api service
+   ("Connecting a bucket to the api service", section 2). Then apply the lifecycle rule, with any S3 tool and the
+   bucket's own keys:
+
+   ```bash
+   cat > lifecycle.json <<'JSON'
+   {"Rules":[{"ID":"verification-backstop-45d","Status":"Enabled","Filter":{"Prefix":"verification/"},"Expiration":{"Days":45}}]}
+   JSON
+   docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION=auto -v "$PWD/lifecycle.json:/l.json:ro" \
+     amazon/aws-cli --endpoint-url https://t3.storageapi.dev s3api put-bucket-lifecycle-configuration \
+     --bucket <bucket name> --lifecycle-configuration file:///l.json
+   ```
+
+   Read it back with `s3api get-bucket-lifecycle-configuration --bucket <bucket name>`.
 5. **Variables.** Fill each service from `infra/railway/*.env.example`.
    - Generate every secret with `openssl rand -base64 32`, unless the file says otherwise.
    - Staging and production must not share a single secret.
 6. **Domains.** Add `api-staging.<domain>` and `api.<domain>` as custom domains on the two `api` services, and set
    the DNS records Railway shows. Railway issues the TLS certificate. (TLS everywhere: CLAUDE.md.)
-7. **Project tokens.** In the project's settings, create one project token for staging and one for production.
-8. **GitHub environments.**
-   - `staging`: secret `RAILWAY_TOKEN` (the staging token); variables `STAGING_API_URL` and `STAGING_ADMIN_URL`.
-     Leave `STAGING_ADMIN_URL` empty unless option A is chosen.
-   - `production`: secret `RAILWAY_TOKEN` (the production token); variable `PRODUCTION_API_URL`; **required
-     reviewers** on, so a second person approves each release.
-   - Delete the old `COOLIFY_*` secrets if they were ever created.
+7. **Railway project token** (one per environment). The workflows use it to run `railway redeploy`. A project token
+   is scoped to one environment, so the staging token can't touch production.
+   1. Railway dashboard → project `second-chapter` → **Settings** (top right of the project canvas) → **Tokens**.
+   2. Under project tokens, enter a name such as `github-actions-staging`, choose the environment **staging**, and
+      create it.
+   3. Copy the token. Railway shows it **once**. Don't paste it anywhere except step 8.
+   4. For production later: the same steps, with the name `github-actions-production` and the environment
+      **production**.
+8. **GitHub environment `staging`.**
+   1. GitHub → repository `websabre/secondchapter` → **Settings** → **Environments**.
+   2. Click `staging` if it's listed (the first CI run may have created it). Otherwise **New environment**, name
+      `staging`, **Configure environment**.
+   3. Under **Environment secrets** → **Add environment secret**: name `RAILWAY_TOKEN`, value the staging token from
+      step 7 → **Add secret**.
+   4. Under **Environment variables** → **Add environment variable**: name `STAGING_API_URL`, value
+      `https://api-staging-d003a2d8.up.railway.app` (later `https://api-staging.<domain>`) → **Add variable**.
+   5. Leave `STAGING_ADMIN_URL` unset while the admin has no public domain (section 6).
+   6. Check: **Actions** → the latest `ci` run → **Re-run failed jobs**. `Deploy to staging (Railway) and smoke
+      test` should pass "Check the settings", redeploy api, and end with "All smoke checks passed".
+   7. If it fails with "Unauthorized" or "Project not found", the token is for another environment or was copied
+      incompletely. Create a new one and replace the secret.
+
+   **GitHub environment `production`** (before the first release): the same steps with the production token,
+   variable `PRODUCTION_API_URL`, and under **Deployment protection rules** tick **Required reviewers** and add
+   the second person, so each release waits for their approval. Delete the old `COOLIFY_*` secrets if they were
+   ever created.
 9. **First deploy.** Push to `main` and watch `deploy-staging`. Its log shows the migration in the pre-deploy step
    on Railway, and the smoke test ending with "API is running version sha-…".
 10. **Backups.** Run the `backup` service once by hand (Railway: Run now, or `railway cron run`; **[Verify]** the

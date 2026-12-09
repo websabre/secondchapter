@@ -73,7 +73,7 @@ CI builds a debug APK against `STAGING_API_URL` on every push.
   `openssl rand -base64 32`, it is different per environment, and only the API gets it.
 - Backstop lifecycle rule: expire objects under `verification/` after 45 days (longer than the appeal
   window). The app deletes documents after review and checks each deletion; this rule only catches
-  something the app missed. **[Verify]** that Railway buckets support it (`docs/railway.md`, bucket).
+  something the app missed. Railway buckets support it; the command is in `docs/railway.md`, section 7, step 4.
 - Key rotation: add `Documents__MasterKeys__k2`, set `Documents__CurrentKeyId=k2`, and keep `k1` until every
   document encrypted with it has been deleted.
 - Staging runs `VERIFICATION_IDENTITY_PROVIDER=fake` (test mode). Production refuses `fake`, so verification
