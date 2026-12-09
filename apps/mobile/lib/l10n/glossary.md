@@ -28,6 +28,7 @@ One word for each idea, used everywhere: in the app, the promo site and support 
 | request | అభ్యర్థన | Likes, number requests | needs native review |
 | sent · seen · accepted · declined · expired · withdrawn | పంపబడింది · చూశారు · అంగీకరించారు · తిరస్కరించారు · గడువు ముగిసింది · ఉపసంహరించారు | Status pills | needs native review |
 | verified | ధృవీకరించబడింది | | needs native review |
+| 1 child · 2 children (answer to "How many children?") | ఒకరు · ఇద్దరు | Counted as people, answering మీకు ఎంత మంది పిల్లలు? A bare digit was too terse to read aloud. | needs native review |
 | Marital status verified | వైవాహిక స్థితి ధృవీకరించబడింది | The badge (decision 7) | needs native review |
 | Clear-to-Match | Clear-to-Match | Name of the check, kept in Latin script | n/a |
 | court decree | కోర్టు డిక్రీ | | needs native review |

@@ -7,6 +7,10 @@
   waits for each deployment; `ci.yml` and `release.yml` use it. `backup` is skipped until it has been deployed once.
 - **Promo site:** `package-lock.json` regenerated with the npm in Node 24 (CI's), which wants the nested
   `@emnapi/core` and `@emnapi/runtime` entries. No version changes.
+- **Mobile:** the children-count options read "1 child" and "2 children" (Telugu ఒకరు, ఇద్దరు; native review
+  pending, glossary). A bare "1" failed the text-contrast check on Linux, where a single thin glyph is mostly
+  anti-aliased pixels, and was terse for a screen reader. Goldens that show the count were updated. 1,230 tests
+  pass on macOS and on Linux (Flutter 3.50.1).
 
 ## API reference page and admin health fix (2026-12-09)
 
