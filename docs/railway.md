@@ -20,7 +20,7 @@ The project `second-chapter` has two environments, `production` (empty) and `sta
 | `valkey` | Online, Singapore | Password enforced: the API's readiness check passes with it. |
 | `api` | Online, Singapore, `https://api-staging-d003a2d8.up.railway.app` (port 8080) | The pre-deploy migration ran (31 s). The smoke test passed: version `sha-73fd7cc`, `/admin/v1/ping` 404, edge `sin1`. |
 | `admin` | Online, Singapore, no domain | Health check `/health/live` (fixed 2026-12-09, see "Found while building"). No staff exist: seed email and password not set. |
-| `backup` | Configured, offline | Start command `backup-now`, restart Never. No cron schedule until the age key and offsite bucket exist. |
+| `backup` | Configured, offline | Start command `backup-now`, restart Never. Age public key set 2026-12-10; R2 provider, region `auto` and `RCLONE_REMOTE=offsite:secondchapter-backups-staging` set. Waiting for the R2 bucket, its endpoint and token; then a first run and the cron schedule. |
 | bucket `documents` | Created by the owner in the dashboard, Singapore. Connected to `api`. | Keys reset after a screenshot showed them; the new ones went straight into the api's variables. Write, list and delete tested. 45-day rule on `verification/` applied. |
 
 Secrets were generated straight into Railway variables and appear nowhere else: Postgres and Valkey passwords,
@@ -229,6 +229,32 @@ address, IPv6 included, so the API needs no change. Check it once from the admin
   `entrypoint.sh` runs itself with `backup-now`.
 - Files written to `/backups` in the container are thrown away when it exits. The copy that counts is the offsite
   one.
+
+#### Offsite bucket on Cloudflare R2 (owner decision 2026-12-10)
+
+One bucket and one token per environment. The token can reach only its own bucket.
+
+1. Cloudflare dashboard → **R2 Object Storage** → **Create bucket**. Name `secondchapter-backups-staging` (later
+   `-production`), location **Automatic** with hint **Asia-Pacific**, storage class Standard. Don't connect a
+   domain or turn on public access.
+2. In the bucket → **Settings** → **Object lifecycle rules** → add a rule that deletes objects after **30 days**.
+   `backup.sh` already prunes after `BACKUP_KEEP_DAYS` (14); the rule is a backstop if pruning ever fails.
+3. R2 overview → **Manage R2 API tokens** (API → Manage API tokens) → **Create API token**: permission **Object
+   Read & Write**, **Apply to specific buckets only** → that one bucket, TTL forever. Cloudflare shows the
+   **Access Key ID** and **Secret Access Key** once.
+4. In Railway → staging → `backup` → **Variables**, set them yourself, without sending them anywhere else:
+   - `RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID`, `RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY` (secrets);
+   - `RCLONE_CONFIG_OFFSITE_ENDPOINT=https://<account id>.r2.cloudflarestorage.com` (the account ID is on the R2
+     overview page; it isn't a secret).
+   Already set: `RCLONE_CONFIG_OFFSITE_PROVIDER=Cloudflare`, `RCLONE_CONFIG_OFFSITE_REGION=auto`,
+   `RCLONE_REMOTE=offsite:secondchapter-backups-staging`, `BACKUP_AGE_RECIPIENT`.
+5. Deploy `backup` once, check that `sc-<timestamp>.dump.age` and its manifest appear in the bucket, then set the
+   cron schedule `30 20 * * *` and run the first restore drill (`infra/scripts/railway-restore.sh drill`).
+
+The age key: one per environment, made with `age-keygen` on the owner's laptop. Only the public line goes to
+Railway. Version 1.4 makes a post-quantum key (`age1pq1…`, about 2,000 characters), which needs age 1.3 or later to
+decrypt; the backup image and Homebrew both have 1.4.0. Staging's key was tested end to end on 2026-12-10 (encrypt
+in the image, decrypt on the laptop).
 
 ### bucket: documents
 
@@ -479,8 +505,7 @@ These are tracked in `docs/open-questions.md` and `docs/go-live.md`:
    data stored in Singapore. Brief counsel before any real member signs up.
 3. **Railway plan:** see setup step 1.
 4. **Admin access:** section 6.
-5. **Offsite backup provider:** a different provider from Railway, for example an India-region bucket at AWS
-   (ap-south-1 or ap-south-2), DigitalOcean (BLR1), Cloudflare R2 or Backblaze B2. Choosing an India-region
-   provider keeps the backup copy in India.
+5. **Offsite backup provider:** Cloudflare R2, decided 2026-12-10 (`docs/open-questions.md`). Section 8 has the
+   setup steps.
 6. **Railway's data processing terms** for the account: sub-processors, breach notice, and deletion when the
    account closes. For counsel.

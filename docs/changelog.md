@@ -1,5 +1,12 @@
 # Changelog
 
+## Backups: Cloudflare R2 and the staging key (2026-12-10)
+
+- Offsite backups go to Cloudflare R2, one bucket and token per environment (owner decision). Setup steps in
+  `docs/railway.md`; `backup.env.example` filled in for R2.
+- Staging's age key generated on the owner's laptop; the public key is on the `backup` service. Encrypt in the
+  image and decrypt on the laptop tested.
+
 ## CI fixes: Railway deploys, promo-site lockfile, mobile contrast (2026-12-09)
 
 - **Staging deploy:** the Railway CLI's `redeploy` failed with the project token ("No deployment found for service"

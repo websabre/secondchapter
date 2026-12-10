@@ -17,8 +17,9 @@ Owner decision 2026-12-09: Railway, region Singapore, replacing Coolify on an In
 - [ ] **Admin access on Railway:** public `admin.<domain>` behind sign-in, the same plus Cloudflare Access, or no
       public domain with Tailscale (`docs/railway.md` section 6). Supersedes the 2026-12-02 Tailscale decision,
       which was made for Coolify.
-- [ ] **Offsite backup provider,** not Railway: for example AWS (ap-south-1 or ap-south-2), DigitalOcean BLR1,
-      Cloudflare R2 or Backblaze B2. An India-region bucket keeps the backup copy in India.
+- [x] **Offsite backup provider:** Cloudflare R2 (owner, 2026-12-10). One bucket per environment,
+      `secondchapter-backups-staging` and `secondchapter-backups-production`, location hint Asia-Pacific. R2 does
+      not promise India; counsel to note where the backup copy lives.
 - [ ] **WAL archiving / point-in-time restore** on Railway's Postgres: what Railway offers, or a custom Postgres
       image with WAL-G (`docs/ops/backup-restore.md`).
 - [ ] **[Verify] list** in `docs/railway.md`. Check each item on staging and correct the doc:
@@ -32,7 +33,7 @@ Owner decision 2026-12-09: Railway, region Singapore, replacing Coolify on an In
       - sticky sessions.
 - [ ] Staging was built on 2026-12-09 (`docs/railway.md`, "Staging as built"). Still to do there:
       - set the admin seed email and password;
-      - create the age key and offsite bucket, then the backup cron schedule;
+      - ~~create the age key~~ (done 2026-12-10); create the R2 bucket and its token, then the backup cron schedule;
       - ~~add `RAILWAY_TOKEN` and `STAGING_API_URL` to the GitHub `staging` environment~~ (done 2026-12-09).
 - [ ] Confirm the Railway CLI licence (used by hand only; the workflows no longer run it).
 
@@ -178,7 +179,9 @@ Steps for the owner, in order: `docs/ios-release.md`.
 - [ ] Point-in-time restore: accept a recovery point of up to 24 hours (nightly dumps) for the pilot, or add
       WAL-G archiving before launch?
 - [ ] Pilot scale assumed for the load test: 2,000 members, with 200 active at once. Confirm.
-- [ ] Backup key custody: who holds the offline `age` private key, and where the second copy lives.
+- [x] Backup key custody (owner, 2026-12-10): the owner holds the `age` private key, one per environment, in
+      their password manager plus a second offline copy. Staging's key was generated on the owner's laptop
+      2026-12-10 (post-quantum `age1pq1…` recipient, needs age 1.3 or later to decrypt; the image has 1.4.0).
 - [ ] Breach-response roles and contacts (`docs/security/breach-response.md`).
 
 ## Raised in M7 (payments), updated 2026-12-04
